@@ -14,11 +14,11 @@ import (
 	"time"
 
 	"github.com/fogleman/fauxgl"
+	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
 )
 
 var (
-	bsurl         = "https://vertexia.xyz"
 	httpClient    = &http.Client{Timeout: 5 * time.Second}
 	downloadMutex sync.Mutex
 	fileLocks     = make(map[string]*sync.Mutex)
@@ -163,17 +163,8 @@ func getFileLock(path string) *sync.Mutex {
 	return lock
 }
 
-func shopBaseURL() string {
-	for _, key := range []string{"VERTEXIA_BASE_URL", "SITE_URL", "BASE_URL"} {
-		if v := strings.TrimSpace(os.Getenv(key)); v != "" {
-			return strings.TrimRight(v, "/")
-		}
-	}
-	return bsurl
-}
-
 func assetURL(itemType string, id int, ext string) string {
-	return fmt.Sprintf("%s/assets/uploads/shop/%s/%d.%s?v=%d", shopBaseURL(), itemType, id, ext, time.Now().UnixNano())
+	return fmt.Sprintf("%s/assets/uploads/shop/%s/%d.%s?v=%d", config.PublicSiteURL(), itemType, id, ext, time.Now().UnixNano())
 }
 
 func exeDir() string {

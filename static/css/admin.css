@@ -663,6 +663,13 @@
     gap: 8px !important;
 }
 
+.adm-discord-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
 .adm-usrtbl td .primary {
     white-space: nowrap !important;
 }

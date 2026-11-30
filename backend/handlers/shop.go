@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
 	"vertexia-frontend/backend/service"
 )
@@ -574,11 +575,12 @@ func AdminShopQueueAPI(c fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{
-		"items":       items,
-		"total":       total,
-		"page":        page,
-		"limit":       limit,
-		"total_pages": totalPages,
+		"items":                 items,
+		"total":                 total,
+		"page":                  page,
+		"limit":                 limit,
+		"total_pages":           totalPages,
+		"discord_announcements": shopDiscordWebhookURL() != "",
 	})
 }
 
@@ -611,20 +613,37 @@ func AdminShopReviewPost(c fiber.Ctx) error {
 		return adminModerationError(c, "Unknown review action")
 	}
 
-	if err := service.Shop.ReviewItem(itemID, state, c.FormValue("revision")); err != nil {
+	revision := c.FormValue("revision")
+	if err := service.Shop.ReviewItem(itemID, state, revision); err != nil {
 		if errors.Is(err, models.ErrShopReviewChanged) {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
 		}
 		return adminModerationError(c, err.Error())
 	}
 
+	var warning string
+	if webhookURL := shopDiscordWebhookURL(); state == models.ShopApprovalApproved && webhookURL != "" && c.FormValue("post_to_discord") != "false" {
+		item, err := service.Shop.GetShopItemByID(itemID)
+		if err == nil && item != nil && item.ApprovalState == state && item.MediaRevision == revision && item.Deleted == 0 {
+			err = postShopDiscordAnnouncement(webhookURL, config.PublicSiteURL(), item)
+		}
+		if err != nil {
+			log.Printf("Shop item %d Discord announcement failed: %v", itemID, err)
+			warning = "Item approved, but Discord delivery could not be confirmed."
+		}
+	}
+
 	if c.Get("Accept") == "application/json" || c.Get("X-Requested-With") == "XMLHttpRequest" || strings.HasPrefix(c.Path(), "/api/") {
-		return c.JSON(fiber.Map{
+		response := fiber.Map{
 			"success": true,
 			"id":      itemID,
 			"state":   state,
 			"action":  action,
-		})
+		}
+		if warning != "" {
+			response["warning"] = warning
+		}
+		return c.JSON(response)
 	}
 
 	return c.Redirect().To("/admin")

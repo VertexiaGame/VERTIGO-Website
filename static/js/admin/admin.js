@@ -1075,7 +1075,8 @@ window.renderAdminShopItems = function(data) {
         const safeDesc = window.escapeHTML(item.description);
         const safeTypeName = window.escapeHTML(adminShopItemTypeNames[item.type] || item.type);
         const revision = item.media_revision || '';
-        const typeIcon = item.type === 'faces' ? 'fa-face-smile' : ((item.type === 'shirts' || item.type === 'tshirts' || item.type === 'pants') ? 'fa-shirt' : 'fa-cube');
+        const isClothing = ['shirts', 'tshirts', 'pants'].includes(item.type);
+        const typeIcon = item.type === 'faces' ? 'fa-face-smile' : (isClothing ? 'fa-shirt' : 'fa-cube');
 
         let dateStr = '';
         const submitted = revision ? item.updatedat : item.createdat;
@@ -1102,8 +1103,14 @@ window.renderAdminShopItems = function(data) {
                     <div class="adm-row"><span class="adm-lbl">Price</span><span class="adm-val">${window.escapeHTML(window.adminShopItemPrice(item))}</span></div>
                     ${safeDesc ? `<div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">${safeDesc}</span></div>` : ''}
                 </div>
+                ${data.discord_announcements && !isClothing ? `
+                    <label class="adm-discord-option">
+                        <input type="checkbox" name="post_to_discord" checked>
+                        Post to Discord
+                    </label>
+                ` : ''}
                 <div class="adm-modbtns">
-                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminShopItem(${item.id}, 'approve', this.closest('.adm-card').dataset.revision)">
+                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.approveAdminShopItem(this)">
                         <span>Approve</span>
                     </button>
                     <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectShopItem(this)">
@@ -1158,7 +1165,13 @@ window.confirmRejectShopItem = function(id, revision) {
     window.reviewAdminShopItem(id, 'reject', revision);
 };
 
-window.reviewAdminShopItem = function(id, action, revision) {
+window.approveAdminShopItem = function(button) {
+    const card = button.closest('.adm-card');
+    const discordOption = card.querySelector('input[name="post_to_discord"]');
+    window.reviewAdminShopItem(Number(card.dataset.id), 'approve', card.dataset.revision, discordOption?.checked);
+};
+
+window.reviewAdminShopItem = function(id, action, revision, postToDiscord) {
     const csrfInput = document.getElementById('admShopCsrf');
     const status = document.getElementById('admShopReviewError');
     if (status) {
@@ -1167,6 +1180,7 @@ window.reviewAdminShopItem = function(id, action, revision) {
     }
 
     const body = new URLSearchParams({revision});
+    if (postToDiscord !== undefined) body.set('post_to_discord', String(postToDiscord));
     if (csrfInput) body.set('csrf', csrfInput.value);
 
     fetch(`/admin/shop/${id}/${action}`, {
@@ -1178,9 +1192,11 @@ window.reviewAdminShopItem = function(id, action, revision) {
         body: body.toString()
     })
         .then(async res => {
-            if (!res.ok) {
-                const data = await res.json().catch(() => ({}));
-                throw new Error(data.error || 'Could not save the review.');
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Could not save the review.');
+            if (status && data.warning) {
+                status.textContent = data.warning;
+                status.classList.add('visible');
             }
             window.fetchAdminShopItems(currentAdminShopItemPage);
         })

@@ -39,6 +39,7 @@ type Config struct {
 	TrustedProxies         []string
 	ProxyHeader            string
 	GameserverAPIKey       string
+	DiscordShopWebhookURL  string
 	LiveTimerEnabled       bool
 	LiveTimerDuration      time.Duration
 	LiveTimerEnd           time.Time
@@ -69,6 +70,15 @@ type Config struct {
 }
 
 var Global *Config
+
+func PublicSiteURL() string {
+	for _, key := range []string{"VERTEXIA_BASE_URL", "SITE_URL", "BASE_URL"} {
+		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
+			return strings.TrimRight(value, "/")
+		}
+	}
+	return "https://vertexia.xyz"
+}
 
 func RateLimitsDisabled() bool {
 	return Global != nil && Global.DisableRateLimits
@@ -356,6 +366,7 @@ func Load() (*Config, error) {
 		TrustedProxies:         trustedProxies,
 		ProxyHeader:            proxyHeader,
 		GameserverAPIKey:       os.Getenv("GAMESERVER_API_KEY"),
+		DiscordShopWebhookURL:  strings.TrimSpace(os.Getenv("DISCORD_SHOP_WEBHOOK_URL")),
 		LiveTimerEnabled:       liveTimerEnabled,
 		LiveTimerDuration:      liveTimerDuration,
 		LiveTimerEnd:           liveTimerEnd,
