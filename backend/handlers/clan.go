@@ -51,6 +51,8 @@ func clanErrorStatus(err error) int {
 		return fiber.StatusNotFound
 	case errors.Is(err, service.ErrClanPermission), errors.Is(err, service.ErrClanOwnerProtected):
 		return fiber.StatusForbidden
+	case errors.Is(err, service.ErrClanBannerChanged):
+		return fiber.StatusConflict
 	}
 	msg := strings.ToLower(err.Error())
 	switch {
@@ -334,7 +336,9 @@ func clanSavePendingImage(c fiber.Ctx, field, kind string, clanID int) (string, 
 		return "", errors.New("could not save upload")
 	}
 	name := strconv.Itoa(clanID) + "_" + field + "_" + strconv.FormatInt(time.Now().UnixNano(), 36) + ".png"
-	if err := saveGameUploadImage(header, kind, filepath.Join(clanIconUploadDir, name)); err != nil {
+	dst := filepath.Join(clanIconUploadDir, name)
+	if err := saveGameUploadImage(header, kind, dst); err != nil {
+		_ = os.Remove(dst)
 		return "", err
 	}
 	return "/static/uploads/clans/" + name + "?v=" + strconv.FormatInt(time.Now().Unix(), 10), nil
@@ -469,6 +473,31 @@ func ClanUpdatePost(c fiber.Ctx) error {
 		return fail("You don't have permission to edit this clan", fiber.StatusForbidden)
 	}
 
+	clearIcon := c.FormValue("clear_icon") == "1"
+	var iconURL string
+	if !clearIcon {
+		iconURL, err = clanSavePendingImage(c, "icon", "Clan icon", clanID)
+		if err != nil {
+			return fail(err.Error(), fiber.StatusBadRequest)
+		}
+		if iconURL != "" {
+			defer func() {
+				if iconURL != "" {
+					_ = os.Remove(clanMediaFilePath(iconURL))
+				}
+			}()
+		}
+	}
+
+	bannerURL, err := clanSavePendingImage(c, "banner", "Clan banner", clanID)
+	if err != nil {
+		return fail(err.Error(), fiber.StatusBadRequest)
+	}
+	var bannerEdit *models.ClanBannerEdit
+	if bannerURL != "" || (c.FormValue("clear_banner") == "1" && (clan.HasBanner() || clan.HasPendingBanner())) {
+		bannerEdit = &models.ClanBannerEdit{CurrentURL: clan.Banner, PendingURL: clan.BannerPending, UploadURL: bannerURL}
+	}
+
 	updated, err := service.Clan.UpdateClan(clanID, user.ID, user.HasAdminAccess(), service.ClanInput{
 		Name:         c.FormValue("name"),
 		Description:  c.FormValue("description"),
@@ -476,22 +505,34 @@ func ClanUpdatePost(c fiber.Ctx) error {
 		Tag:          c.FormValue("tag"),
 		TagColor:     c.FormValue("tag_color"),
 		ApprovalOnly: clanApprovalOnly(c.FormValue("privacy")),
+		Banner:       bannerEdit,
 	})
 	if err != nil {
+		if bannerURL != "" {
+			_ = os.Remove(clanMediaFilePath(bannerURL))
+		}
 		return fail(err.Error(), clanErrorStatus(err))
 	}
+	if bannerEdit != nil {
+		current := clanMediaFilePath(bannerEdit.CurrentURL)
+		if pending := clanMediaFilePath(bannerEdit.PendingURL); pending != "" && pending != current {
+			_ = os.Remove(pending)
+		}
+		if current != "" && bannerURL == "" {
+			_ = os.Remove(current)
+		}
+	}
 
-	if c.FormValue("clear_icon") == "1" {
+	if clearIcon {
 		_ = service.Clan.SetClanIcon(clanID, user.ID, user.HasAdminAccess(), "")
 		if p := clanMediaFilePath(clan.Icon); p != "" {
 			os.Remove(p)
 		}
-	} else if iconURL, ierr := clanSavePendingImage(c, "icon", "Clan icon", clanID); ierr != nil {
-		return fail(ierr.Error(), fiber.StatusBadRequest)
 	} else if iconURL != "" {
 		if err := service.Clan.SetClanPendingIcon(clanID, user.ID, user.HasAdminAccess(), iconURL); err != nil {
 			return fail(err.Error(), clanErrorStatus(err))
 		}
+		iconURL = ""
 	}
 
 	clanURL := "/clans/" + url.PathEscape(updated.SlugPath())
@@ -1016,11 +1057,13 @@ func AdminClanMediaReviewPost(c fiber.Ctx) error {
 		return c.Status(fiber.StatusInternalServerError).SendString("Clan service unavailable")
 	}
 
-	var removed string
-	if action == "approve" {
-		removed, err = service.Clan.ApproveClanMedia(clanID, kind)
-	} else {
-		removed, err = service.Clan.RejectClanMedia(clanID, kind)
+	var expected string
+	if kind == "banner" {
+		expected = c.FormValue("pending_banner")
+	}
+	removed, err := service.Clan.ReviewClanMedia(clanID, kind, expected, action == "approve")
+	if errors.Is(err, service.ErrClanBannerChanged) {
+		return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
 	}
 	if err != nil {
 		return adminModerationError(c, err.Error())

@@ -1376,10 +1376,11 @@ window.renderAdminClanMedia = function(data) {
     data.clans.forEach(clan => {
         const safeName = window.escapeHTML(clan.name || '');
         const safeOwner = window.escapeHTML(clan.owner_name || '');
+        const safeBanner = window.escapeHTML(clan.banner_pending || '');
 
         let previews = '';
         if (clan.banner_pending) {
-            previews += `<div class="adm-clnmedia-banner"><img src="${clan.banner_pending}" alt="Pending banner" loading="lazy"></div>`;
+            previews += `<div class="adm-clnmedia-banner"><img src="${safeBanner}" alt="Pending banner" loading="lazy"></div>`;
         }
         if (clan.icon_pending) {
             previews += `<div class="adm-clnmedia-icon"><img src="${clan.icon_pending}" alt="Pending icon" loading="lazy"></div>`;
@@ -1397,10 +1398,10 @@ window.renderAdminClanMedia = function(data) {
         }
         if (clan.banner_pending) {
             actions += `
-                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminClanMedia(${clan.id}, 'banner', 'approve')">
+                    <button type="button" class="primary hpysuc hpyinl hpysm" data-banner="${safeBanner}" onclick="window.reviewAdminClanMedia(${clan.id}, 'banner', 'approve', this.dataset.banner)">
                         <span>Approve banner</span>
                     </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" data-name="${safeName}" onclick="window.promptRejectClanMedia(${clan.id}, 'banner', this.dataset.name)">
+                    <button type="button" class="primary hpydng hpyinl hpysm" data-name="${safeName}" data-banner="${safeBanner}" onclick="window.promptRejectClanMedia(${clan.id}, 'banner', this.dataset.name, this.dataset.banner)">
                         <span>Reject banner</span>
                     </button>`;
         }
@@ -1433,7 +1434,7 @@ window.renderAdminClanMedia = function(data) {
     window.updateAdminViewportHeight();
 };
 
-window.promptRejectClanMedia = function(id, kind, name) {
+window.promptRejectClanMedia = function(id, kind, name, banner) {
     if (window.showModal) {
         const safeName = window.escapeHTML(name || 'this clan');
         const label = kind === 'banner' ? 'banner' : 'icon';
@@ -1446,28 +1447,28 @@ window.promptRejectClanMedia = function(id, kind, name) {
                     <button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()">
                         <span>Cancel</span>
                     </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.confirmRejectClanMedia(${id}, '${kind}', event)">
+                    <button type="button" class="primary hpydng hpyinl hpysm" data-banner="${window.escapeHTML(banner || '')}" onclick="window.confirmRejectClanMedia(${id}, '${kind}', this.dataset.banner)">
                         <span>Reject</span>
                     </button>
                 </div>
             `
         });
     } else {
-        window.reviewAdminClanMedia(id, kind, 'reject');
+        window.reviewAdminClanMedia(id, kind, 'reject', banner);
     }
 };
 
-window.confirmRejectClanMedia = function(id, kind, event) {
-    if (event) event.preventDefault();
+window.confirmRejectClanMedia = function(id, kind, banner) {
     if (window.closeModal) window.closeModal();
-    window.reviewAdminClanMedia(id, kind, 'reject');
+    window.reviewAdminClanMedia(id, kind, 'reject', banner);
 };
 
-window.reviewAdminClanMedia = function(id, kind, action) {
+window.reviewAdminClanMedia = function(id, kind, action, banner) {
     const csrfInput = document.getElementById('admClanMediaCsrf');
 
     const body = new URLSearchParams();
     if (csrfInput) body.set('csrf', csrfInput.value);
+    if (banner) body.set('pending_banner', banner);
 
     fetch(`/admin/clanmedia/${id}/${kind}/${action}`, {
         method: 'POST',
@@ -1478,7 +1479,7 @@ window.reviewAdminClanMedia = function(id, kind, action) {
         body: body.toString()
     })
         .then(res => {
-            if (!res.ok) throw new Error('Review failed');
+            if (!res.ok && res.status !== 409) throw new Error('Review failed');
             window.fetchAdminClanMedia(currentAdminClanMediaPage);
         })
         .catch(() => {});

@@ -116,6 +116,7 @@
         else if (text.indexOf('name') !== -1) selector = 'input[name="name"]';
         else if (text.indexOf('rank') !== -1) selector = 'input[name="rank"]';
         else if (text.indexOf('title') !== -1) selector = 'input[name="title"]';
+        else if (text.indexOf('banner') !== -1) selector = 'input[name="banner"]';
         else if (text.indexOf('image') !== -1 || text.indexOf('icon') !== -1) selector = 'input[name="icon"]';
         else if (text.indexOf('announcement') !== -1 || text.indexOf('wall') !== -1 || text.indexOf('write something') !== -1) selector = 'textarea[name="body"]';
         else if (text.indexOf('permission') !== -1) selector = '.cln-perm-grid';

@@ -10,6 +10,8 @@ import (
 	"vertexia-frontend/backend/models"
 )
 
+var ErrClanBannerChanged = errors.New("the clan banner changed, refresh the page and try again")
+
 type ClanRepository struct {
 	db *sql.DB
 }
@@ -293,14 +295,28 @@ func (r *ClanRepository) CreateClan(clan *models.Clan, ownerID int, cost int) (i
 	return clanID, nil
 }
 
-func (r *ClanRepository) UpdateClanProfile(id int, name, slug, description, category, color, tag, tagColor string, approvalOnly bool) error {
+func (r *ClanRepository) UpdateClanProfile(id int, name, slug, description, category, color, tag, tagColor string, approvalOnly bool, banner *models.ClanBannerEdit) error {
 	if r.db == nil {
 		return errors.New("database connection is offline")
 	}
-	_, err := r.db.Exec(
-		"UPDATE clans SET name = ?, slug = ?, description = ?, category = ?, color = ?, tag = ?, tag_color = ?, approval_only = ? WHERE id = ?",
-		name, slug, description, category, color, nullableClanTag(tag), tagColor, approvalOnly, id,
-	)
+	query := "UPDATE clans SET name = ?, slug = ?, description = ?, category = ?, color = ?, tag = ?, tag_color = ?, approval_only = ?"
+	args := []any{name, slug, description, category, color, nullableClanTag(tag), tagColor, approvalOnly}
+	if banner == nil {
+		_, err := r.db.Exec(query+" WHERE id = ?", append(args, id)...)
+		return err
+	}
+	if banner.UploadURL == "" {
+		query += ", banner = ''"
+	}
+	query += ", banner_pending = ? WHERE id = ? AND COALESCE(banner, '') = ? AND COALESCE(banner_pending, '') = ?"
+	result, err := r.db.Exec(query, append(args, banner.UploadURL, id, banner.CurrentURL, banner.PendingURL)...)
+	if err != nil {
+		return err
+	}
+	affected, err := result.RowsAffected()
+	if err == nil && affected == 0 {
+		return ErrClanBannerChanged
+	}
 	return err
 }
 
@@ -347,7 +363,7 @@ func clanMediaColumns(kind string) (string, string) {
 	}
 }
 
-func (r *ClanRepository) ApproveClanMedia(id int, kind string) (string, error) {
+func (r *ClanRepository) ReviewClanMedia(id int, kind, expected string, approve bool) (string, error) {
 	if r.db == nil {
 		return "", errors.New("database connection is offline")
 	}
@@ -364,37 +380,38 @@ func (r *ClanRepository) ApproveClanMedia(id int, kind string) (string, error) {
 		return "", err
 	}
 	if strings.TrimSpace(queued) == "" {
-		return "", errors.New("there is nothing awaiting review for this clan")
-	}
-	if _, err := r.db.Exec("UPDATE clans SET "+live+" = "+pending+", "+pending+" = '' WHERE id = ?", id); err != nil {
-		return "", err
-	}
-	return current, nil
-}
-
-func (r *ClanRepository) RejectClanMedia(id int, kind string) (string, error) {
-	if r.db == nil {
-		return "", errors.New("database connection is offline")
-	}
-	_, pending := clanMediaColumns(kind)
-	if pending == "" {
-		return "", errors.New("unknown media type")
-	}
-	var queued string
-	row := r.db.QueryRow("SELECT COALESCE("+pending+", '') FROM clans WHERE id = ?", id)
-	if err := row.Scan(&queued); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", errors.New("clan not found")
+		if expected != "" {
+			return "", ErrClanBannerChanged
 		}
-		return "", err
-	}
-	if strings.TrimSpace(queued) == "" {
 		return "", errors.New("there is nothing awaiting review for this clan")
 	}
-	if _, err := r.db.Exec("UPDATE clans SET "+pending+" = '' WHERE id = ?", id); err != nil {
+	if expected != "" && expected != queued {
+		return "", ErrClanBannerChanged
+	}
+	assignments := pending + " = ''"
+	removed := queued
+	if approve {
+		assignments = live + " = " + pending + ", " + assignments
+		removed = current
+	}
+	result, err := r.db.Exec("UPDATE clans SET "+assignments+" WHERE id = ? AND "+pending+" = ? AND COALESCE("+live+", '') = ?", id, queued, current)
+	if err != nil {
 		return "", err
 	}
-	return queued, nil
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return "", err
+	}
+	if affected == 0 {
+		if kind == "banner" {
+			return "", ErrClanBannerChanged
+		}
+		return "", fmt.Errorf("the clan %s changed, refresh the page and try again", kind)
+	}
+	if current == queued {
+		return "", nil
+	}
+	return removed, nil
 }
 
 func (r *ClanRepository) GetPendingMediaClans(limit, offset int) ([]*models.Clan, int, error) {

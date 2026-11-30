@@ -567,10 +567,10 @@
                                                     </button>
                                                     {{end}}
                                                     {{if .HasPendingBanner}}
-                                                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminClanMedia({{.ID}}, 'banner', 'approve')">
+                                                    <button type="button" class="primary hpysuc hpyinl hpysm" data-banner="{{.PendingBannerURL}}" onclick="window.reviewAdminClanMedia({{.ID}}, 'banner', 'approve', this.dataset.banner)">
                                                         <span>Approve banner</span>
                                                     </button>
-                                                    <button type="button" class="primary hpydng hpyinl hpysm" data-name="{{.Name}}" onclick="window.promptRejectClanMedia({{.ID}}, 'banner', this.dataset.name)">
+                                                    <button type="button" class="primary hpydng hpyinl hpysm" data-name="{{.Name}}" data-banner="{{.PendingBannerURL}}" onclick="window.promptRejectClanMedia({{.ID}}, 'banner', this.dataset.name, this.dataset.banner)">
                                                         <span>Reject banner</span>
                                                     </button>
                                                     {{end}}

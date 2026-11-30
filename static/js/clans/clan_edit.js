@@ -132,6 +132,42 @@
         }
     };
 
+    window.updateClanEditBanner = function(event) {
+        const input = document.getElementById('clnEditBanner');
+        const clear = document.getElementById('clnEditBannerClear');
+        const message = document.getElementById('clnEditBannerMsg');
+        const name = document.getElementById('clnEditBannerName');
+        const preview = document.getElementById('clnEditPreviewBanner');
+        const image = preview.querySelector('img');
+
+        window.clanClearMessages(input.form);
+        const error = window.clanIconError(input.files[0]);
+        if (error) {
+            input.value = '';
+            window.clanFormError(input.form, 'Clan banner. ' + error);
+        }
+        if (event.target === clear && clear.checked) input.value = '';
+        const file = input.files[0];
+        if (file && clear) clear.checked = false;
+
+        message.textContent = file ? 'Ready to upload' : message.dataset.default;
+        name.textContent = file ? file.name : '';
+
+        const original = clear && clear.checked ? '' : image.dataset.originalSrc;
+        if (original) image.src = original;
+        else image.removeAttribute('src');
+        preview.hidden = !original;
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function() {
+            if (input.files[0] !== file) return;
+            image.src = String(reader.result || '');
+            preview.hidden = false;
+        };
+        reader.readAsDataURL(file);
+    };
+
     window.submitClanProfile = function(event, clanID) {
         if (event) event.preventDefault();
         const form = document.getElementById('clnProfileForm');
@@ -160,6 +196,13 @@
         const iconError = window.clanIconError(file);
         if (iconError) {
             window.clanFormError(form, iconError);
+            return false;
+        }
+
+        const banner = document.getElementById('clnEditBanner');
+        const bannerError = window.clanIconError(banner.files[0]);
+        if (bannerError) {
+            window.clanFormError(form, 'Clan banner. ' + bannerError);
             return false;
         }
 
