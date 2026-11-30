@@ -92,16 +92,53 @@ jobs:
           if [ -n "$SSH_KNOWN_HOSTS" ]; then
             printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
           else
-            ssh-keyscan -p "$DEPLOY_PORT" "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+            ssh-keyscan -T 10 -p "$DEPLOY_PORT" "$DEPLOY_HOST" >> ~/.ssh/known_hosts
           fi
           chmod 644 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vertexia-deploy
+            HostName $DEPLOY_HOST
+            Port $DEPLOY_PORT
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            ConnectTimeout 15
+            ServerAliveInterval 15
+            ServerAliveCountMax 3
+          EOF
+          chmod 600 ~/.ssh/config
+
+      - name: Prepare remote release directory
+        run: |
+          echo "Preparing the release directory over SSH ($DEPLOY_HOST:$DEPLOY_PORT)"
+          if ! timeout 45s ssh -n vertexia-deploy "mkdir -p '$DEPLOY_PATH'"; then
+            echo "::error::Could not prepare the release directory. Check SSH connectivity to DEPLOY_HOST and DEPLOY_PORT and the server's deploy path."
+            exit 1
+          fi
 
       - name: Upload release archive
         run: |
-          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
-          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" "cat > '$DEPLOY_PATH/release-new.tar.gz'" < dist/release.tar.gz
+          archive=dist/release.tar.gz
+          bytes=$(wc -c < "$archive")
+          echo "Uploading $bytes bytes over SSH ($DEPLOY_HOST:$DEPLOY_PORT)"
+          if timeout 7m ssh vertexia-deploy \
+            "set -e
+             cd '$DEPLOY_PATH'
+             staged=\$(mktemp release-new.tar.gz.XXXXXX)
+             trap 'rm -f \"\$staged\"' EXIT
+             cat > \"\$staged\"
+             [ \"\$(wc -c < \"\$staged\")\" -eq '$bytes' ]
+             mv -f \"\$staged\" release-new.tar.gz" < "$archive"; then
+            echo "Release archive uploaded"
+          else
+            status=$?
+            echo "::error::Release upload failed (exit $status). Check SSH connectivity, upload throughput, and available disk space on the deploy host."
+            exit "$status"
+          fi
 
       - name: Activate release and verify health
         run: |
-          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+          ssh vertexia-deploy \
             "DEPLOY_PATH='$DEPLOY_PATH' SERVICE_NAME='$SERVICE_NAME' HEALTH_URL='$HEALTH_URL' RELEASE_SHA='$RELEASE_SHA' bash -s" < .github/scripts/deploy_activate.sh
