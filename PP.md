@@ -44,11 +44,11 @@ When the text filter is active, we send user-submitted content, including privat
 
 ## 4. Data location
 
-We host Vertexia and its service data on a single Contabo virtual server in Europe. The external services listed above may process information elsewhere. For data transfers out of the European Economic Area, we comply with the EU General Data Protection Regulation (GDPR). We either apply a European Commission adequacy finding or suitable alternative protection, such as approved standard contractual clauses (and where appropriate supplementary protections). [Insert details of data transfers, including destination and protection(s) applied.] Please contact support for more details or a copy of relevant protections.
+We host Vertexia and its service data on a single Contabo virtual server in Europe. The external services listed above may process information elsewhere. For data transfers out of the European Economic Area, we comply with the EU General Data Protection Regulation (GDPR). We either apply a European Commission adequacy finding or suitable alternative protection, such as approved standard contractual clauses (and where appropriate supplementary protections). Please contact support for more details or a copy of relevant protections.
 
 ## 5. Cookies and local storage
 
-A site cookie enables the site and login function to operate. It also notes whether or not you successfully navigated our site lock. Server-side session times out after [confirmed inactivity and maximum session lengths].
+A site cookie enables the site and login function to operate. It also notes whether or not you successfully navigated our site lock.
 
 When the ‘Remember me,’ function is selected, we use a vertexia_remember cookie (with your permission) to allow continued login between browser sessions for up to 30 days. Logout will terminate this function.
 
@@ -66,7 +66,7 @@ Where private messaging is available, we delete your private messages within sev
 
 We remove your other account data from user access and anonymise it within 30 days of confirmation. If a record can still reasonably identify you, including when combined with other available information, we delete it unless an exception below applies. The security and moderation records described above may follow their own retention periods where necessary.
 
-Where required by the GDPR, data is deleted more rapidly. Specific information is retained for longer only if legally obliged to do so or if an exception within the GDPR is relevant. Examples of exceptions include legal claims and freedom of expression. [Confirm how data is removed from back-up systems and external parties. Include any relevant back-up retention periods.]
+Where required by the GDPR, data is deleted more rapidly. Specific information is retained for longer only if legally obliged to do so or if an exception within the GDPR is relevant. Examples of exceptions include legal claims and freedom of expression.
 
 ## 7. Data rights
 
