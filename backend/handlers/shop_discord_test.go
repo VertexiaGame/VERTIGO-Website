@@ -7,8 +7,30 @@ import (
 	"strings"
 	"testing"
 
+	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
 )
+
+func TestShopDiscordWebhookRequiresPowerAboveOne(t *testing.T) {
+	const webhookURL = "https://discord.example/webhook"
+	previousConfig := config.Global
+	t.Cleanup(func() { config.Global = previousConfig })
+	config.Global = &config.Config{DiscordShopWebhookURL: webhookURL}
+
+	if got := shopDiscordWebhookURL(nil); got != "" {
+		t.Fatal("an unauthenticated user can post announcements")
+	}
+	for _, power := range []int{models.PowerAssetCreator, models.PowerMember, models.PowerTrainee} {
+		if got := shopDiscordWebhookURL(&models.User{Power: power}); got != "" {
+			t.Errorf("power %d can post announcements", power)
+		}
+	}
+	for _, power := range []int{models.PowerModerator, models.PowerHeadManager, models.PowerVertexiaTeam, models.PowerOwner} {
+		if got := shopDiscordWebhookURL(&models.User{Power: power}); got != webhookURL {
+			t.Errorf("power %d cannot post announcements", power)
+		}
+	}
+}
 
 func TestShopDiscordAnnouncement(t *testing.T) {
 	type announcement struct {
