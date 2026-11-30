@@ -108,8 +108,8 @@ func (s *ShopService) GetCreatorItem(id, creatorID int) (*models.ShopItem, error
 	return s.shopRepo.GetCreatorItem(id, creatorID)
 }
 
-func (s *ShopService) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int) (bool, error) {
-	return s.shopRepo.UpdateDetails(item, name, description, bucks, bits)
+func (s *ShopService) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int, revision string) (bool, error) {
+	return s.shopRepo.UpdateDetails(item, name, description, bucks, bits, revision)
 }
 
 func (s *ShopService) GetApprovalQueue(category string, page, limit int) ([]*models.ShopItem, int, error) {
@@ -125,7 +125,7 @@ func (s *ShopService) GetApprovalQueue(category string, page, limit int) ([]*mod
 	return s.shopRepo.GetApprovalQueue(category, limit, (page-1)*limit)
 }
 
-func (s *ShopService) ReviewItem(id int, state string) error {
+func (s *ShopService) ReviewItem(id int, state, revision string) error {
 	if s.shopRepo == nil {
 		return errors.New("shop repository uninitialized")
 	}
@@ -139,18 +139,7 @@ func (s *ShopService) ReviewItem(id int, state string) error {
 		return errors.New("invalid review state")
 	}
 
-	item, err := s.shopRepo.GetItemByID(id)
-	if err != nil {
-		return err
-	}
-	if item == nil {
-		return errors.New("item not found")
-	}
-	if !item.IsPending() {
-		return errors.New("item has already been reviewed")
-	}
-
-	return s.shopRepo.UpdateApproval(id, state)
+	return s.shopRepo.UpdateApproval(id, state, revision)
 }
 
 func (s *ShopService) DeleteItem(uid, id int) error {

@@ -56,6 +56,7 @@ func (r *ShopRepository) scanShopItem(scanner interface{ Scan(dest ...any) error
 		&item.RAP,
 		&item.OffSale,
 		&transform,
+		&item.MediaRevision,
 	)
 	if err != nil {
 		return nil, err
@@ -196,7 +197,7 @@ func (r *ShopRepository) GetItems(filter *models.ShopFilter) ([]*models.ShopItem
 		SELECT s.id, s.cid, s.creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
-		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform
+		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
 		FROM shopitem s
 		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
 		%s %s LIMIT ? OFFSET ?`, whereSQL, orderBySQL)
@@ -260,7 +261,7 @@ func (r *ShopRepository) fallbackGetItemsFromShopTable(filter *models.ShopFilter
 		       s.name, COALESCE(s.description, '') AS description, s.type, 0 AS bucks, 0 AS bits,
 		       'false' AS special, 0 AS stock, 0 AS deleted, 'false' AS ugc, 'approved' AS approval_state,
 		       'true' AS onsale, NULL AS originaltitle, NULL AS originaldescription, NOW() AS createdat, NOW() AS updatedat,
-		       0 AS original_stock, 0 AS rap, 'false' AS offsale, NULL AS transform
+		       0 AS original_stock, 0 AS rap, 'false' AS offsale, NULL AS transform, '' AS media_revision
 		FROM shop s
 		LEFT JOIN users u ON s.creator_id = u.id
 		%s ORDER BY s.id DESC LIMIT ? OFFSET ?`, whereSQL)
@@ -322,7 +323,7 @@ func (r *ShopRepository) GetByCreator(cid int) ([]*models.ShopItem, error) {
 		SELECT s.id, s.cid, s.creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
-		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform
+		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
 		FROM shopitem s
 		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
 		WHERE s.cid = ? AND s.creator_type = 'user' AND s.deleted = 0
@@ -366,7 +367,7 @@ func (r *ShopRepository) GetApprovalQueue(category string, limit, offset int) ([
 		SELECT s.id, s.cid, s.creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
-		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform
+		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
 		FROM shopitem s
 		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
 		` + where + ` ORDER BY s.createdat ASC, s.id ASC LIMIT ? OFFSET ?`
@@ -388,7 +389,7 @@ func (r *ShopRepository) GetApprovalQueue(category string, limit, offset int) ([
 	return items, total, nil
 }
 
-func (r *ShopRepository) UpdateApproval(id int, state string) error {
+func (r *ShopRepository) UpdateApproval(id int, state, revision string) error {
 	if r.db == nil {
 		return errors.New("database connection is offline")
 	}
@@ -399,15 +400,15 @@ func (r *ShopRepository) UpdateApproval(id int, state string) error {
 	}
 	result, err := r.db.Exec(
 		`UPDATE shopitem SET approval_state = ?, onsale = ?, updatedat = ?
-		WHERE id = ? AND approval_state NOT IN ('approved', 'declined', 'rejected')`,
-		state, onsale, time.Now(), id,
+		WHERE id = ? AND deleted = 0 AND approval_state NOT IN ('approved', 'declined', 'rejected') AND media_revision = ?`,
+		state, onsale, time.Now(), id, revision,
 	)
 	if err != nil {
 		return err
 	}
 	changed, err := result.RowsAffected()
 	if err == nil && changed == 0 {
-		return errors.New("item has already been reviewed")
+		return models.ErrShopReviewChanged
 	}
 	return err
 }
@@ -428,7 +429,7 @@ const shopItemLookup = `
 		SELECT s.id, s.cid, s.creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
-		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform
+		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
 		FROM shopitem s
 		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
 		WHERE s.id = ? AND s.deleted = 0`
@@ -446,7 +447,7 @@ func (r *ShopRepository) GetItemByID(id int) (*models.ShopItem, error) {
 			       s.name, COALESCE(s.description, '') AS description, s.type, 0 AS bucks, 0 AS bits,
 			       'false' AS special, 0 AS stock, 0 AS deleted, 'false' AS ugc, 'approved' AS approval_state,
 			       'true' AS onsale, NULL AS originaltitle, NULL AS originaldescription, NOW() AS createdat, NOW() AS updatedat,
-			       0 AS original_stock, 0 AS rap, 'false' AS offsale, NULL AS transform
+			       0 AS original_stock, 0 AS rap, 'false' AS offsale, NULL AS transform, '' AS media_revision
 			FROM shop s
 			LEFT JOIN users u ON s.creator_id = u.id
 			WHERE s.id = ?`
@@ -469,12 +470,17 @@ func (r *ShopRepository) GetCreatorItem(id, creatorID int) (*models.ShopItem, er
 	return item, err
 }
 
-func (r *ShopRepository) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int) (bool, error) {
+func (r *ShopRepository) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int, revision string) (bool, error) {
+	query := `UPDATE shopitem SET name = ?, description = ?, bucks = ?, bits = ?, updatedat = ?`
+	args := []any{name, description, bucks, bits, time.Now()}
+	if revision != "" {
+		query += `, media_revision = ?, approval_state = 'pending', onsale = 'false'`
+		args = append(args, revision)
+	}
+	query += ` WHERE id = ? AND cid = ? AND creator_type = 'user' AND deleted = 0 AND media_revision = ?
+		   AND BINARY name = BINARY ? AND BINARY COALESCE(description, '') = BINARY ? AND bucks = ? AND bits = ?`
 	result, err := r.db.Exec(
-		`UPDATE shopitem SET name = ?, description = ?, bucks = ?, bits = ?, updatedat = ?
-		 WHERE id = ? AND cid = ? AND creator_type = 'user' AND deleted = 0
-		   AND BINARY name = BINARY ? AND BINARY COALESCE(description, '') = BINARY ? AND bucks = ? AND bits = ?`,
-		name, description, bucks, bits, time.Now(), item.ID, item.CID, item.Name, item.Description, item.Bucks, item.Bits,
+		query, append(args, item.ID, item.CID, item.MediaRevision, item.Name, item.Description, item.Bucks, item.Bits)...,
 	)
 	if err != nil {
 		return false, err
@@ -508,7 +514,7 @@ func (r *ShopRepository) GetRelatedItems(item *models.ShopItem, limit int) ([]*m
 		SELECT s.id, s.cid, s.creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
-		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform
+		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
 		FROM shopitem s
 		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
 		%s

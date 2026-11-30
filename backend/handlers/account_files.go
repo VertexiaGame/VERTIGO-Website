@@ -37,6 +37,9 @@ func accountFilePaths(root *os.Root, files repository.AccountFiles) ([]string, e
 	if err := addDirectory(filepath.Join(assetUploadDir, strconv.Itoa(files.UserID))); err != nil {
 		return nil, err
 	}
+	if err := addDirectory(service.AvatarRevisionCacheDir(files.UserID)); err != nil {
+		return nil, err
+	}
 	for _, entry := range files.Entries {
 		id := strconv.Itoa(entry.ID)
 		switch entry.Kind {
@@ -58,6 +61,9 @@ func accountFilePaths(root *os.Root, files repository.AccountFiles) ([]string, e
 				}
 			}
 		case "shop":
+			if err := addDirectory(models.ShopMediaRevisionDir(entry.ID, "")); err != nil {
+				return nil, err
+			}
 			if !filepath.IsLocal(entry.Value) || filepath.Base(entry.Value) != entry.Value {
 				continue
 			}
@@ -66,6 +72,9 @@ func accountFilePaths(root *os.Root, files repository.AccountFiles) ([]string, e
 				filepath.Join("static", "renders", "shop", entry.Value, id+".png"))
 		case "outfit":
 			paths = append(paths, filepath.Join("static", "renders", "outfits", id+".png"))
+			if err := addDirectory(service.OutfitRevisionCacheDir(entry.ID)); err != nil {
+				return nil, err
+			}
 		case "asset":
 			paths = append(paths, filepath.Join("static", "renders", "meshes", id+".png"))
 		case "banner":

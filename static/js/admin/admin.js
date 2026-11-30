@@ -1074,11 +1074,13 @@ window.renderAdminShopItems = function(data) {
         const safeOwner = window.escapeHTML(item.creator_name);
         const safeDesc = window.escapeHTML(item.description);
         const safeTypeName = window.escapeHTML(adminShopItemTypeNames[item.type] || item.type);
+        const revision = item.media_revision || '';
         const typeIcon = item.type === 'faces' ? 'fa-face-smile' : ((item.type === 'shirts' || item.type === 'tshirts' || item.type === 'pants') ? 'fa-shirt' : 'fa-cube');
 
         let dateStr = '';
-        if (item.createdat) {
-            const created = new Date(item.createdat);
+        const submitted = revision ? item.updatedat : item.createdat;
+        if (submitted) {
+            const created = new Date(submitted);
             dateStr = created.toLocaleString('en-US', {
                 month: 'short', day: '2-digit', year: 'numeric',
                 hour: '2-digit', minute: '2-digit', hour12: true
@@ -1086,13 +1088,13 @@ window.renderAdminShopItems = function(data) {
         }
 
         html += `
-            <div class="adm-card" data-id="${item.id}">
+            <div class="adm-card" data-id="${item.id}" data-revision="${window.escapeHTML(revision)}">
                 <div class="adm-cardhdr">
                     <h3 class="adm-cardttl"><i class="fa-solid ${typeIcon}"></i><span>${safeName}</span></h3>
                     <span class="adm-badge adm-badge-${item.type}">${safeTypeName}</span>
                 </div>
                 <div class="adm-rendcrd">
-                    <img src="/avatar/shop/${item.type}/${item.id}" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">
+                    <img src="/avatar/shop/${item.type}/${item.id}?revision=${encodeURIComponent(revision)}" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
                 </div>
                 <div class="adm-rowlst">
                     <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${item.cid}" hx-get="/user/${item.cid}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
@@ -1101,10 +1103,10 @@ window.renderAdminShopItems = function(data) {
                     ${safeDesc ? `<div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">${safeDesc}</span></div>` : ''}
                 </div>
                 <div class="adm-modbtns">
-                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminShopItem(${item.id}, 'approve')">
+                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminShopItem(${item.id}, 'approve', this.closest('.adm-card').dataset.revision)">
                         <span>Approve</span>
                     </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectShopItem(${item.id}, '${safeName}')">
+                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectShopItem(this)">
                         <span>Reject</span>
                     </button>
                     <a href="/shop/item/${item.id}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
@@ -1124,8 +1126,12 @@ window.renderAdminShopItems = function(data) {
     window.updateAdminViewportHeight();
 };
 
-window.promptRejectShopItem = function(id, name) {
+window.promptRejectShopItem = function(button) {
+    const card = button.closest('.adm-card');
+    const id = Number(card.dataset.id);
+    const revision = card.dataset.revision;
     if (window.showModal) {
+        const name = card.querySelector('.adm-cardttl span')?.textContent;
         const safeName = window.escapeHTML(name || 'this item');
         window.showModal({
             title: 'Reject Shop Item',
@@ -1136,27 +1142,31 @@ window.promptRejectShopItem = function(id, name) {
                     <button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()">
                         <span>Cancel</span>
                     </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.confirmRejectShopItem(${id}, event)">
+                    <button type="button" class="primary hpydng hpyinl hpysm" data-revision="${window.escapeHTML(revision)}" onclick="window.confirmRejectShopItem(${id}, this.dataset.revision)">
                         <span>Reject</span>
                     </button>
                 </div>
             `
         });
     } else {
-        window.reviewAdminShopItem(id, 'reject');
+        window.reviewAdminShopItem(id, 'reject', revision);
     }
 };
 
-window.confirmRejectShopItem = function(id, event) {
-    if (event) event.preventDefault();
+window.confirmRejectShopItem = function(id, revision) {
     if (window.closeModal) window.closeModal();
-    window.reviewAdminShopItem(id, 'reject');
+    window.reviewAdminShopItem(id, 'reject', revision);
 };
 
-window.reviewAdminShopItem = function(id, action) {
+window.reviewAdminShopItem = function(id, action, revision) {
     const csrfInput = document.getElementById('admShopCsrf');
+    const status = document.getElementById('admShopReviewError');
+    if (status) {
+        status.textContent = '';
+        status.classList.remove('visible');
+    }
 
-    const body = new URLSearchParams();
+    const body = new URLSearchParams({revision});
     if (csrfInput) body.set('csrf', csrfInput.value);
 
     fetch(`/admin/shop/${id}/${action}`, {
@@ -1167,11 +1177,20 @@ window.reviewAdminShopItem = function(id, action) {
         },
         body: body.toString()
     })
-        .then(res => {
-            if (!res.ok) throw new Error('Review failed');
+        .then(async res => {
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.error || 'Could not save the review.');
+            }
             window.fetchAdminShopItems(currentAdminShopItemPage);
         })
-        .catch(() => {});
+        .catch(err => {
+            if (status) {
+                status.textContent = err.message;
+                status.classList.add('visible');
+            }
+            window.fetchAdminShopItems(currentAdminShopItemPage);
+        });
 };
 
 window.fetchAdminBanners = function(page = 1) {

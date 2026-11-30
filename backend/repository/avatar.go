@@ -55,8 +55,8 @@ func filterAvatarItems(db avatarReader, avatar *models.Avatar) (bool, error) {
 	if len(itemIDs) == 0 {
 		return false, nil
 	}
-	rows, err := db.Query(`SELECT id FROM shopitem
-		WHERE id IN (?`+strings.Repeat(", ?", len(itemIDs)-1)+`) AND COALESCE(approval_state, '') <> 'approved'`, itemIDs...)
+	rows, err := db.Query(`SELECT id, COALESCE(approval_state, ''), media_revision FROM shopitem
+		WHERE id IN (?`+strings.Repeat(", ?", len(itemIDs)-1)+`)`, itemIDs...)
 	if err != nil {
 		return false, err
 	}
@@ -65,8 +65,18 @@ func filterAvatarItems(db avatarReader, avatar *models.Avatar) (bool, error) {
 	filtered := false
 	for rows.Next() {
 		var id int
-		if err := rows.Scan(&id); err != nil {
+		var state, revision string
+		if err := rows.Scan(&id, &state, &revision); err != nil {
 			return false, err
+		}
+		if state == models.ShopApprovalApproved {
+			if revision != "" {
+				if avatar.ShopMediaRevisions == nil {
+					avatar.ShopMediaRevisions = make(map[int]string)
+				}
+				avatar.ShopMediaRevisions[id] = revision
+			}
+			continue
 		}
 		for _, slot := range slots {
 			if *slot == id {

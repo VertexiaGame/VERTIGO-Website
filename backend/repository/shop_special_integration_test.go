@@ -44,6 +44,13 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	}
 	defer db.Close()
 	applySQLSections(t, db, "shop_special fixtures", "shop")
+	migration, err := os.ReadFile("../../migrateshopmedia.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(string(migration)); err != nil {
+		t.Fatal(err)
+	}
 	for _, query := range []string{
 		`INSERT INTO users VALUES (1, 'creator', 0, 0, 0), (2, 'private', 1, 100, 0),
 			(3, 'buyer', 0, 100, 0), (4, 'poor', 0, 0, 0), (5, 'other', 0, 100, 0), (6, 'public', 0, 100, 0)`,
@@ -69,7 +76,7 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.UpdateApproval(itemID, models.ShopApprovalApproved); err != nil {
+	if err := repo.UpdateApproval(itemID, models.ShopApprovalApproved, ""); err != nil {
 		t.Fatal(err)
 	}
 	first, err := repo.PurchaseItem(2, itemID, "vertices")
