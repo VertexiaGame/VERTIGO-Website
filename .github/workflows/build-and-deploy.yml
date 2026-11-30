@@ -61,7 +61,7 @@ jobs:
     needs: build
     if: vars.AUTO_DEPLOY == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 16
     permissions:
       contents: read
       actions: read
@@ -151,7 +151,7 @@ jobs:
           {
             printf 'ARTIFACT_URL=%q\n' "$download_url"
             cat .github/scripts/deploy_download.sh
-          } | timeout 7m ssh vertexia-deploy \
+          } | timeout 13m ssh vertexia-deploy \
             "DEPLOY_PATH='$DEPLOY_PATH' ARCHIVE_SHA256='$ARCHIVE_SHA256' bash -s"
 
       - name: Activate release and verify health

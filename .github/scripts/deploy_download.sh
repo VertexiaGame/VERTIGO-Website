@@ -21,8 +21,9 @@ trap 'rm -f -- "$staging/artifact.zip" "$staging/release.tar.gz"; rmdir -- "$sta
 echo "Downloading the release artifact from GitHub over HTTPS"
 printf 'url = "%s"\n' "$ARTIFACT_URL" |
   curl --disable --config - --fail --silent --show-error --location \
-    --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 360 \
-    --output "$staging/artifact.zip" --write-out 'Downloaded %{size_download} bytes\n'
+    --proto '=https' --proto-redir '=https' --connect-timeout 15 \
+    --speed-limit 1024 --speed-time 45 --max-time 720 \
+    --output "$staging/artifact.zip" --write-out 'Downloaded %{size_download} bytes in %{time_total}s\n'
 
 unzip -p "$staging/artifact.zip" release.tar.gz > "$staging/release.tar.gz"
 if ! printf '%s  %s\n' "$ARCHIVE_SHA256" "$staging/release.tar.gz" | sha256sum --check --status; then
