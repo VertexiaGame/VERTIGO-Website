@@ -1,44 +1,50 @@
 name: Build and Deploy
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-refs/heads/main
   cancel-in-progress: false
 
 env:
-  RELEASE_SHA: ${{ github.sha }}
+  RELEASE_SHA: 5c01ed79d6a9e997a633d976175336f8031896dc
 
 jobs:
   build:
     name: Build website
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      previous_binary: ${{ steps.package.outputs.previous_binary }}
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - name: Download the last successfully deployed release
+        uses: actions/download-artifact@v4
         with:
-          submodules: recursive
+          name: release
+          path: previous
+          run-id: 46475144056
+          github-token: ${{ github.token }}
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
+      - name: Download the tested release
+        uses: actions/download-artifact@v4
         with:
-          go-version-file: go.mod
+          name: release
+          path: tested
+          run-id: 46493029304
+          github-token: ${{ github.token }}
 
-      - name: Build release binary
-        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o vertexia-frontend .
-
-      - name: Run tests
-        run: go test ./...
-
-      - name: Package release
-        run: tar -czf release.tar.gz vertexia-frontend views static assets
+      - name: Package the tested binary
+        id: package
+        shell: bash
+        run: |
+          tar -xzf previous/release.tar.gz -O vertexia-frontend | sha256sum | cut -d ' ' -f 1 | sed 's/^/previous_binary=/' >> "$GITHUB_OUTPUT"
+          tar -xzf tested/release.tar.gz vertexia-frontend
+          tar -czf release.tar.gz vertexia-frontend
 
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
@@ -117,6 +123,16 @@ jobs:
             echo "::error::Could not prepare the release directory. Check SSH connectivity to DEPLOY_HOST and DEPLOY_PORT and the server's deploy path."
             exit 1
           fi
+
+      - name: Verify the deployment baseline
+        env:
+          EXPECTED_PREVIOUS_BINARY: ${{ needs.build.outputs.previous_binary }}
+        run: |
+          current_main=$(git ls-remote origin refs/heads/main | cut -f 1)
+          test "$current_main" = "$RELEASE_SHA"
+          [[ "$EXPECTED_PREVIOUS_BINARY" =~ ^[0-9a-f]{64}$ ]]
+          timeout 45s ssh -n vertexia-deploy \
+            "cd '$DEPLOY_PATH' && echo '$EXPECTED_PREVIOUS_BINARY  vertexia-frontend' | sha256sum -c - && test -d views && test -d static && test -d assets"
 
       - name: Upload release archive
         run: |
