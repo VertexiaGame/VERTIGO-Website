@@ -108,10 +108,14 @@ func (r *ShopRepository) RedeemPromoCode(ctx context.Context, userID int, code s
 		if (originalStock > 0 && stock <= 0) || (special && (originalStock <= 0 || r.specialAvailable() != nil)) {
 			return promo, models.ErrPromoItemUnavailable
 		}
-		_, err = addShopCopy(ctx, tx, userID, promo.ItemID, models.BoughtViaAwarded, 0, stock, originalStock, special)
+		err = ensureCrateCopyAvailable(ctx, tx, userID, promo.ItemID)
 		if errors.Is(err, errShopOwned) {
 			return promo, models.ErrPromoItemOwned
 		}
+		if err != nil {
+			return promo, err
+		}
+		_, err = addShopCopy(ctx, tx, userID, promo.ItemID, models.BoughtViaAwarded, 0, stock, originalStock, special)
 		if errors.Is(err, errShopOutOfStock) {
 			return promo, models.ErrPromoItemUnavailable
 		}

@@ -615,15 +615,27 @@ func (r *ShopRepository) GrantItem(userID, itemID int, bv string, aid int, price
 	if _, ok := map[string]bool{"trade": true, "free": true, "vertices": true, "tickets": true, "awarded": true}[bv]; !ok {
 		bv = "awarded"
 	}
-	res, err := r.db.Exec(`INSERT INTO crate (iid, uid, bv, aid, price, date)
-		SELECT id, ?, ?, ?, ?, NOW() FROM shopitem WHERE id = ? AND special != 'true'`, userID, bv, aid, price, itemID)
+	tx, err := r.db.Begin()
 	if err != nil {
 		return err
 	}
-	if n, err := res.RowsAffected(); err != nil || n == 0 {
+	defer tx.Rollback()
+	var special bool
+	err = tx.QueryRow(`SELECT special = 'true' FROM shopitem WHERE id = ? FOR UPDATE`, itemID).Scan(&special)
+	if errors.Is(err, sql.ErrNoRows) || special {
 		return errors.New("item cannot be granted")
 	}
-	return nil
+	if err != nil {
+		return err
+	}
+	if err := ensureCrateCopyAvailable(context.Background(), tx, userID, itemID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO crate (iid, uid, bv, aid, price, date) VALUES (?, ?, ?, ?, ?, NOW())`,
+		itemID, userID, bv, aid, price); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (r *ShopRepository) PurchaseItem(userID, itemID int, currency string, expectedPrice ...int) (*models.Crate, error) {
@@ -684,13 +696,8 @@ func (r *ShopRepository) PurchaseItem(userID, itemID int, currency string, expec
 		return nil, errors.New("item is out of stock")
 	}
 
-	var cnt int
-	err = tx.QueryRow(`SELECT COUNT(*) FROM crate WHERE uid = ? AND iid = ? FOR UPDATE`, userID, itemID).Scan(&cnt)
-	if err != nil {
+	if err := ensureCrateCopyAvailable(context.Background(), tx, userID, itemID); err != nil {
 		return nil, err
-	}
-	if cnt > 0 {
-		return nil, errors.New("already owned")
 	}
 
 	isFree := bucksPrice == 0 && bitsPrice == 0
@@ -814,6 +821,23 @@ var (
 	errShopOwned      = errors.New("already owned")
 )
 
+func hasCrateCopy(ctx context.Context, tx *sql.Tx, userID, itemID int) (bool, error) {
+	var id int
+	err := tx.QueryRowContext(ctx, `SELECT id FROM crate WHERE uid = ? AND iid = ? LIMIT 1 FOR UPDATE`, userID, itemID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func ensureCrateCopyAvailable(ctx context.Context, tx *sql.Tx, userID, itemID int) error {
+	owned, err := hasCrateCopy(ctx, tx, userID, itemID)
+	if owned {
+		return errShopOwned
+	}
+	return err
+}
+
 func addShopCopy(ctx context.Context, tx *sql.Tx, userID, itemID int, via string, price, stock, originalStock int, special bool) (*models.Crate, error) {
 	if originalStock > 0 {
 		res, err := tx.ExecContext(ctx, `UPDATE shopitem SET stock = stock - 1 WHERE id = ? AND stock > 0`, itemID)
@@ -827,9 +851,6 @@ func addShopCopy(ctx context.Context, tx *sql.Tx, userID, itemID int, via string
 
 	res, err := tx.ExecContext(ctx, `INSERT INTO crate (iid, uid, bv, aid, price, date) VALUES (?, ?, ?, 0, ?, NOW())`, itemID, userID, via, price)
 	if err != nil {
-		if duplicateKey(err) {
-			return nil, errShopOwned
-		}
 		return nil, err
 	}
 	lastID, err := res.LastInsertId()

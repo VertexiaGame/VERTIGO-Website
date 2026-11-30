@@ -131,32 +131,6 @@ func lockTradeUsers(ctx context.Context, tx *sql.Tx, sender, receiver int) (mode
 	return from, to, err
 }
 
-func tradeOwnership(ctx context.Context, tx *sql.Tx, copies []tradeCopy, sender, receiver int) (map[int]bool, error) {
-	swapped := make(map[int]bool)
-	seen := make(map[int]bool)
-	for _, copy := range copies {
-		if seen[copy.ItemID] {
-			swapped[copy.ItemID] = true
-		}
-		seen[copy.ItemID] = true
-	}
-	for _, copy := range copies {
-		if swapped[copy.ItemID] {
-			continue
-		}
-		other := otherTrader(copy.owner, sender, receiver)
-		var owned bool
-		err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM crate WHERE uid = ? AND iid = ?)", other, copy.ItemID).Scan(&owned)
-		if err != nil {
-			return nil, err
-		}
-		if owned {
-			return nil, models.ErrTradeDuplicate
-		}
-	}
-	return swapped, nil
-}
-
 func otherTrader(owner, sender, receiver int) int {
 	if owner == sender {
 		return receiver
@@ -219,9 +193,6 @@ func (r *TradeRepository) Create(ctx context.Context, sender, receiver int, term
 	}
 	if terms.GiveVertices > from.Vertices {
 		return 0, false, models.ErrTradeFunds
-	}
-	if _, err := tradeOwnership(ctx, tx, copies, sender, receiver); err != nil {
-		return 0, false, err
 	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO trade_offers
 		(sender_id, receiver_id, sender_vertices, receiver_vertices, expires_at, counter_of, request_key)
@@ -361,10 +332,6 @@ func completeTrade(ctx context.Context, tx *sql.Tx, id int64, t tradeHeader) ([]
 	if from.Vertices-delta > math.MaxInt32 || to.Vertices+delta > math.MaxInt32 {
 		return nil, models.ErrTradeBalance
 	}
-	swapped, err := tradeOwnership(ctx, tx, copies, t.sender, t.receiver)
-	if err != nil {
-		return nil, err
-	}
 	if delta != 0 {
 		if _, err := tx.ExecContext(ctx, `UPDATE users SET bucks = bucks + CASE WHEN id = ? THEN ? ELSE ? END
 			WHERE id IN (?, ?)`, t.sender, -delta, delta, t.sender, t.receiver); err != nil {
@@ -373,26 +340,7 @@ func completeTrade(ctx context.Context, tx *sql.Tx, id int64, t tradeHeader) ([]
 	}
 
 	for _, copy := range copies {
-		if swapped[copy.ItemID] {
-			if _, err := tx.ExecContext(ctx, "DELETE FROM crate WHERE id = ?", copy.CrateID); err != nil {
-				return nil, err
-			}
-		}
-	}
-	rerender := make(map[int]bool)
-	for _, copy := range copies {
 		other := otherTrader(copy.owner, t.sender, t.receiver)
-		if swapped[copy.ItemID] {
-			if _, err := tx.ExecContext(ctx, `INSERT INTO crate (id, iid, uid, bv) VALUES (?, ?, ?, 'trade')`,
-				copy.CrateID, copy.ItemID, other); err != nil {
-				return nil, err
-			}
-			if _, err := tx.ExecContext(ctx, `INSERT INTO shop_special_copies (crate_id, item_id, serial, listing_version)
-				VALUES (?, ?, ?, ?)`, copy.CrateID, copy.ItemID, copy.Serial, copy.Version+1); err != nil {
-				return nil, err
-			}
-			continue
-		}
 		if _, err := tx.ExecContext(ctx, `UPDATE crate SET uid = ?, bv = 'trade', aid = 0, price = 0, date = NOW()
 			WHERE id = ?`, other, copy.CrateID); err != nil {
 			return nil, err
@@ -401,10 +349,16 @@ func completeTrade(ctx context.Context, tx *sql.Tx, id int64, t tradeHeader) ([]
 			WHERE crate_id = ?`, copy.CrateID); err != nil {
 			return nil, err
 		}
-		if err := unequipAvatarItem(tx, copy.owner, copy.Type, copy.ItemID); err != nil {
+	}
+	rerender := make(map[int]bool)
+	for _, copy := range copies {
+		unequipped, err := unequipTransferredItem(ctx, tx, copy.owner, copy.Type, copy.ItemID)
+		if err != nil {
 			return nil, err
 		}
-		rerender[copy.owner] = true
+		if unequipped {
+			rerender[copy.owner] = true
+		}
 	}
 	var affected []int
 	for owner := range rerender {

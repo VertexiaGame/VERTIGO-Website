@@ -77,16 +77,16 @@ func (s *ShopService) CreateItem(creator *models.User, name, description, catego
 	return id, normType, nil
 }
 
-func (s *ShopService) GetSpecialCopy(itemID, userID int) (*models.SpecialCopy, error) {
-	return s.shopRepo.GetSpecialCopy(itemID, userID)
+func (s *ShopService) GetSpecialCopies(itemID, userID int) ([]models.SpecialCopy, error) {
+	return s.shopRepo.GetSpecialCopies(itemID, userID)
 }
 
 func (s *ShopService) GetSpecialOwners(itemID, limit, offset int) ([]models.SpecialOwner, error) {
 	return s.shopRepo.GetSpecialOwners(itemID, limit, offset)
 }
 
-func (s *ShopService) GetSpecialListings(itemID, limit, offset int) ([]models.SpecialListing, error) {
-	return s.shopRepo.GetSpecialListings(itemID, limit, offset)
+func (s *ShopService) GetSpecialListings(itemID, viewerID, limit, offset int) ([]models.SpecialListing, error) {
+	return s.shopRepo.GetSpecialListings(itemID, viewerID, limit, offset)
 }
 
 func (s *ShopService) SetSpecialListing(userID, itemID, serial, price int, version int64) error {

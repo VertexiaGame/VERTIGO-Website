@@ -367,7 +367,7 @@ func tradeLookupError(c fiber.Ctx, err error) error {
 func tradeOfferError(err error) bool {
 	return errors.Is(err, models.ErrTradePrivate) || errors.Is(err, models.ErrTradeTerms) ||
 		errors.Is(err, models.ErrTradeEmpty) || errors.Is(err, models.ErrTradeCopy) ||
-		errors.Is(err, models.ErrTradeDuplicate) || errors.Is(err, models.ErrTradeFunds) ||
+		errors.Is(err, models.ErrTradeFunds) ||
 		errors.Is(err, models.ErrTradeBalance) || errors.Is(err, models.ErrTradeClosed) ||
 		errors.Is(err, models.ErrTradeUnavailable)
 }

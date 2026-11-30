@@ -174,8 +174,9 @@ type SpecialOwner struct {
 
 type SpecialListing struct {
 	SpecialCopy
-	SellerID   int
-	SellerName string
+	SellerID     int
+	SellerName   string
+	IsOwnListing bool
 }
 
 var (
@@ -186,7 +187,6 @@ var (
 	ErrSpecialNotOwner          = errors.New("you do not own this serial")
 	ErrSpecialListingChanged    = errors.New("this listing has changed. Refresh the page to see the current listing")
 	ErrSpecialOwnListing        = errors.New("you cannot buy your own listing")
-	ErrSpecialAlreadyOwned      = errors.New("you already own a copy of this item")
 	ErrSpecialInsufficientFunds = errors.New("insufficient Vertices")
 )
 

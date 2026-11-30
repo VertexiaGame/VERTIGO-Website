@@ -158,7 +158,7 @@
                 try {
                     const notice = await updateSpecialItemDetails(itemActions);
                     if (notice) {
-                        notice.textContent = form.dataset.serial ? 'Purchased! You now own this item.' : 'Listing updated.';
+                        notice.textContent = form.dataset.serial ? 'Purchased serial #' + form.dataset.serial + '.' : 'Listing updated.';
                         notice.className = 'shpitm-wearmsg ok';
                     }
                 } catch (error) {

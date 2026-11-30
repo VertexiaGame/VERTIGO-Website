@@ -1086,7 +1086,7 @@ func (r *ClanRepository) GetClanItems(clanID int) ([]*models.ShopItem, error) {
 		SELECT s.id, s.cid, s.creator_type, COALESCE(NULLIF(c.name, ''), 'Clan') AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
-		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform
+		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
 		FROM shopitem s
 		LEFT JOIN clans c ON s.cid = c.id AND s.creator_type = 'clan'
 		WHERE s.cid = ? AND s.creator_type = 'clan' AND s.deleted = 0 AND s.approval_state = 'approved'
