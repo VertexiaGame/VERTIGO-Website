@@ -49,8 +49,8 @@ const tradeOfferJoins = ` FROM trade_offers t
 func scanTradeOffer(row interface{ Scan(...any) error }) (models.TradeOffer, error) {
 	var t models.TradeOffer
 	err := row.Scan(&t.ID, &t.CounterOf, &t.CounterID,
-		&t.Sender.ID, &t.Sender.Username, &t.Sender.DisplayName, &t.Sender.Vertices,
-		&t.Receiver.ID, &t.Receiver.Username, &t.Receiver.DisplayName, &t.Receiver.Vertices,
+		&t.Sender.ID, &t.Sender.Username, (*escapedText)(&t.Sender.DisplayName), &t.Sender.Vertices,
+		&t.Receiver.ID, &t.Receiver.Username, (*escapedText)(&t.Receiver.DisplayName), &t.Receiver.Vertices,
 		&t.State, &t.CreatedAt, &t.ExpiresAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = models.ErrTradeNotFound
@@ -145,7 +145,7 @@ type tradeReader interface {
 func readTradeParty(ctx context.Context, reader tradeReader, id int) (models.TradeParty, error) {
 	party := models.TradeParty{ID: id}
 	var allowed bool
-	err := reader.QueryRowContext(ctx, tradePartyQuery, id).Scan(&party.Username, &party.DisplayName, &party.Vertices, &allowed)
+	err := reader.QueryRowContext(ctx, tradePartyQuery, id).Scan(&party.Username, (*escapedText)(&party.DisplayName), &party.Vertices, &allowed)
 	if errors.Is(err, sql.ErrNoRows) {
 		return party, models.ErrTradeNotFound
 	}

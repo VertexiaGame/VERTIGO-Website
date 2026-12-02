@@ -517,7 +517,7 @@ func scanClanMember(scanner interface{ Scan(dest ...any) error }) (*models.ClanM
 		&member.ClanID,
 		&member.UserID,
 		&member.Username,
-		&member.DisplayName,
+		(*escapedText)(&member.DisplayName),
 		&member.RoleID,
 		&member.RoleName,
 		&member.RoleColor,
@@ -788,7 +788,7 @@ func scanClanRequest(scanner interface{ Scan(dest ...any) error }) (*models.Clan
 	request := &models.ClanJoinRequest{}
 	err := scanner.Scan(
 		&request.ID, &request.ClanID, &request.UserID, &request.Username,
-		&request.DisplayName, &request.Message, &request.CreatedAt,
+		(*escapedText)(&request.DisplayName), &request.Message, &request.CreatedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -925,7 +925,7 @@ const clanWallSelect = `SELECT p.id, p.clan_id, p.user_id, u.username, u.display
 func scanClanWallPost(scanner interface{ Scan(dest ...any) error }) (*models.ClanWallPost, error) {
 	post := &models.ClanWallPost{}
 	err := scanner.Scan(
-		&post.ID, &post.ClanID, &post.UserID, &post.AuthorName, &post.AuthorDisplay,
+		&post.ID, &post.ClanID, &post.UserID, &post.AuthorName, (*escapedText)(&post.AuthorDisplay),
 		&post.RoleName, &post.RoleColor, &post.Body, &post.CreatedAt, &post.Reactions, &post.HasReacted,
 	)
 	if err != nil {
@@ -1028,7 +1028,7 @@ func scanClanAnnouncement(scanner interface{ Scan(dest ...any) error }) (*models
 	announcement := &models.ClanAnnouncement{}
 	err := scanner.Scan(
 		&announcement.ID, &announcement.ClanID, &announcement.UserID,
-		&announcement.AuthorName, &announcement.AuthorDisplay,
+		&announcement.AuthorName, (*escapedText)(&announcement.AuthorDisplay),
 		&announcement.AuthorRoleName, &announcement.AuthorRoleColor,
 		&announcement.Title, &announcement.Body, &announcement.CreatedAt,
 	)

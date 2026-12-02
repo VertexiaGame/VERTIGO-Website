@@ -144,12 +144,13 @@ func (s *UserService) ChangeDisplayName(userID int, newDisplayName string) error
 		}
 	}
 
-	newDisplayName = html.EscapeString(strings.TrimSpace(newDisplayName))
+	newDisplayName = strings.TrimSpace(newDisplayName)
 	if newDisplayName == "" {
 		return errors.New("Display name cannot be empty")
 	}
 
-	if utf8.RuneCountInString(newDisplayName) < 3 || utf8.RuneCountInString(newDisplayName) > 30 {
+	length := utf8.RuneCountInString(html.EscapeString(newDisplayName))
+	if length < 3 || length > 30 {
 		return errors.New("Display name must be between 3 and 30 characters")
 	}
 
@@ -162,7 +163,7 @@ func (s *UserService) ChangeDisplayName(userID int, newDisplayName string) error
 		return errors.New("New display name must be different from current display name")
 	}
 
-	if err := moderateText(html.UnescapeString(newDisplayName)); err != nil {
+	if err := moderateText(newDisplayName); err != nil {
 		return err
 	}
 	return s.userRepo.ChangeDisplayName(userID, newDisplayName, user.DisplayName)
@@ -253,15 +254,14 @@ func (s *UserService) UpdateBio(userID int, bio string) error {
 		}
 	}
 
-	escapedBio := html.EscapeString(bio)
-	if utf8.RuneCountInString(escapedBio) > 1024 {
+	if utf8.RuneCountInString(html.EscapeString(bio)) > 1024 {
 		return errors.New("Bio cannot be longer than 1024 characters")
 	}
 
 	if err := moderateText(bio); err != nil {
 		return err
 	}
-	return s.userRepo.UpdateBio(userID, escapedBio)
+	return s.userRepo.UpdateBio(userID, bio)
 }
 
 func (s *UserService) UpdatePronouns(userID int, pronouns string) error {
@@ -272,15 +272,15 @@ func (s *UserService) UpdatePronouns(userID int, pronouns string) error {
 		}
 	}
 
-	escapedPronouns := html.EscapeString(strings.TrimSpace(pronouns))
-	if utf8.RuneCountInString(escapedPronouns) > 16 {
+	trimmed := strings.TrimSpace(pronouns)
+	if utf8.RuneCountInString(html.EscapeString(trimmed)) > 16 {
 		return errors.New("Pronouns cannot be longer than 16 characters")
 	}
 
 	if err := moderateText(pronouns); err != nil {
 		return err
 	}
-	return s.userRepo.UpdatePronouns(userID, escapedPronouns)
+	return s.userRepo.UpdatePronouns(userID, trimmed)
 }
 
 var AllowedSocialPlatforms = []string{"discord", "twitter", "youtube", "twitch", "github", "instagram", "tiktok", "steam"}
@@ -299,10 +299,7 @@ func (s *UserService) UpdateSocials(userID int, socialsMap map[string]string) er
 		if !slices.Contains(AllowedSocialPlatforms, platform) {
 			continue
 		}
-		val = html.EscapeString(strings.TrimSpace(val))
-		if len(val) > 120 {
-			val = val[:120]
-		}
+		val = html.EscapeString(trimTextForEscapedBytes(strings.TrimSpace(val), 120))
 		if val != "" {
 			cleanMap[platform] = val
 		}
@@ -314,6 +311,19 @@ func (s *UserService) UpdateSocials(userID int, socialsMap map[string]string) er
 	}
 
 	return s.userRepo.UpdateSocials(userID, string(bytesData))
+}
+
+func trimTextForEscapedBytes(text string, limit int) string {
+	end := 0
+	for end < len(text) {
+		_, size := utf8.DecodeRuneInString(text[end:])
+		limit -= len(html.EscapeString(text[end : end+size]))
+		if limit < 0 {
+			break
+		}
+		end += size
+	}
+	return text[:end]
 }
 
 func (s *UserService) UpdateMusicID(userID int, trackID int64) error {

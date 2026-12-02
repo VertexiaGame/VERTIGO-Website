@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"html"
 	"time"
 
 	"vertexia-frontend/backend/models"
@@ -50,7 +51,19 @@ func scanModHistory(row interface{ Scan(...any) error }) (*models.ModHistory, er
 	err := row.Scan(&entry.ID, &entry.UID, &entry.AdminID, &entry.AdminName, &entry.AdminPower,
 		&entry.ActionType, &entry.Reason, &entry.Note, &entry.Status, &entry.CreationDate,
 		moderationExpiry{&entry.ExpiresAt}, &entry.TargetName)
+	if err == nil && entry.Note.Valid && isEscapedProfileAction(entry.ActionType) {
+		entry.Note.String = storedHTMLEntities.Replace(entry.Note.String)
+	}
 	return &entry, err
+}
+
+func isEscapedProfileAction(actionType string) bool {
+	switch actionType {
+	case models.ActionScrubDescription, models.ActionScrubDisplayName, models.ActionScrubPronouns:
+		return true
+	default:
+		return false
+	}
 }
 
 func NewModHistoryRepository(db *sql.DB) *ModHistoryRepository {
@@ -193,6 +206,9 @@ func insertModHistory(ctx context.Context, db interface {
 
 	var noteArg any
 	if note != "" {
+		if isEscapedProfileAction(actionType) {
+			note = html.EscapeString(note)
+		}
 		noteArg = note
 	}
 

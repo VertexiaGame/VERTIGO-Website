@@ -68,7 +68,7 @@ func scanForumThread(scanner interface{ Scan(dest ...any) error }) (*models.Foru
 	var pinned, locked int
 	err := scanner.Scan(
 		&t.ID, &t.BoardID, &t.UserID,
-		&t.AuthorUsername, &t.AuthorDisplayName,
+		&t.AuthorUsername, (*escapedText)(&t.AuthorDisplayName),
 		&t.Title, &t.Body,
 		&t.RepliesCount,
 		&pinned, &locked, &t.CreatedAt, &t.UpdatedAt,
@@ -210,9 +210,9 @@ func (r *ForumRepository) GetReplies(threadID, limit, offset int) ([]*models.For
 		var reply models.ForumReply
 		var quoted, quoteFound bool
 		var quote models.ForumQuote
-		if err := rows.Scan(&reply.ID, &reply.ThreadID, &reply.UserID, &reply.AuthorUsername, &reply.AuthorDisplayName, &reply.Body, &reply.CreatedAt,
+		if err := rows.Scan(&reply.ID, &reply.ThreadID, &reply.UserID, &reply.AuthorUsername, (*escapedText)(&reply.AuthorDisplayName), &reply.Body, &reply.CreatedAt,
 			&quoted, &quote.ReplyID,
-			&quoteFound, &quote.UserID, &quote.AuthorUsername, &quote.AuthorDisplayName, &quote.Body, &quote.Position); err != nil {
+			&quoteFound, &quote.UserID, &quote.AuthorUsername, (*escapedText)(&quote.AuthorDisplayName), &quote.Body, &quote.Position); err != nil {
 			return nil, err
 		}
 		if quoted {

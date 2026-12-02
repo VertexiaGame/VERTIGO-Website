@@ -33,7 +33,7 @@ func (r *MessageRepository) archivedThreads(ctx context.Context, viewer int) ([]
 	for rows.Next() {
 		var t models.ArchivedMessageThread
 		if err := rows.Scan(&t.ID, &t.Title, &t.UpdatedAt, &t.Latest.ID, &t.Latest.SenderID,
-			&t.Latest.SenderName, &t.Latest.Body, &t.Latest.CreatedAt); err != nil {
+			(*escapedText)(&t.Latest.SenderName), &t.Latest.Body, &t.Latest.CreatedAt); err != nil {
 			return nil, err
 		}
 		threads = append(threads, t)

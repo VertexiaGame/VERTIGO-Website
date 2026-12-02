@@ -56,7 +56,7 @@ func (r *MessageRepository) Inbox(ctx context.Context, viewer int) (models.Messa
 	defer rows.Close()
 	for rows.Next() {
 		var item models.MessageConversation
-		err := rows.Scan(&item.ID, &item.Username, &item.DisplayName, &item.CanSend,
+		err := rows.Scan(&item.ID, &item.Username, (*escapedText)(&item.DisplayName), &item.CanSend,
 			&item.Latest.ID, &item.Latest.SenderID, &item.Latest.Body, &item.Latest.CreatedAt, &item.Unread)
 		if err != nil {
 			return inbox, err
@@ -116,7 +116,7 @@ func (r *MessageRepository) History(ctx context.Context, viewer, peer int, befor
 		LEFT JOIN account_closures c ON c.user_id = u.id
 		LEFT JOIN message_threads t ON t.user_low = ? AND t.user_high = ?
 		WHERE u.id = ? AND c.user_id IS NULL`, viewer, viewer, min(viewer, peer), max(viewer, peer), peer).
-		Scan(&contact.ID, &contact.Username, &contact.DisplayName, &threadID, &contact.CanSend)
+		Scan(&contact.ID, &contact.Username, (*escapedText)(&contact.DisplayName), &threadID, &contact.CanSend)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && !contact.CanSend && threadID == 0) {
 		return history, ErrMessageContact
 	}
@@ -150,7 +150,7 @@ func (r *MessageRepository) messagePage(ctx context.Context, query string, threa
 	defer rows.Close()
 	for rows.Next() {
 		var message models.ChatMessage
-		if err := rows.Scan(&message.ID, &message.SenderID, &message.SenderName, &message.Body, &message.CreatedAt); err != nil {
+		if err := rows.Scan(&message.ID, &message.SenderID, (*escapedText)(&message.SenderName), &message.Body, &message.CreatedAt); err != nil {
 			return page, err
 		}
 		page.Messages = append(page.Messages, message)

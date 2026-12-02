@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"html"
 	"strings"
 	"time"
 
@@ -563,7 +564,7 @@ func (r *AvatarRepository) GetOutfits(userID int) ([]*models.Outfit, error) {
 	for rows.Next() {
 		var o models.Outfit
 		if err := rows.Scan(
-			&o.ID, &o.UserID, &o.Name, &o.HeadColor, &o.LArmColor, &o.RArmColor, &o.TorsoColor, &o.LLegColor, &o.RLegColor,
+			&o.ID, &o.UserID, (*escapedText)(&o.Name), &o.HeadColor, &o.LArmColor, &o.RArmColor, &o.TorsoColor, &o.LLegColor, &o.RLegColor,
 			&o.Hat1, &o.Hat2, &o.Hat3, &o.Hat4, &o.Hat5, &o.Tool, &o.Shirt, &o.TShirt, &o.Pants, &o.Face, &o.CreatedAt,
 		); err == nil {
 			outfits = append(outfits, &o)
@@ -583,7 +584,7 @@ func (r *AvatarRepository) GetOutfitByID(outfitID int) (*models.Outfit, error) {
 
 	var o models.Outfit
 	err := r.db.QueryRow(query, outfitID).Scan(
-		&o.ID, &o.UserID, &o.Name, &o.HeadColor, &o.LArmColor, &o.RArmColor, &o.TorsoColor, &o.LLegColor, &o.RLegColor,
+		&o.ID, &o.UserID, (*escapedText)(&o.Name), &o.HeadColor, &o.LArmColor, &o.RArmColor, &o.TorsoColor, &o.LLegColor, &o.RLegColor,
 		&o.Hat1, &o.Hat2, &o.Hat3, &o.Hat4, &o.Hat5, &o.Tool, &o.Shirt, &o.TShirt, &o.Pants, &o.Face, &o.CreatedAt,
 	)
 	if err != nil {
@@ -623,7 +624,7 @@ func (r *AvatarRepository) CreateOutfit(userID int, name string) (*models.Outfit
 	query := `INSERT INTO outfits (user_id, name, head_color, larm_color, rarm_color, torso_color, lleg_color, rleg_color, hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	res, err := r.db.Exec(query,
-		userID, name, av.HeadColor, av.LArmColor, av.RArmColor, av.TorsoColor, av.LLegColor, av.RLegColor,
+		userID, html.EscapeString(name), av.HeadColor, av.LArmColor, av.RArmColor, av.TorsoColor, av.LLegColor, av.RLegColor,
 		av.Hat1, av.Hat2, av.Hat3, av.Hat4, av.Hat5, av.Tool, av.Shirt, av.TShirt, av.Pants, av.Face,
 	)
 	if err != nil {

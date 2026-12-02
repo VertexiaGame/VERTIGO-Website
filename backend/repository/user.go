@@ -3,7 +3,9 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"html"
 	"strconv"
 	"strings"
 	"time"
@@ -32,11 +34,11 @@ type scannable interface {
 func scanUser(s scannable) (*models.User, error) {
 	var u models.User
 	err := s.Scan(
-		&u.ID, &u.Username, &u.DisplayName, &u.Mail, &u.Password,
-		&u.Description, &u.Unikey, &u.Power, &u.PrimaryClan, &u.NameColor,
+		&u.ID, &u.Username, (*escapedText)(&u.DisplayName), &u.Mail, &u.Password,
+		(*escapedText)(&u.Description), &u.Unikey, &u.Power, &u.PrimaryClan, &u.NameColor,
 		&u.CustomCSS, &u.Vermail, &u.Vermc, &u.Casom, &u.Bits,
 		&u.Bucks, &u.LastOnline, &u.CreationDate, &u.Views, &u.FeedCaptchas,
-		&u.EmailVerifyToken, &u.EmailVerifyExpiry, &u.Pronouns, &u.Socials, &u.MusicID,
+		&u.EmailVerifyToken, &u.EmailVerifyExpiry, (*escapedText)(&u.Pronouns), &u.Socials, &u.MusicID,
 		&u.CertifiedCreator, &u.ContributorBadge, &u.DisableAutoplay, &u.ReducedMotion, &u.DisableBgdim, &u.BannerEffect, &u.BannerTextBg,
 		&u.BannerTextBgColor, &u.BannerTextBgBorder, &u.BannerTextBgText, &u.BannerTextBgOpacity, &u.HideInventory,
 		&u.EnableOneko,
@@ -47,7 +49,23 @@ func scanUser(s scannable) (*models.User, error) {
 		}
 		return nil, err
 	}
+	u.Socials = decodeStoredSocials(u.Socials)
 	return &u, nil
+}
+
+func decodeStoredSocials(encoded string) string {
+	var values map[string]string
+	if err := json.Unmarshal([]byte(encoded), &values); err != nil {
+		return encoded
+	}
+	for platform, value := range values {
+		values[platform] = storedHTMLEntities.Replace(value)
+	}
+	decoded, err := json.Marshal(values)
+	if err != nil {
+		return encoded
+	}
+	return string(decoded)
 }
 
 func (r *UserRepository) GetByUsername(username string) (*models.User, error) {
@@ -412,7 +430,7 @@ func (r *UserRepository) GetRecentUsers(excludeUsername string, limit int) ([]*m
 	var users []*models.User
 	for rows.Next() {
 		var u models.User
-		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName); err != nil {
+		if err := rows.Scan(&u.ID, &u.Username, (*escapedText)(&u.DisplayName)); err != nil {
 			return nil, err
 		}
 		users = append(users, &u)
@@ -496,7 +514,7 @@ func (r *UserRepository) GetFollowList(userID int, followers bool) ([]*models.Fr
 	users := make([]*models.FriendUserInfo, 0)
 	for rows.Next() {
 		var user models.FriendUserInfo
-		if err := rows.Scan(&user.UserID, &user.Username, &user.DisplayName); err != nil {
+		if err := rows.Scan(&user.UserID, &user.Username, (*escapedText)(&user.DisplayName)); err != nil {
 			return nil, err
 		}
 		users = append(users, &user)
@@ -520,11 +538,11 @@ func (r *UserRepository) ChangeDisplayName(userID int, newDisplayName, oldDispla
 			return errors.New("You can only change your display name 3 times every 7 days")
 		}
 	}
-	if _, err := tx.Exec("UPDATE users SET displayname = ? WHERE id = ?", newDisplayName, userID); err != nil {
+	if _, err := tx.Exec("UPDATE users SET displayname = ? WHERE id = ?", html.EscapeString(newDisplayName), userID); err != nil {
 		tx.Rollback()
 		return err
 	}
-	_, _ = tx.Exec("INSERT INTO olddisplaynames (uid, odisplayname) VALUES (?, ?)", userID, oldDisplayName)
+	_, _ = tx.Exec("INSERT INTO olddisplaynames (uid, odisplayname) VALUES (?, ?)", userID, html.EscapeString(oldDisplayName))
 	return tx.Commit()
 }
 
@@ -594,7 +612,7 @@ func (r *UserRepository) UpdateBio(userID int, bio string) error {
 	if r.db == nil {
 		return errors.New("database connection is offline")
 	}
-	_, err := r.db.Exec("UPDATE users SET description = ? WHERE id = ?", bio, userID)
+	_, err := r.db.Exec("UPDATE users SET description = ? WHERE id = ?", html.EscapeString(bio), userID)
 	return err
 }
 
@@ -602,7 +620,7 @@ func (r *UserRepository) UpdatePronouns(userID int, pronouns string) error {
 	if r.db == nil {
 		return errors.New("database connection is offline")
 	}
-	_, err := r.db.Exec("UPDATE users SET pronouns = ? WHERE id = ?", pronouns, userID)
+	_, err := r.db.Exec("UPDATE users SET pronouns = ? WHERE id = ?", html.EscapeString(pronouns), userID)
 	return err
 }
 
@@ -666,7 +684,7 @@ func (r *UserRepository) AdminSetDisplayName(userID int, displayName string) err
 	if r.db == nil {
 		return errors.New("database connection is offline")
 	}
-	_, err := r.db.Exec("UPDATE users SET displayname = ? WHERE id = ?", displayName, userID)
+	_, err := r.db.Exec("UPDATE users SET displayname = ? WHERE id = ?", html.EscapeString(displayName), userID)
 	return err
 }
 

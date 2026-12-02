@@ -37,7 +37,7 @@ func (r *MessageRepository) groupSummaries(ctx context.Context, viewer int) ([]m
 		var group models.MessageGroupSummary
 		last := &group.Latest
 		if err := rows.Scan(&group.ID, &group.Name, &group.MemberCount, &group.UpdatedAt,
-			&last.ID, &last.SenderID, &last.Body, &last.SenderName, &last.CreatedAt, &group.Unread); err != nil {
+			&last.ID, &last.SenderID, &last.Body, (*escapedText)(&last.SenderName), &last.CreatedAt, &group.Unread); err != nil {
 			return nil, err
 		}
 		groups = append(groups, group)
@@ -120,7 +120,7 @@ func (r *MessageRepository) GroupHistory(ctx context.Context, viewer int, groupI
 	defer rows.Close()
 	for rows.Next() {
 		var member models.MessageContact
-		if err := rows.Scan(&member.ID, &member.Username, &member.DisplayName); err != nil {
+		if err := rows.Scan(&member.ID, &member.Username, (*escapedText)(&member.DisplayName)); err != nil {
 			return history, err
 		}
 		history.Group.Members = append(history.Group.Members, member)

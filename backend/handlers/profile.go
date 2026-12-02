@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"html"
 	"log"
 	"strconv"
 	"strings"
@@ -177,7 +176,7 @@ func ProfileGet(c fiber.Ctx) error {
 	}
 
 	return Render(c, "pages/profile", fiber.Map{
-		"Title":            html.EscapeString(targetUser.DisplayName) + " (@" + html.EscapeString(targetUser.Username) + ") - VERTEXIA",
+		"Title":            targetUser.DisplayName + " (@" + targetUser.Username + ") - VERTEXIA",
 		"ProfileUser":      targetUser,
 		"ProfileBanned":    ban != nil,
 		"IsOwnProfile":     isOwnProfile,

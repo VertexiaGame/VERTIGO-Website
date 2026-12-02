@@ -73,7 +73,7 @@ func (r *FriendRepository) GetIncomingRequests(userID int) ([]*models.FriendUser
 	var requests []*models.FriendUserInfo
 	for rows.Next() {
 		var req models.FriendUserInfo
-		if err := rows.Scan(&req.FriendshipID, &req.UserID, &req.Username, &req.DisplayName); err != nil {
+		if err := rows.Scan(&req.FriendshipID, &req.UserID, &req.Username, (*escapedText)(&req.DisplayName)); err != nil {
 			return nil, err
 		}
 		if req.DisplayName == "" {
@@ -102,7 +102,7 @@ func (r *FriendRepository) GetOutgoingRequests(userID int) ([]*models.FriendUser
 	var requests []*models.FriendUserInfo
 	for rows.Next() {
 		var req models.FriendUserInfo
-		if err := rows.Scan(&req.FriendshipID, &req.UserID, &req.Username, &req.DisplayName); err != nil {
+		if err := rows.Scan(&req.FriendshipID, &req.UserID, &req.Username, (*escapedText)(&req.DisplayName)); err != nil {
 			return nil, err
 		}
 		if req.DisplayName == "" {
@@ -133,7 +133,7 @@ func (r *FriendRepository) GetFriendsList(userID int) ([]*models.FriendUserInfo,
 	var friends []*models.FriendUserInfo
 	for rows.Next() {
 		var f models.FriendUserInfo
-		if err := rows.Scan(&f.FriendshipID, &f.UserID, &f.Username, &f.DisplayName); err != nil {
+		if err := rows.Scan(&f.FriendshipID, &f.UserID, &f.Username, (*escapedText)(&f.DisplayName)); err != nil {
 			return nil, err
 		}
 		if f.DisplayName == "" {
