@@ -116,6 +116,9 @@ func main() {
 	}))
 
 	sessionConfig := session.Config{
+		Next: func(c fiber.Ctx) bool {
+			return handlers.IsPlainStaticAsset(c.Path())
+		},
 		CookieHTTPOnly: true,
 		CookieSecure:   cfg.SessionSecure,
 		CookieSameSite: cfg.SessionSameSite,
