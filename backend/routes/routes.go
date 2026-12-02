@@ -456,6 +456,7 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	}))
 
 	app.Get("/static*", static.New("./static", static.Config{
+		MaxAge: 3600,
 		NotFoundHandler: func(c fiber.Ctx) error {
 			return c.Next()
 		},
