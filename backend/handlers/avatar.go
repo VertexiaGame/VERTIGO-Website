@@ -84,7 +84,7 @@ func serveAvatar(c fiber.Ctx, isHeadshot bool) error {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid user ID")
 	}
 
-	avatar, filtered, err := repository.NewAvatarRepository(database.DB).GetAvatarForRender(userID)
+	avatar, filtered, err := service.Avatar.GetAvatarForRender(userID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
 	}

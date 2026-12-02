@@ -29,6 +29,7 @@ type activeUser struct {
 	id              int
 	username        string
 	ban             *models.AccountBan
+	user            *models.User
 }
 
 func (a activeUser) belongsTo(sess *session.Middleware) bool {
@@ -71,7 +72,7 @@ func resolveActiveUser(c fiber.Ctx, sess *session.Middleware) activeUser {
 					if time.Since(u.LastOnline) >= time.Minute {
 						_ = service.User.UpdateLastOnline(u.ID)
 					}
-					return activeUser{id: u.ID, username: u.Username}
+					return activeUser{id: u.ID, username: u.Username, user: u}
 				}
 			}
 		}
@@ -195,7 +196,11 @@ func Render(c fiber.Ctx, view string, data fiber.Map, layouts ...string) error {
 		enableOneko := false
 		customCSS := template.CSS("")
 		if service.User != nil {
-			u, err := service.User.GetUserByUsername(username)
+			u := currentActiveUser(c).user
+			var err error
+			if u == nil {
+				u, err = service.User.GetUserByUsername(username)
+			}
 			if err == nil && u != nil {
 				bucks = u.Bucks
 				bits = u.Bits
