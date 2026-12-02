@@ -232,14 +232,14 @@ func (s *FeedService) HasUserReacted(username string, feedID int, feedType strin
 	return hasReacted
 }
 
-func (s *FeedService) PostComment(username string, feedID int, parentID *int, feedType, comment string) (*models.FeedComment, error) {
+func (s *FeedService) PostComment(username string, feedID int, parentID *int, feedType, comment string) (*models.FeedComment, int, error) {
 	if username == "" {
-		return nil, errors.New("Unauthorized")
+		return nil, 0, errors.New("Unauthorized")
 	}
 
 	comment = strings.TrimSpace(comment)
 	if comment == "" {
-		return nil, errors.New("Comment cannot be empty")
+		return nil, 0, errors.New("Comment cannot be empty")
 	}
 
 	if r := []rune(comment); len(r) > 5000 {
@@ -248,22 +248,36 @@ func (s *FeedService) PostComment(username string, feedID int, parentID *int, fe
 
 	user, err := s.userRepo.GetByUsername(username)
 	if err != nil || user == nil {
-		return nil, errors.New("User not found")
+		return nil, 0, errors.New("User not found")
+	}
+
+	var post *models.FeedPost
+	if feedType == "friends" {
+		post, err = s.feedRepo.GetFriendsFeedPostByID(feedID, user.ID)
+	} else {
+		post, err = s.feedRepo.GetFeedPostByID(feedID, user.ID)
+	}
+	if err != nil {
+		log.Printf("Feed reply post lookup failed: %v", err)
+		return nil, 0, errors.New("Could not post your reply. Please try again.")
+	}
+	if post == nil {
+		return nil, 0, errors.New("This feed post is unavailable.")
 	}
 
 	if s.cooldown != nil {
 		key := fmt.Sprintf("feed_comment:%d", user.ID)
 		if allowed, remaining := s.cooldown.Allow(key, 5*time.Second); !allowed {
-			return nil, fmt.Errorf("Please wait %s before replying again.", s.cooldown.FormatRemaining(remaining))
+			return nil, 0, fmt.Errorf("Please wait %s before replying again.", s.cooldown.FormatRemaining(remaining))
 		}
 	}
 
 	if err := moderateText(comment); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	commentID, err := s.feedRepo.CreateComment(feedID, user.ID, parentID, feedType, comment)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
 	now := time.Now()
@@ -285,9 +299,10 @@ func (s *FeedService) PostComment(username string, feedID int, parentID *int, fe
 	if parentID != nil && *parentID > 0 {
 		res.ParentID.Int64 = int64(*parentID)
 		res.ParentID.Valid = true
+		return res, 0, nil
 	}
 
-	return res, nil
+	return res, post.UserID, nil
 }
 
 func (s *FeedService) GetFeedComments(feedID int, feedType, currentUsername string) ([]*models.FeedComment, error) {

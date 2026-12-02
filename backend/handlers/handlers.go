@@ -628,10 +628,14 @@ func FeedWS(c *websocket.Conn) {
 
 				case "comment":
 					if clientMsg.FeedID > 0 && service.Feed != nil {
-						comment, err := service.Feed.PostComment(username, clientMsg.FeedID, clientMsg.ParentID, feedType, clientMsg.Content)
+						comment, recipientID, err := service.Feed.PostComment(username, clientMsg.FeedID, clientMsg.ParentID, feedType, clientMsg.Content)
 						sendFeedReplyResult(client, clientMsg.RequestID, err)
 						if err != nil {
 							continue
+						}
+						if recipientID > 0 {
+							path := fmt.Sprintf("/feed/%d?type=%s#feed-comment-%d", comment.FeedID, comment.FeedType, comment.ID)
+							publishNotification("feed_reply", comment.UserID, path, recipientID)
 						}
 						comment.Tag = wornClanTag(comment.UserID)
 						BroadcastCommentPost(comment)

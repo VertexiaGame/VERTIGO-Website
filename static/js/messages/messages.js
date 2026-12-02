@@ -9,6 +9,7 @@
     const longDate = new Intl.DateTimeFormat(undefined, {dateStyle: 'long'});
     const mounted = new WeakMap();
     const notificationCopy = new Map([
+        ['feed_reply', ['Feed reply', 'replied to your feed post.']],
         ['forum_reply', ['Forum reply', 'replied to your thread.']],
         ['friend_request', ['Friend request', 'sent you a friend request!']],
         ['message', ['New message', 'sent you a message.']],
