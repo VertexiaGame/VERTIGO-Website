@@ -114,6 +114,13 @@ type ShopItem struct {
 	MediaRevision       string         `json:"media_revision"`
 }
 
+func (s *ShopItem) CreatorPath() string {
+	if s.CreatorType == "clan" {
+		return "/clans/" + strconv.Itoa(s.CID)
+	}
+	return "/user/" + strconv.Itoa(s.CID)
+}
+
 func IsShopModel(category string) bool {
 	return category == "hat" || category == "gear"
 }

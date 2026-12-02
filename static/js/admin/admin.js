@@ -1072,6 +1072,8 @@ window.renderAdminShopItems = function(data) {
     data.items.forEach(item => {
         const safeName = window.escapeHTML(item.name);
         const safeOwner = window.escapeHTML(item.creator_name);
+        const isClan = item.creator_type === 'clan';
+        const ownerPath = `/${isClan ? 'clans' : 'user'}/${encodeURIComponent(item.cid)}`;
         const safeDesc = window.escapeHTML(item.description);
         const safeTypeName = window.escapeHTML(adminShopItemTypeNames[item.type] || item.type);
         const revision = item.media_revision || '';
@@ -1098,7 +1100,7 @@ window.renderAdminShopItems = function(data) {
                     <img src="/avatar/shop/${item.type}/${item.id}?revision=${encodeURIComponent(revision)}" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
                 </div>
                 <div class="adm-rowlst">
-                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${item.cid}" hx-get="/user/${item.cid}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
+                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="${ownerPath}" hx-get="${ownerPath}" hx-target="body" hx-push-url="true" class="adm-owner-link">${isClan ? '' : '@'}${safeOwner}</a></span></div>
                     <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">${dateStr}</span></div>
                     <div class="adm-row"><span class="adm-lbl">Price</span><span class="adm-val">${window.escapeHTML(window.adminShopItemPrice(item))}</span></div>
                     ${safeDesc ? `<div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">${safeDesc}</span></div>` : ''}

@@ -319,9 +319,8 @@ func (r *AvatarRepository) lookupShopItems(ids []int) map[int]*models.InventoryI
 		args = append(args, id)
 	}
 
-	query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
-              FROM shopitem s
-              LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
+	query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), ` + shopCreatorName + `
+              FROM shopitem s` + shopCreatorJoins + `
               WHERE s.id IN (` + strings.Join(placeholders, ",") + `)`
 	rows, err := r.db.Query(query, args...)
 	if err != nil {
@@ -387,10 +386,9 @@ func (r *AvatarRepository) GetInventory(userID int, category, search string) ([]
 	var items []*models.InventoryItem
 
 	if r.db != nil {
-		query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
+		query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), ` + shopCreatorName + `
 	              FROM crate c
-	              JOIN shopitem s ON c.iid = s.id
-	              LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
+	              JOIN shopitem s ON c.iid = s.id` + shopCreatorJoins + `
 	              WHERE c.uid = ? AND s.approval_state = 'approved'`
 		rows, err := r.db.Query(query, userID)
 		if err != nil {

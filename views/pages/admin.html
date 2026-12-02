@@ -415,7 +415,7 @@
                                                     <img src="/avatar/shop/{{.Type}}/{{.ID}}?revision={{.MediaRevision}}" alt="{{.Name}}" class="adm-rendimg" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
                                                 </div>
                                                 <div class="adm-rowlst">
-                                                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/{{.CID}}" hx-get="/user/{{.CID}}" hx-target="body" hx-push-url="true" class="adm-owner-link">@{{.CreatorName}}</a></span></div>
+                                                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="{{.CreatorPath}}" hx-get="{{.CreatorPath}}" hx-target="body" hx-push-url="true" class="adm-owner-link">{{if eq .CreatorType "user"}}@{{end}}{{.CreatorName}}</a></span></div>
                                                     <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">{{if .MediaRevision}}{{.UpdatedAt.Format "Jan 02, 2006 15:04"}}{{else}}{{.CreatedAt.Format "Jan 02, 2006 15:04"}}{{end}}</span></div>
                                                     <div class="adm-row"><span class="adm-lbl">Price</span><span class="adm-val">{{if and (eq .Bucks 0) (eq .Bits 0)}}Free{{else}}{{if gt .Bucks 0}}{{.Bucks}} Vertices{{end}}{{if and (gt .Bucks 0) (gt .Bits 0)}} + {{end}}{{if gt .Bits 0}}{{.Bits}} Tickets{{end}}{{end}}</span></div>
                                                     {{if .Description}}

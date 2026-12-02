@@ -18,6 +18,14 @@ type ShopRepository struct {
 	specialSetupErr error
 }
 
+const shopCreatorName = `CASE WHEN s.creator_type = 'clan'
+	THEN COALESCE(NULLIF(cl.name, ''), 'Clan')
+	ELSE COALESCE(u.username, 'VERTEXIA') END`
+
+const shopCreatorJoins = `
+	LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
+	LEFT JOIN clans cl ON s.cid = cl.id AND s.creator_type = 'clan'`
+
 func NewShopRepository(db *sql.DB) *ShopRepository {
 	r := &ShopRepository{db: db}
 	if db != nil {
@@ -148,9 +156,10 @@ func (r *ShopRepository) buildWhereClause(filter *models.ShopFilter) (string, []
 	}
 
 	if filter.Creator != "" {
-		whereClauses = append(whereClauses, "(u.username LIKE ? OR s.cid = ?)")
+		whereClauses = append(whereClauses, "(u.username LIKE ? OR cl.name LIKE ? OR s.cid = ?)")
 		creatorID, _ := strconv.Atoi(filter.Creator)
-		args = append(args, "%"+filter.Creator+"%", creatorID)
+		creatorName := "%" + filter.Creator + "%"
+		args = append(args, creatorName, creatorName, creatorID)
 	}
 
 	return "WHERE " + strings.Join(whereClauses, " AND "), args
@@ -179,7 +188,7 @@ func (r *ShopRepository) GetItems(filter *models.ShopFilter) ([]*models.ShopItem
 	whereSQL, args := r.buildWhereClause(filter)
 	orderBySQL := r.buildOrderBy(filter.Sort)
 
-	countQuery := fmt.Sprintf(`SELECT COUNT(*) FROM shopitem s LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user' %s`, whereSQL)
+	countQuery := `SELECT COUNT(*) FROM shopitem s` + shopCreatorJoins + " " + whereSQL
 
 	var total int
 	err := r.db.QueryRow(countQuery, args...).Scan(&total)
@@ -194,12 +203,12 @@ func (r *ShopRepository) GetItems(filter *models.ShopFilter) ([]*models.ShopItem
 	}
 
 	selectQuery := fmt.Sprintf(`
-		SELECT s.id, s.cid, s.creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
+		SELECT s.id, s.cid, s.creator_type, `+shopCreatorName+` AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
 		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
 		FROM shopitem s
-		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
+		`+shopCreatorJoins+`
 		%s %s LIMIT ? OFFSET ?`, whereSQL, orderBySQL)
 
 	queryArgs := append([]any{}, args...)
@@ -364,12 +373,12 @@ func (r *ShopRepository) GetApprovalQueue(category string, limit, offset int) ([
 	}
 
 	query := `
-		SELECT s.id, s.cid, s.creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
+		SELECT s.id, s.cid, s.creator_type, ` + shopCreatorName + ` AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
 		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
 		FROM shopitem s
-		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
+		` + shopCreatorJoins + `
 		` + where + ` ORDER BY s.createdat ASC, s.id ASC LIMIT ? OFFSET ?`
 	queryArgs := append(append([]any{}, args...), limit, offset)
 	rows, err := r.db.Query(query, queryArgs...)
@@ -426,12 +435,12 @@ func (r *ShopRepository) DeletePending(id, cid int) error {
 }
 
 const shopItemLookup = `
-		SELECT s.id, s.cid, s.creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
+		SELECT s.id, s.cid, s.creator_type, ` + shopCreatorName + ` AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
 		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
 		FROM shopitem s
-		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
+		` + shopCreatorJoins + `
 		WHERE s.id = ? AND s.deleted = 0`
 
 func (r *ShopRepository) GetItemByID(id int) (*models.ShopItem, error) {
@@ -511,12 +520,12 @@ func (r *ShopRepository) GetRelatedItems(item *models.ShopItem, limit int) ([]*m
 		args = append(args, item.Type)
 	}
 	selectQuery := fmt.Sprintf(`
-		SELECT s.id, s.cid, s.creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
+		SELECT s.id, s.cid, s.creator_type, `+shopCreatorName+` AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
 		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
 		FROM shopitem s
-		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
+		`+shopCreatorJoins+`
 		%s
 		ORDER BY (s.cid = ? AND s.creator_type = ?) DESC, s.createdat DESC, s.id DESC
 		LIMIT ?`, whereSQL)
