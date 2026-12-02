@@ -93,7 +93,7 @@ html, body {
 body {
     box-sizing: border-box;
     font-family: var(--font);
-    background: url('/static/useful/pages/bg/1d.webp') center top / cover no-repeat fixed, var(--accent);
+    background: url('/static/useful/pages/bg/1d.webp') center top / cover no-repeat var(--page-background-attachment, fixed), var(--page-background-color, var(--accent));
     min-height: 100vh;
     color: var(--on-accent);
     display: flex;
@@ -1085,32 +1085,19 @@ select option {
 }
 
 @media (max-width: 768px) {
+    :root {
+        --page-background-attachment: scroll;
+        --page-background-color: var(--white);
+    }
+
     html {
-        height: 100% !important;
-        height: 100dvh !important;
-        min-height: 100dvh !important;
-        min-height: -webkit-fill-available !important;
-        overflow: hidden !important;
-        overflow-x: hidden !important;
-        overflow-y: hidden !important;
-        overscroll-behavior: none !important;
+        scrollbar-gutter: auto;
+        scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
     }
     body {
-        background: url('/static/useful/pages/bg/1d.webp') center top / cover no-repeat scroll, var(--white) !important;
-        background-attachment: scroll !important;
-        height: 100% !important;
-        height: 100dvh !important;
-        min-height: 100dvh !important;
-        min-height: -webkit-fill-available !important;
-        max-height: 100dvh !important;
-        overflow: hidden !important;
-        overflow-x: hidden !important;
-        overflow-y: hidden !important;
-        position: relative !important;
-        display: flex !important;
-        flex-direction: column !important;
-        padding-bottom: 0 !important;
-        overscroll-behavior: none !important;
+        min-height: 100dvh;
+        overflow: clip visible;
+        scrollbar-gutter: auto;
     }
     .footer {
         display: none !important;
@@ -1118,20 +1105,11 @@ select option {
     .wrap {
         padding-top: calc(70px + env(safe-area-inset-top, 0px)) !important;
         padding-bottom: 0 !important;
-        padding-left: 0 !important;
-        padding-right: 0 !important;
+        padding-left: env(safe-area-inset-left, 0px) !important;
+        padding-right: env(safe-area-inset-right, 0px) !important;
         box-sizing: border-box !important;
         width: 100% !important;
         align-items: stretch !important;
-        flex: 1 1 auto !important;
-        height: 100dvh !important;
-        max-height: 100dvh !important;
-        min-height: 0 !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-        -webkit-overflow-scrolling: touch !important;
-        overscroll-behavior-y: contain !important;
-        overscroll-behavior-x: none !important;
     }
     .cont {
         width: 100% !important;
@@ -1139,6 +1117,7 @@ select option {
         padding: 0 !important;
         margin: 0 !important;
         box-sizing: border-box !important;
+        flex-grow: 1;
         overflow: visible !important;
         min-height: auto !important;
         filter: none !important;
@@ -1153,7 +1132,6 @@ select option {
         flex-shrink: 0 !important;
         display: block !important;
         box-sizing: border-box !important;
-        background-color: var(--accent) !important;
         -webkit-mask-image: url(/static/useful/icons/stud.svg) !important;
         mask-image: url(/static/useful/icons/stud.svg) !important;
         -webkit-mask-repeat: repeat !important;
@@ -1176,7 +1154,6 @@ select option {
         width: 100% !important;
         height: 69px !important;
         min-height: 69px !important;
-        background: var(--accent) !important;
         border-radius: var(--radius-sm) var(--radius-sm) 0 0 !important;
         padding: 0 10px !important;
         gap: 10px !important;
@@ -1189,6 +1166,15 @@ select option {
         top: auto !important;
         z-index: 1 !important;
     }
+    .bar-content-search .title {
+        display: block;
+    }
+    .bar-content-search .pill {
+        display: none !important;
+    }
+    .bar-content-search .barbtns {
+        margin-left: auto;
+    }
     .pill {
         position: relative !important;
         left: auto !important;
@@ -1197,7 +1183,7 @@ select option {
         width: auto !important;
         max-width: 276px !important;
         min-width: 0 !important;
-        height: 37px !important;
+        height: 44px !important;
         background: var(--line-soft) !important;
         border-radius: var(--radius-sm) !important;
         display: flex !important;
@@ -1213,7 +1199,7 @@ select option {
     }
     .pill .input,
     .input {
-        font-size: 20px !important;
+        font-size: 16px !important;
         line-height: 23px !important;
         font-weight: 400 !important;
         text-align: center !important;
@@ -1224,7 +1210,7 @@ select option {
     .input::placeholder {
         color: rgba(255,255,255,0.9) !important;
         text-align: center !important;
-        font-size: 20px !important;
+        font-size: 16px !important;
     }
     .generic {
         width: 96px !important;
@@ -1245,17 +1231,16 @@ select option {
         flex-shrink: 0 !important;
     }
     .barbtn {
-        height: 37px !important;
+        height: 44px !important;
         background: var(--line-soft) !important;
         border-radius: var(--radius-lg) !important;
-        font-size: 20px !important;
+        font-size: 16px !important;
         line-height: 23px !important;
         text-shadow: 0 0 4px var(--shade) !important;
         padding: 0 14px !important;
     }
     .pane {
         width: 100% !important;
-        background: var(--surface-pane) !important;
         border-radius: 0 !important;
         display: flex !important;
         flex-direction: column !important;
@@ -1276,50 +1261,25 @@ select option {
 }
 
 html.mobmode {
-    height: 100% !important;
-    height: 100dvh !important;
-    min-height: 100dvh !important;
-    min-height: -webkit-fill-available !important;
-    overflow: hidden !important;
-    overflow-x: hidden !important;
-    overflow-y: hidden !important;
-    overscroll-behavior: none !important;
+    --page-background-attachment: scroll;
+    --page-background-color: var(--white);
+    scrollbar-gutter: auto;
+    scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
 }
 html.mobmode body {
-    background: url('/static/useful/pages/bg/1d.webp') center top / cover no-repeat scroll, var(--white) !important;
-    background-attachment: scroll !important;
-    height: 100% !important;
-    height: 100dvh !important;
-    min-height: 100dvh !important;
-    min-height: -webkit-fill-available !important;
-    max-height: 100dvh !important;
-    overflow: hidden !important;
-    overflow-x: hidden !important;
-    overflow-y: hidden !important;
-    position: relative !important;
-    display: flex !important;
-    flex-direction: column !important;
-    padding-bottom: 0 !important;
-    overscroll-behavior: none !important;
+    min-height: 100dvh;
+    overflow: clip visible;
+    scrollbar-gutter: auto;
 }
 html.mobmode .footer { display: none !important; }
 html.mobmode .wrap {
     padding-top: calc(70px + env(safe-area-inset-top, 0px)) !important;
     padding-bottom: 0 !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
+    padding-left: env(safe-area-inset-left, 0px) !important;
+    padding-right: env(safe-area-inset-right, 0px) !important;
     box-sizing: border-box !important;
     width: 100% !important;
     align-items: stretch !important;
-    flex: 1 1 auto !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
-    min-height: 0 !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    -webkit-overflow-scrolling: touch !important;
-    overscroll-behavior-y: contain !important;
-    overscroll-behavior-x: none !important;
 }
 html.mobmode .cont {
     width: 100% !important;
@@ -1327,6 +1287,7 @@ html.mobmode .cont {
     padding: 0 !important;
     margin: 0 !important;
     box-sizing: border-box !important;
+    flex-grow: 1;
     overflow: visible !important;
     min-height: auto !important;
     filter: none !important;
@@ -1339,7 +1300,6 @@ html.mobmode .studs {
     max-width: 100% !important;
     height: 7px !important;
     box-sizing: border-box !important;
-    background-color: var(--accent) !important;
     -webkit-mask-image: url(/static/useful/icons/stud.svg) !important;
     mask-image: url(/static/useful/icons/stud.svg) !important;
     -webkit-mask-repeat: repeat !important;
@@ -1357,23 +1317,31 @@ html.mobmode .studs {
 html.mobmode .bar {
     width: 100% !important;
     height: 69px !important;
-    background: var(--accent) !important;
     border-radius: var(--radius-sm) var(--radius-sm) 0 0 !important;
     padding: 0 10px !important;
     gap: 10px !important;
+}
+html.mobmode .bar-content-search .title {
+    display: block;
+}
+html.mobmode .bar-content-search .pill {
+    display: none !important;
+}
+html.mobmode .bar-content-search .barbtns {
+    margin-left: auto;
 }
 html.mobmode .pill {
     position: relative !important;
     left: auto !important;
     flex: 1 1 auto !important;
     max-width: 276px !important;
-    height: 37px !important;
+    height: 44px !important;
     background: var(--line-soft) !important;
     border-radius: var(--radius-sm) !important;
 }
 html.mobmode .pill .icon { filter: brightness(0) invert(1) !important; }
 html.mobmode .pill .input {
-    font-size: 20px !important;
+    font-size: 16px !important;
     line-height: 23px !important;
     color: var(--on-accent) !important;
     text-align: center !important;
@@ -1388,14 +1356,13 @@ html.mobmode .generic {
 }
 html.mobmode .barbtns { position: static !important; display: flex !important; gap: 8px !important; }
 html.mobmode .barbtn {
-    height: 37px !important;
+    height: 44px !important;
     background: var(--line-soft) !important;
     border-radius: var(--radius-lg) !important;
-    font-size: 20px !important;
+    font-size: 16px !important;
 }
 html.mobmode .pane {
     width: 100% !important;
-    background: var(--surface-pane) !important;
     border-radius: 0 !important;
     flex-grow: 1 !important;
     padding-bottom: calc(70px + env(safe-area-inset-bottom)) !important;

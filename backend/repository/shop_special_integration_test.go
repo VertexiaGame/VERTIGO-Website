@@ -86,12 +86,25 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		t.Fatalf("legacy stock = %d, %v", remaining, err)
 	}
 
-	itemID, err := repo.Create(1, "Special shirt", "", "shirts", 10, 0, "", 2)
+	itemID, err := repo.Create(1, "Special shirt", "", "shirts", 10, 0, "", 2, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := repo.UpdateApproval(itemID, models.ShopApprovalApproved, ""); err != nil {
 		t.Fatal(err)
+	}
+	item, err := repo.GetCreatorItem(itemID, 1)
+	if err != nil || item == nil || item.OffSale != "true" || item.ApprovalState != models.ShopApprovalApproved {
+		t.Fatalf("approved offsale item = %+v, %v", item, err)
+	}
+	if _, err := repo.PurchaseItem(2, itemID, "vertices"); err == nil || err.Error() != "item is offsale" {
+		t.Fatalf("purchase of approved offsale item: %v", err)
+	}
+	if saved, err := repo.UpdateDetails(item, item.Name, item.Description, item.Bucks, item.Bits, "", false); err != nil || !saved {
+		t.Fatalf("put item on sale = %v, %v", saved, err)
+	}
+	if saved, err := repo.UpdateDetails(item, "Stale edit", item.Description, item.Bucks, item.Bits, "", true); err != nil || saved {
+		t.Fatalf("stale edit after sale status changed = %v, %v", saved, err)
 	}
 	first, err := repo.PurchaseItem(2, itemID, "vertices")
 	if err != nil || first == nil || first.Serial != 1 {
@@ -140,6 +153,23 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	listings, err := repo.GetSpecialListings(itemID, 2, 10, 0)
 	if err != nil || len(listings) != 1 || listings[0].SellerID != 0 || listings[0].SellerName != "" || listings[0].Version != 3 || !listings[0].IsOwnListing {
 		t.Fatalf("listings = %+v, %v", listings, err)
+	}
+	item, err = repo.GetCreatorItem(itemID, 1)
+	if err != nil || item == nil || !item.CanResell() {
+		t.Fatalf("resellable item = %+v, %v", item, err)
+	}
+	if saved, err := repo.UpdateDetails(item, item.Name, item.Description, item.Bucks, item.Bits, "", true); err != nil || !saved {
+		t.Fatalf("take item offsale = %v, %v", saved, err)
+	}
+	if _, err := repo.BuySpecialListing(3, itemID, 1, 3); !errors.Is(err, models.ErrSpecialNotResellable) {
+		t.Fatalf("purchase of offsale resale listing: %v", err)
+	}
+	item, err = repo.GetCreatorItem(itemID, 1)
+	if err != nil || item == nil || item.OffSale != "true" || item.CanResell() {
+		t.Fatalf("offsale item with listings = %+v, %v", item, err)
+	}
+	if saved, err := repo.UpdateDetails(item, item.Name, item.Description, item.Bucks, item.Bits, "", false); err != nil || !saved {
+		t.Fatalf("put item back on sale = %v, %v", saved, err)
 	}
 	for _, attempt := range []struct {
 		buyer   int

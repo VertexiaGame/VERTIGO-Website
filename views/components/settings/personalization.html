@@ -46,12 +46,12 @@
             <div style="height: 1px; background: var(--surface); margin: 8px 0;"></div>
 
             <div>
-                <h3 class="setttl">Website CSS</h3>
+                <h3 class="setttl" id="personalizationCSSLabel">Website CSS</h3>
                 <span class="setinf">Custom CSS applied across the whole website for you.</span>
                 <div class="instk">
                     <div class="instkrw">
                         <div class="setareabox cm-css-box">
-                            <textarea name="custom_css" id="personalizationCSS" class="setarea" placeholder="e.g. .bar { background: #000000; }" maxlength="10000" spellcheck="false">{{.CustomCSS}}</textarea>
+                            <textarea name="custom_css" id="personalizationCSS" class="setarea" aria-labelledby="personalizationCSSLabel" placeholder="e.g. .bar { background: #000000; }" maxlength="10000" spellcheck="false">{{.CustomCSS}}</textarea>
                         </div>
                     </div>
                 </div>

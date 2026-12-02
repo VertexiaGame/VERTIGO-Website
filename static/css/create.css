@@ -304,6 +304,10 @@
     align-items: flex-start;
 }
 
+.crtformel .crtcheck {
+    margin: 0;
+}
+
 #crtShopStockField[hidden] {
     display: none;
 }
@@ -650,10 +654,6 @@
 .creation-edit-main .crtupload:focus-within {
     border-color: var(--accent);
     box-shadow: var(--focus-ring);
-}
-
-.creation-edit-main .creation-edit-remove {
-    margin: 0;
 }
 
 .creation-edit-main .avtitmimg img {

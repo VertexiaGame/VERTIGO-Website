@@ -1,13 +1,17 @@
 <details class="mobmore">
-    <summary class="mobitm" aria-label="More">
+    <summary class="mobitm">
         <img src="/static/useful/icons/m/more.png" alt="">
+        <span>More</span>
     </summary>
     <div class="udrop mobmore-panel">
         <a href="/shop" hx-get="/shop" hx-target="body" hx-push-url="true" class="dropitm">Shop</a>
         <a href="/users" hx-get="/users" hx-target="body" hx-push-url="true" class="dropitm">Users</a>
         <a href="/clans" hx-get="/clans" hx-target="body" hx-push-url="true" class="dropitm">Clans</a>
+        <a href="/upgrade" hx-get="/upgrade" hx-target="body" hx-push-url="true" class="dropitm">Upgrade</a>
         {{if .IsLoggedIn}}
         <div class="droplne" aria-hidden="true"></div>
+        <a href="/messages" hx-get="/messages" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/messages.png" alt="" class="droptico">Messages <span data-message-count>{{.UnreadMessageCount}}</span></a>
+        <a href="/friends" hx-get="/friends" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/friends.png" alt="" class="droptico">Friends <span data-friend-count>{{.PendingFriendRequestsCount}}</span></a>
         {{if .ViewerClan}}
         <a href="/clans/{{.ViewerClan.SlugPath}}" hx-get="/clans/{{.ViewerClan.SlugPath}}" hx-target="body" hx-push-url="true" class="dropitm"><i class="fa-solid fa-tag droptico" aria-hidden="true"></i>{{.ViewerClan.TagLabel}} {{.ViewerClan.Name}}</a>
         {{end}}

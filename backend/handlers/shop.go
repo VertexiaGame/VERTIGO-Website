@@ -486,7 +486,8 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 		return fail("Shop service unavailable", fiber.StatusInternalServerError)
 	}
 
-	itemID, itemType, err := service.Shop.CreateItem(user, c.FormValue("name"), c.FormValue("description"), normType, bucks, bits, c.FormValue("transform"), stock)
+	offSale := c.FormValue("offsale") == "true"
+	itemID, itemType, err := service.Shop.CreateItem(user, c.FormValue("name"), c.FormValue("description"), normType, bucks, bits, c.FormValue("transform"), stock, offSale)
 	if err != nil {
 		if errors.Is(err, models.ErrSpecialUnavailable) {
 			return fail(err.Error(), fiber.StatusServiceUnavailable)

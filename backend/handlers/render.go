@@ -177,6 +177,7 @@ func Render(c fiber.Ctx, view string, data fiber.Map, layouts ...string) error {
 	}
 
 	username := GetActiveUser(c)
+	data["CurrentPath"] = c.Path()
 	data["AssetV"] = assetVersion
 	data["RateLimitsDisabled"] = config.RateLimitsDisabled()
 	data["CanScrubContent"] = false

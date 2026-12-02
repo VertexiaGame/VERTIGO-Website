@@ -94,6 +94,12 @@
     document.addEventListener('htmx:sendError', function(e) {
         if (isPageLoad(e)) dec();
     });
+    document.addEventListener('htmx:afterSwap', function(e) {
+        if (e.detail.target === document.body &&
+            (document.documentElement.classList.contains('mobmode') || window.matchMedia('(max-width: 768px)').matches)) {
+            window.scrollTo(0, 0);
+        }
+    });
     document.addEventListener('htmx:afterSettle', function() {
         pending = 0;
         hideLoader();

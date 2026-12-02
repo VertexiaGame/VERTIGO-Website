@@ -699,7 +699,11 @@
     #forumIndex .fbd-tool-btn,
     #forumIndex .fbd-rules-btn {
         flex-basis: auto;
-        min-height: 36px;
+        min-height: 44px;
+    }
+
+    #forumIndex .fbd-search {
+        min-height: 44px;
     }
 
     .fbd-lay {

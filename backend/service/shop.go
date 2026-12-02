@@ -34,7 +34,7 @@ func (s *ShopService) GetShopItems(filter *models.ShopFilter) ([]*models.ShopIte
 	return s.shopRepo.GetItems(filter)
 }
 
-func (s *ShopService) CreateItem(creator *models.User, name, description, category string, bucks, bits int, transform string, stock int) (int, string, error) {
+func (s *ShopService) CreateItem(creator *models.User, name, description, category string, bucks, bits int, transform string, stock int, offSale bool) (int, string, error) {
 	if s.shopRepo == nil {
 		return 0, "", errors.New("shop repository uninitialized")
 	}
@@ -70,7 +70,7 @@ func (s *ShopService) CreateItem(creator *models.User, name, description, catego
 	if err := moderateText(name, description); err != nil {
 		return 0, "", err
 	}
-	id, err := s.shopRepo.Create(creator.ID, name, description, normType, bucks, bits, transform, stock)
+	id, err := s.shopRepo.Create(creator.ID, name, description, normType, bucks, bits, transform, stock, offSale)
 	if err != nil {
 		return 0, "", err
 	}
@@ -108,8 +108,8 @@ func (s *ShopService) GetCreatorItem(id, creatorID int) (*models.ShopItem, error
 	return s.shopRepo.GetCreatorItem(id, creatorID)
 }
 
-func (s *ShopService) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int, revision string) (bool, error) {
-	return s.shopRepo.UpdateDetails(item, name, description, bucks, bits, revision)
+func (s *ShopService) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int, revision string, offSale bool) (bool, error) {
+	return s.shopRepo.UpdateDetails(item, name, description, bucks, bits, revision, offSale)
 }
 
 func (s *ShopService) GetApprovalQueue(category string, page, limit int) ([]*models.ShopItem, int, error) {

@@ -73,14 +73,16 @@
                             </div>
                         </div>
                     </div>
+                    <label class="frmchkgrp crtcheck">
+                        <input type="checkbox" name="offsale" value="true">
+                        <span>Offsale</span>
+                    </label>
                     {{if .CanCreateSpecialItems}}
                     <input type="hidden" name="csrf" value="{{.CSRF}}">
-                    <div class="crtfld">
-                        <label class="crtlbl">
-                            <input type="checkbox" id="crtShopSpecial" name="special" value="true" onchange="window.toggleShopSpecial(this)">
-                            Special item
-                        </label>
-                    </div>
+                    <label class="frmchkgrp crtcheck">
+                        <input type="checkbox" id="crtShopSpecial" name="special" value="true" onchange="window.toggleShopSpecial(this)">
+                        <span>Special item</span>
+                    </label>
                     <div class="crtfld" id="crtShopStockField" hidden>
                         <label class="crtlbl" for="crtShopStock">Stock</label>
                         <div class="setinbox">

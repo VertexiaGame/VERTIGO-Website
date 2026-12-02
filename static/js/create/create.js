@@ -1272,6 +1272,7 @@ window.submitShopItem = function(event) {
         if (span) span.textContent = 'Publishing… ' + pct + '%';
     };
 
+    var offSale = form.elements.offsale.checked;
     var specialInput = form.elements.special;
     var isSpecial = specialInput && specialInput.checked;
     var stock = isSpecial ? form.elements.stock.value : '';
@@ -1282,6 +1283,7 @@ window.submitShopItem = function(event) {
         fd.append('description', description);
         fd.append('bucks', String(bucks));
         fd.append('bits', String(bits));
+        if (offSale) fd.append('offsale', 'true');
         if (isSpecial) {
             fd.append('special', 'true');
             fd.append('stock', stock);

@@ -286,7 +286,7 @@ func (r *ShopRepository) fallbackGetItemsFromShopTable(filter *models.ShopFilter
 	return items, total, nil
 }
 
-func (r *ShopRepository) Create(cid int, name, description, itemType string, bucks, bits int, transform string, stock int) (int, error) {
+func (r *ShopRepository) Create(cid int, name, description, itemType string, bucks, bits int, transform string, stock int, offSale bool) (int, error) {
 	if r.db == nil {
 		return 0, errors.New("database connection is offline")
 	}
@@ -304,8 +304,8 @@ func (r *ShopRepository) Create(cid int, name, description, itemType string, buc
 	}
 	now := time.Now()
 	result, err := r.db.Exec(
-		`INSERT INTO shopitem (cid, creator_type, name, description, type, bucks, bits, special, stock, deleted, ugc, approval_state, onsale, createdat, updatedat, original_stock, rap, offsale, transform) VALUES (?, 'user', ?, ?, ?, ?, ?, ?, ?, 0, 'true', 'pending', 'false', ?, ?, ?, 0, 'false', ?)`,
-		cid, name, description, itemType, bucks, bits, special, stock, now, now, stock, transformArg,
+		`INSERT INTO shopitem (cid, creator_type, name, description, type, bucks, bits, special, stock, deleted, ugc, approval_state, onsale, createdat, updatedat, original_stock, rap, offsale, transform) VALUES (?, 'user', ?, ?, ?, ?, ?, ?, ?, 0, 'true', 'pending', 'false', ?, ?, ?, 0, ?, ?)`,
+		cid, name, description, itemType, bucks, bits, special, stock, now, now, stock, strconv.FormatBool(offSale), transformArg,
 	)
 	if err != nil {
 		return 0, err
@@ -470,17 +470,17 @@ func (r *ShopRepository) GetCreatorItem(id, creatorID int) (*models.ShopItem, er
 	return item, err
 }
 
-func (r *ShopRepository) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int, revision string) (bool, error) {
-	query := `UPDATE shopitem SET name = ?, description = ?, bucks = ?, bits = ?, updatedat = ?`
-	args := []any{name, description, bucks, bits, time.Now()}
+func (r *ShopRepository) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int, revision string, offSale bool) (bool, error) {
+	query := `UPDATE shopitem SET name = ?, description = ?, bucks = ?, bits = ?, offsale = ?, updatedat = ?`
+	args := []any{name, description, bucks, bits, strconv.FormatBool(offSale), time.Now()}
 	if revision != "" {
 		query += `, media_revision = ?, approval_state = 'pending', onsale = 'false'`
 		args = append(args, revision)
 	}
 	query += ` WHERE id = ? AND cid = ? AND creator_type = 'user' AND deleted = 0 AND media_revision = ?
-		   AND BINARY name = BINARY ? AND BINARY COALESCE(description, '') = BINARY ? AND bucks = ? AND bits = ?`
+		   AND BINARY name = BINARY ? AND BINARY COALESCE(description, '') = BINARY ? AND bucks = ? AND bits = ? AND offsale = ?`
 	result, err := r.db.Exec(
-		query, append(args, item.ID, item.CID, item.MediaRevision, item.Name, item.Description, item.Bucks, item.Bits)...,
+		query, append(args, item.ID, item.CID, item.MediaRevision, item.Name, item.Description, item.Bucks, item.Bits, item.OffSale)...,
 	)
 	if err != nil {
 		return false, err

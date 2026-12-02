@@ -420,61 +420,74 @@ html.reduced-motion .udrop.active > * {
 }
 
 .mobbot {
-    --mobbot-gap: clamp(0px, calc((100% - 234px) / 8), 16px);
-
     display: none;
     position: fixed;
     width: 100%;
-    height: 66px;
+    height: calc(66px + env(safe-area-inset-bottom, 0px));
     left: 0;
     bottom: 0;
     flex-direction: row;
     justify-content: center;
     align-items: center;
-    gap: var(--mobbot-gap);
-    padding: 10px;
+    gap: 4px;
+    padding-block: 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding-inline: max(8px, calc((100% - 480px) / 2), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
     box-sizing: border-box;
-    background: transparent;
+    background: linear-gradient(180deg, transparent, rgba(30, 30, 30, 0.52) 48%, rgba(30, 30, 30, 0.72));
     z-index: 1000;
 }
 
 .mobitm {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    flex: none;
+    min-width: 0;
+    min-height: 54px;
+    gap: 2px;
+    border-radius: var(--radius-md);
+    color: var(--on-accent);
+    font: 500 12px/1.2 var(--font);
+    text-align: center;
+    text-decoration: none;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    touch-action: manipulation;
+}
+
+.mobbot > .mobitm,
+.mobmore {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.mobitm[aria-current="page"],
+.mobitm:active,
+.mobmore[open] > summary {
+    background: var(--sheen-25);
 }
 
 .mobitm img {
-    width: 46px;
-    height: 46px;
+    width: 30px;
+    height: 30px;
     object-fit: contain;
     display: block;
     flex: none;
+    filter: drop-shadow(0 1px 2px var(--ink));
 }
 
-.mobcenter {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
+.mobitm > i {
+    font-size: 23px;
+    line-height: 30px;
 }
 
-.mobhead {
-    width: 46px !important;
-    height: 46px !important;
+.mobitm .mobhead {
+    width: 38px;
+    height: 38px;
     border-radius: var(--radius-pill);
     object-fit: cover;
     background: rgba(0, 0, 0, 0.2);
-    flex: none;
-}
-
-.mobdiv {
-    width: 1px;
-    height: 23px;
-    background: rgba(255, 255, 255, 0.2);
-    flex: none;
-    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-sm);
+    filter: none;
 }
 
 .mobmore {
@@ -494,6 +507,7 @@ html.reduced-motion .udrop.active > * {
 .mobmore-panel {
     inset: auto 0 calc(100% + 10px) auto;
     gap: 0;
+    width: min(224px, calc(100vw - 24px));
     max-height: calc(100vh - 76px);
     max-height: calc(100dvh - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
@@ -528,7 +542,52 @@ html.reduced-motion .udrop.active > * {
     box-shadow: inset 0 0 0 4px var(--shade);
 }
 
-@media (max-width: 768px), .mobmode {
+@keyframes mobilemoreentry {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.reduced-motion) .mobitm {
+        transition: transform var(--dur-fast) var(--ease-pop), background-color var(--dur-base) ease;
+    }
+
+    html:not(.reduced-motion) .mobitm:active {
+        transform: scale(0.94);
+    }
+
+    html:not(.notreq, .reduced-motion) .mobitm {
+        animation: navlinkentrybounce 0.4s var(--ease-pop) backwards;
+    }
+
+    html:not(.notreq, .reduced-motion) .mobbot > :nth-child(2) {
+        animation-delay: 30ms;
+    }
+
+    html:not(.notreq, .reduced-motion) .mobbot > :nth-child(3) {
+        animation-delay: 60ms;
+    }
+
+    html:not(.notreq, .reduced-motion) .mobbot > :nth-child(4) {
+        animation-delay: 90ms;
+    }
+
+    html:not(.notreq, .reduced-motion) .mobmore > summary {
+        animation-delay: 120ms;
+    }
+
+    html:not(.reduced-motion) .mobmore[open] .mobmore-panel {
+        animation: mobilemoreentry var(--dur-base) var(--ease-pop);
+    }
+}
+
+@media (max-width: 768px) {
     .navbrd,
     .navcnt > .navdiv,
     .navhome, .navplay, .navshop, .navusers, .navclans, .navforum, .navupg {
@@ -607,9 +666,10 @@ html.reduced-motion .udrop.active > * {
     }
     .sbar .navlnk {
         display: flex !important;
-        font-size: 20px !important;
+        font-size: 16px !important;
         line-height: 23px !important;
-        height: 23px !important;
+        min-height: 44px;
+        padding-inline: 8px;
         width: auto !important;
         color: var(--on-accent) !important;
         text-shadow: 0 1px 2px var(--shade) !important;
@@ -621,8 +681,8 @@ html.reduced-motion .udrop.active > * {
         background: rgba(255,255,255,0.2) !important;
     }
     .sico {
-        width: 30px !important;
-        height: 30px !important;
+        width: 24px !important;
+        height: 24px !important;
         filter: brightness(0) invert(1) drop-shadow(0 1px 2px var(--shade)) !important;
     }
     .pfpimg {
@@ -632,20 +692,26 @@ html.reduced-motion .udrop.active > * {
     .navtxt {
         font-family: var(--font) !important;
         font-weight: 400 !important;
-        font-size: 20px !important;
+        font-size: 16px !important;
         line-height: 23px !important;
         height: 23px !important;
         color: var(--on-accent) !important;
         text-shadow: 0 1px 2px var(--shade) !important;
-        display: flex !important;
-        align-items: center !important;
+        display: block !important;
+        min-width: 0;
+        flex-shrink: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .sbtn {
-        gap: 6px !important;
-        height: 30px !important;
-        flex-shrink: 0 !important;
+        gap: 4px !important;
+        min-width: 52px;
+        height: 44px !important;
+        justify-content: center;
+        flex-shrink: 1 !important;
     }
-    .navdiv, .sbardiv, .mobdiv {
+    .navdiv, .sbardiv {
         width: 1px !important;
         height: 23px !important;
         background: rgba(255,255,255,0.2) !important;
@@ -663,14 +729,8 @@ html.reduced-motion .udrop.active > * {
         right: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
-        height: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
-        min-height: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
-        max-height: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
-        padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)) 10px !important;
-        gap: var(--mobbot-gap) !important;
         justify-content: center !important;
         align-items: center !important;
-        background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.55) 100%) !important;
         box-sizing: border-box !important;
         z-index: 1000 !important;
         transform: none !important;
@@ -682,18 +742,6 @@ html.reduced-motion .udrop.active > * {
         -webkit-backdrop-filter: none !important;
         pointer-events: auto !important;
         contain: none !important;
-    }
-    .mobitm img {
-        width: 46px !important;
-        height: 46px !important;
-        filter: drop-shadow(0 1px 2px var(--shade)) !important;
-    }
-    .mobhead {
-        width: 46px !important;
-        height: 46px !important;
-        border-radius: var(--radius-pill) !important;
-        background: rgba(0,0,0,0.2) !important;
-        filter: none !important;
     }
 }
 
@@ -711,14 +759,8 @@ html.mobmode .mobbot {
     right: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
-    min-height: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
-    max-height: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
-    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)) 10px !important;
-    gap: var(--mobbot-gap) !important;
     justify-content: center !important;
     align-items: center !important;
-    background: linear-gradient(180deg, rgba(61,61,61,0) 0%, rgba(61,61,61,0.42) 100%) !important;
     box-sizing: border-box !important;
     z-index: 1000 !important;
     transform: none !important;
@@ -765,30 +807,42 @@ html.mobmode .sbar {
 }
 html.mobmode .sbar .navlnk {
     display: flex !important;
-    font-size: 20px !important;
+    font-size: 16px !important;
     line-height: 23px !important;
+    min-height: 44px;
+    padding-inline: 8px;
     color: var(--on-accent) !important;
 }
 html.mobmode .sico {
-    width: 30px !important;
-    height: 30px !important;
+    width: 24px !important;
+    height: 24px !important;
     filter: brightness(0) invert(1) drop-shadow(0 0 2px rgba(0,0,0,0.18)) !important;
 }
 html.mobmode .pfpimg { width: 46px !important; height: 46px !important; }
 html.mobmode .navtxt {
-    font-size: 20px !important;
+    font-size: 16px !important;
     line-height: 23px !important;
     height: 23px !important;
     color: var(--on-accent) !important;
+    display: block !important;
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
-html.mobmode .sbtn { gap: 6px !important; height: 30px !important; }
-html.mobmode .navdiv, html.mobmode .sbardiv, html.mobmode .mobdiv {
+html.mobmode .sbtn {
+    gap: 4px !important;
+    min-width: 52px;
+    height: 44px !important;
+    justify-content: center;
+    flex-shrink: 1 !important;
+}
+html.mobmode .navdiv, html.mobmode .sbardiv {
     width: 1px !important;
     height: 23px !important;
     background: rgba(255,255,255,0.2) !important;
 }
-html.mobmode .mobitm img { width: 46px !important; height: 46px !important; }
-html.mobmode .mobhead { width: 46px !important; height: 46px !important; }
 
 @media (max-width: 768px) {
     .sbar .pfpbtn,
@@ -801,7 +855,7 @@ html.mobmode .sbar .pfpimg,
 html.mobmode .sbar .sbtnpfp,
 html.mobmode .sbar .udrop { display: none !important; }
 
-@media (max-width: 768px), html.mobmode {
+@media (max-width: 768px) {
     .mobbot {
         position: fixed !important;
         bottom: 0 !important;

@@ -5,10 +5,10 @@
 <link rel="stylesheet" href="/static/css/mus.css?v={{.AssetV}}">
 <link rel="stylesheet" href="/static/css/prof.css?v={{.AssetV}}">
 <link rel="stylesheet" href="/static/css/create.css?v={{.AssetV}}">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link id="personalizationEditorStyles" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<div class="wrap">
+<script id="personalizationEditorMode" src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<div class="wrap" hx-history="false">
     <div class="cont">
         <div class="studs"></div>
         <div class="bar">
@@ -23,8 +23,8 @@
         </div>
         <div class="pane">
             <div class="frmlay">
-                <div class="frmmain" style="padding-top: 24px !important;">
-                    <div class="tabcnt settabcnt" data-username-changes-left="{{.UsernameChangesLeft}}" data-error="{{.Error}}" data-success="{{.Success}}">
+                <div class="frmmain settings-main" style="padding-top: 24px !important;">
+                    <div class="tabcnt settabcnt settings-tabs" data-username-changes-left="{{.UsernameChangesLeft}}" data-error="{{.Error}}" data-success="{{.Success}}">
                         <div class="tablst">
                             <div class="tabind"></div>
                             <button class="tabbtn{{if eq .ActiveTab "account"}} active{{end}}" onclick="switchSettingsTab('account', event)">Account</button>
@@ -50,4 +50,4 @@
 {{template "elements/musicmodal" .}}
 
 <script src="/static/js/elements/modal.js?v={{.AssetV}}"></script>
-<script src="/static/js/settings/settings.js?v={{.AssetV}}"></script>
+<script type="module" src="/static/js/settings/settings.js?v={{.AssetV}}"></script>

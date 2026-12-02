@@ -41,7 +41,7 @@ window.updateItemTabIndicator = function() {
                             {{else}}
                             <img src="/api/v1/avatar/shop/{{.Item.Type}}/{{.Item.ID}}" alt="{{.Item.Name}}" class="adm-rendimg avtldimg" onerror="this.src='/static/useful/temp/pfp.png'; this.classList.add('ld');" onload="this.classList.add('ld');">
                             {{end}}
-                            {{if and (not .Item.IsSpecial) (not .IsOnSale)}}
+                            {{if or (eq .Item.OffSale "true") (and (not .Item.IsSpecial) (not .IsOnSale))}}
                             <div class="shp-ribbon shp-ribbon-off">
                                 <img src="/static/useful/icons/off.png" class="shp-ribicon" alt="Offsale">
                                 <span class="shp-ribtext">OFFSALE</span>
@@ -157,7 +157,7 @@ window.updateItemTabIndicator = function() {
                                     <span class="shpitm-metaval">{{.Item.UpdatedAt.Format "02/01/2006"}}</span>
                                 </div>
                                 <div class="shpitm-metaitem">
-                                    <span class="shpitm-metalbl">Sales</span>
+                                    <span class="shpitm-metalbl">{{if .Item.IsSpecial}}Owners{{else}}Sales{{end}}</span>
                                     <span class="shpitm-metaval">{{.Sales}}</span>
                                 </div>
                             </div>

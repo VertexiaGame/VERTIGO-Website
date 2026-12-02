@@ -585,3 +585,65 @@
 .settabvwp:has(.glb-dropdown.active) {
     overflow: visible !important;
 }
+
+@media (max-width: 768px) {
+    .settings-main {
+        padding-inline: clamp(12px, 4vw, 24px);
+    }
+
+    .settings-tabs.settabcnt {
+        padding-top: 0 !important;
+    }
+
+    .settings-tabs .tablst {
+        position: relative !important;
+        inset: auto !important;
+        flex-wrap: wrap;
+        gap: 4px !important;
+        margin-bottom: 8px;
+    }
+
+    .settings-tabs .tabbtn {
+        flex: 1 1 auto;
+        min-height: 44px;
+        padding: 0 10px !important;
+        background: var(--surface) !important;
+        border: var(--bd-hair) !important;
+        border-radius: var(--radius-md) !important;
+        color: var(--ink) !important;
+        white-space: nowrap;
+    }
+
+    .settings-tabs .tabbtn:hover {
+        background: var(--surface-hover) !important;
+        color: var(--ink) !important;
+    }
+
+    .settings-tabs .tabbtn.active {
+        background: transparent !important;
+        border-color: transparent !important;
+        color: var(--accent-ink) !important;
+    }
+
+    .settings-tabs .tabind {
+        border: var(--bd-hair) !important;
+        border-radius: var(--radius-md) !important;
+    }
+
+    .settings-tabs .tabbtn:focus-visible {
+        outline: 2px solid var(--accent) !important;
+        outline-offset: -2px;
+    }
+
+    .settings-tabs .setcrd {
+        padding: 16px !important;
+        border-radius: var(--radius-lg) !important;
+    }
+}
+
+@media (max-width: 360px) {
+    .settings-tabs .tablst {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

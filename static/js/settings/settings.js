@@ -163,14 +163,31 @@ function initPersonalization() {
         onekoBox.onchange = () => window.setOneko(onekoBox.checked);
     }
 
-    const cssBox = document.getElementById('personalizationCSS');
-    if (cssBox && window.CodeMirror && !cssBox.dataset.cmInit) {
-        cssBox.dataset.cmInit = '1';
-        window.persCSSeditor = window.CodeMirror.fromTextArea(cssBox, {
-            mode: 'css',
-            lineNumbers: true
-        });
+    initCSSEditor();
+}
+
+function initCSSEditor() {
+    const cssBox = document.querySelector('#tab-personalization.active #personalizationCSS');
+    if (!cssBox || cssBox.nextElementSibling?.CodeMirror) return;
+
+    if (!window.CodeMirror?.modes.css) return;
+    const styles = document.getElementById('personalizationEditorStyles');
+    try {
+        if (!styles?.sheet?.cssRules.length) return;
+    } catch {
+        return;
     }
+
+    if (document.activeElement === cssBox) {
+        cssBox.addEventListener('blur', initCSSEditor, { once: true });
+        return;
+    }
+
+    const editor = window.CodeMirror.fromTextArea(cssBox, {
+        mode: 'css',
+        lineNumbers: true
+    });
+    editor.getInputField().setAttribute('aria-labelledby', cssBox.getAttribute('aria-labelledby'));
 }
 
 window.updateViewportHeight = function() {
@@ -223,6 +240,9 @@ window.switchSettingsTab = function(tabName, event) {
         currentContent.classList.remove('active');
     }
     targetContent.classList.add('active');
+    if (tabName === 'personalization') {
+        initCSSEditor();
+    }
 
     const newHeight = targetContent.offsetHeight;
     viewport.style.height = newHeight + 'px';
@@ -345,8 +365,8 @@ const setupSettingsFormListeners = () => {
 
             const msgId = isPrivacy ? 'privacyMsg' : 'personalizationMsg';
 
-            if (!isPrivacy && window.persCSSeditor) {
-                window.persCSSeditor.save();
+            if (!isPrivacy) {
+                form.querySelector('#personalizationCSS + .CodeMirror')?.CodeMirror?.save();
             }
             const formData = new FormData(form);
             const submitBtn = form.querySelector('button[type="submit"]');
@@ -522,6 +542,11 @@ setupSettingsFormListeners();
 initSettings();
 
 document.addEventListener('htmx:afterSettle', initSettings);
+document.addEventListener('load', event => {
+    if (event.target.id === 'personalizationEditorStyles' || event.target.id === 'personalizationEditorMode') {
+        initCSSEditor();
+    }
+}, true);
 
 window.addEventListener('resize', () => {
     window.updateSettingsTabIndicator();

@@ -62,7 +62,7 @@
                                             <span class="crtupname" aria-live="polite"></span>
                                         </label>
                                         {{if .HasTexture}}
-                                        <label class="frmchkgrp creation-edit-remove">
+                                        <label class="frmchkgrp crtcheck">
                                             <input type="checkbox" name="remove_texture" value="1" aria-describedby="creationEditFileNote">
                                             <span>Remove current texture</span>
                                         </label>
@@ -87,6 +87,10 @@
                                         </div>
                                         <small class="shpitm-price-note" id="creationEditPriceNote">Set both prices to 0 to make the item free.</small>
                                     </div>
+                                    <label class="frmchkgrp crtcheck">
+                                        <input type="checkbox" name="offsale" value="true"{{if .OffSale}} checked{{end}}>
+                                        <span>Offsale</span>
+                                    </label>
                                     {{end}}
                                     {{if .Error}}<span class="frminerr visible" role="alert">{{.Error}}</span>{{end}}
                                     {{if .Saved}}<span class="frminsuc visible" role="status">{{if .FilesSubmitted}}Files submitted for approval.{{else}}Changes saved.{{end}}</span>{{end}}

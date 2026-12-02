@@ -29,29 +29,30 @@
         </div>
     {{end}}
 </nav>
-<nav class="mobbot" aria-label="Mobile">
-    <a href="/" hx-get="/" hx-target="body" hx-push-url="true" class="mobitm">
-        <img src="/static/useful/icons/m/home.png" alt="Home">
+<nav class="mobbot" aria-label="Mobile navigation">
+    <a href="/" hx-get="/" hx-target="body" hx-push-url="true" class="mobitm"{{if eq .CurrentPath "/"}} aria-current="page"{{end}}>
+        <img src="/static/useful/icons/m/home.png" alt="">
+        <span>Home</span>
     </a>
-    <div class="mobdiv"></div>
-    <a href="/play" hx-get="/play" hx-target="body" hx-push-url="true" class="mobitm">
-        <img src="/static/useful/icons/m/games.png" alt="Games">
+    <a href="/play" hx-get="/play" hx-target="body" hx-push-url="true" class="mobitm"{{if eq .CurrentPath "/play"}} aria-current="page"{{end}}>
+        <img src="/static/useful/icons/m/games.png" alt="">
+        <span>Games</span>
     </a>
-    <div class="mobdiv"></div>
-    <a href="/forum" hx-get="/forum" hx-target="body" hx-push-url="true" class="mobitm">
-        <img src="/static/useful/icons/m/forum.png" alt="Forum">
-    </a>
-    <div class="mobdiv"></div>
     {{if .IsLoggedIn}}
-    <a href="/profile" hx-get="/profile" hx-target="body" hx-push-url="true" class="mobitm mobcenter">
-        <img src="/api/v1/avatar/headshot/{{.UserID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="Your profile" class="mobhead">
+    <a href="/profile" hx-get="/profile" hx-target="body" hx-push-url="true" class="mobitm"{{if eq .CurrentPath "/profile"}} aria-current="page"{{end}}>
+        <img src="/api/v1/avatar/headshot/{{.UserID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="" class="mobhead">
+        <span>Profile</span>
     </a>
     {{else}}
-    <a href="/login" hx-get="/login" hx-target="body" hx-push-url="true" class="mobitm mobcenter">
-        <img src="/static/useful/temp/pfp.png" alt="Login" class="mobhead">
+    <a href="/login" hx-get="/login" hx-target="body" hx-push-url="true" class="mobitm"{{if eq .CurrentPath "/login"}} aria-current="page"{{end}}>
+        <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+        <span>Login</span>
     </a>
     {{end}}
-    <div class="mobdiv"></div>
+    <a href="/forum" hx-get="/forum" hx-target="body" hx-push-url="true" class="mobitm"{{if eq .CurrentPath "/forum"}} aria-current="page"{{end}}>
+        <img src="/static/useful/icons/m/forum.png" alt="">
+        <span>Forum</span>
+    </a>
     {{template "components/layout/mobilemore" .}}
 </nav>
 {{if .IsLoggedIn}}{{template "components/layout/notifications"}}{{end}}

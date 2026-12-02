@@ -30,6 +30,7 @@ type creationEdit struct {
 	ID, NameLimit, DescriptionLimit, BucksMax, BitsMax int
 	IsSound, SoundUnavailable, Saved                   bool
 	HasTexture, FilesSubmitted                         bool
+	OffSale                                            bool
 }
 
 func AssetEdit(c fiber.Ctx) error {
@@ -84,6 +85,7 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		}
 		page.Name, page.Description = item.Name, item.Description
 		page.Bucks, page.Bits = strconv.Itoa(item.Bucks), strconv.Itoa(item.Bits)
+		page.OffSale = item.OffSale == "true"
 		page.BucksMax = max(item.Bucks, models.MaxShopItemPrice)
 		page.BitsMax = max(item.Bits, models.MaxShopItemPrice)
 		page.TypeName, page.CreatedAt = item.TypeName, item.CreatedAt
@@ -129,7 +131,11 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		page.PreviewURL = fmt.Sprintf("/api/v1/assets/%d/%s?revision=%s", id, preview, fileRevision)
 	}
 	page.SavedName = page.Name
-	page.Revision = fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q %q %s %s %s", page.Name, page.Description, page.Bucks, page.Bits, fileRevision)))
+	revision := fmt.Appendf(nil, "%q %q %s %s %s", page.Name, page.Description, page.Bucks, page.Bits, fileRevision)
+	if item != nil {
+		revision = fmt.Appendf(revision, " %q", item.OffSale)
+	}
+	page.Revision = fmt.Sprintf("%x", sha256.Sum256(revision))
 
 	if c.Method() != fiber.MethodPost {
 		page.FilesSubmitted = c.Query("saved") == "files"
@@ -155,6 +161,7 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 
 	var bucks, bits int
 	if item != nil {
+		page.OffSale = c.FormValue("offsale") == "true"
 		page.Bucks, page.Bits = c.FormValue("bucks"), c.FormValue("bits")
 		bucks, err = parseShopItemPrice(page.Bucks, item.Bucks)
 		if err != nil {
@@ -213,8 +220,8 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 	}
 	saved := true
 	switch {
-	case item != nil && (textChanged || bucks != item.Bucks || bits != item.Bits || shopRevision != ""):
-		saved, err = service.Shop.UpdateDetails(item, page.Name, page.Description, bucks, bits, shopRevision)
+	case item != nil && (textChanged || bucks != item.Bucks || bits != item.Bits || page.OffSale != original.OffSale || shopRevision != ""):
+		saved, err = service.Shop.UpdateDetails(item, page.Name, page.Description, bucks, bits, shopRevision, page.OffSale)
 	case asset != nil && (textChanged || replacementPath != ""):
 		saved, err = service.Asset.UpdateDetails(asset, page.Name, page.Description, replacementPath)
 	}
