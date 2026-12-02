@@ -105,7 +105,7 @@ func main() {
 			Expiration:   limiterExpiration,
 			LimitReached: handlers.RateLimitReached,
 			Next: func(c fiber.Ctx) bool {
-				return strings.HasPrefix(c.Path(), "/ws/")
+				return strings.HasPrefix(c.Path(), "/ws/") || handlers.IsPlainStaticAsset(c.Path())
 			},
 		}))
 	}
