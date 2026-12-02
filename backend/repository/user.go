@@ -12,11 +12,8 @@ import (
 	"vertexia-frontend/backend/models"
 )
 
-var ErrRegistrationIPLimit = errors.New("registration IP limit reached")
 var ErrAdminPromotionForbidden = errors.New("you cannot grant this admin role")
 var ErrAdminPromotionLowerRole = errors.New("this user already has a higher role")
-
-const maxRegistrationsPerIP = 3
 
 type UserRepository struct {
 	db *sql.DB
@@ -352,25 +349,6 @@ func (r *UserRepository) CreateUser(u *models.User, torsoColor, legColor, ipHash
 		return err
 	}
 	defer tx.Rollback()
-
-	if !config.RateLimitsDisabled() {
-		rows, err := tx.Query("SELECT id FROM registration_ips WHERE ip_hash = ? FOR UPDATE", ipHash)
-		if err != nil {
-			return err
-		}
-		count := 0
-		for rows.Next() {
-			count++
-		}
-		err = rows.Err()
-		rows.Close()
-		if err != nil {
-			return err
-		}
-		if count >= maxRegistrationsPerIP {
-			return ErrRegistrationIPLimit
-		}
-	}
 
 	query := "INSERT INTO users (username, displayname, mail, password, description, unikey, power, primary_clan, namecolor, custom_css, vermail, vermc, casom, bits, bucks, last_online, creation_date, views, feed_captchas, pronouns, socials) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 	res, err := tx.Exec(query,

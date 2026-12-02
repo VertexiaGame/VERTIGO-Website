@@ -256,9 +256,6 @@ func (s *AuthService) RegisterUser(username, displayname, email, password, passw
 	legIdx := int(idxBytes[0]) % 4
 
 	if err := s.userRepo.CreateUser(user, torsoColors[torsoIdx], legColors[legIdx], hashRegistrationIP(ip, config.Global.RegistrationIPSalt)); err != nil {
-		if errors.Is(err, repository.ErrRegistrationIPLimit) {
-			return nil, errors.New("Too many accounts have already been created from this IP address")
-		}
 		return nil, err
 	}
 
