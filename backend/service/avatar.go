@@ -8,14 +8,30 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"vertexia-frontend/backend/models"
 	"vertexia-frontend/backend/repository"
 )
 
+const (
+	renderAvatarTTL      = 10 * time.Second
+	renderAvatarCacheMax = 2048
+)
+
+type cachedRenderAvatar struct {
+	avatar   models.Avatar
+	filtered bool
+	expires  time.Time
+}
+
 type AvatarService struct {
 	avatarRepo *repository.AvatarRepository
 	userRepo   *repository.UserRepository
+	renderMu   sync.Mutex
+	renderGen  uint64
+	renders    map[int]cachedRenderAvatar
 }
 
 func NewAvatarService(avatarRepo *repository.AvatarRepository, userRepo *repository.UserRepository) *AvatarService {
@@ -41,7 +57,37 @@ func OutfitRevisionCacheDir(outfitID int) string {
 	return filepath.Join("static", "renders", "outfits", "revisions", strconv.Itoa(outfitID))
 }
 
+func (s *AvatarService) GetAvatarForRender(userID int) (*models.Avatar, bool, error) {
+	s.renderMu.Lock()
+	if entry, ok := s.renders[userID]; ok && time.Now().Before(entry.expires) {
+		s.renderMu.Unlock()
+		avatar := entry.avatar
+		return &avatar, entry.filtered, nil
+	}
+	generation := s.renderGen
+	s.renderMu.Unlock()
+
+	avatar, filtered, err := s.avatarRepo.GetAvatarForRender(userID)
+	if err != nil {
+		return nil, false, err
+	}
+
+	s.renderMu.Lock()
+	if s.renderGen == generation {
+		if s.renders == nil || len(s.renders) >= renderAvatarCacheMax {
+			s.renders = make(map[int]cachedRenderAvatar)
+		}
+		s.renders[userID] = cachedRenderAvatar{avatar: *avatar, filtered: filtered, expires: time.Now().Add(renderAvatarTTL)}
+	}
+	s.renderMu.Unlock()
+	return avatar, filtered, nil
+}
+
 func (s *AvatarService) InvalidateRenderCache(userID int) {
+	s.renderMu.Lock()
+	s.renderGen++
+	delete(s.renders, userID)
+	s.renderMu.Unlock()
 	_ = os.Remove(AvatarFullPath(userID))
 	_ = os.Remove(AvatarHeadPath(userID))
 	_ = os.RemoveAll(AvatarRevisionCacheDir(userID))
