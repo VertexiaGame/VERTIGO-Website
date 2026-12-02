@@ -155,6 +155,11 @@ window.switchShopCategory = function(cat, event) {
     if (modelField) {
         modelField.classList.toggle('visible', cat === 'hat' || cat === 'tool');
     }
+    var discordField = document.getElementById('crtShopDiscordField');
+    if (discordField) {
+        discordField.hidden = !['hat', 'face', 'tool'].includes(cat);
+        discordField.querySelector('input').disabled = discordField.hidden;
+    }
 
     var titleEl = document.getElementById('crtShopTitle');
     if (titleEl) titleEl.textContent = 'Create ' + display;
@@ -1281,6 +1286,8 @@ window.submitShopItem = function(event) {
     };
 
     var offSale = form.elements.offsale.checked;
+    var discordInput = form.elements.post_to_discord;
+    var postToDiscord = discordInput && !discordInput.disabled && discordInput.checked;
     var clanInput = form.elements.clan_id;
     var clanID = clanInput ? Number(clanInput.value) : 0;
     var specialInput = form.elements.special;
@@ -1299,7 +1306,8 @@ window.submitShopItem = function(event) {
             fd.append('special', 'true');
             fd.append('stock', stock);
         }
-        if (clanID || isSpecial) fd.append('csrf', form.elements.csrf.value);
+        if (postToDiscord) fd.append('post_to_discord', 'true');
+        if (clanID || isSpecial || postToDiscord) fd.append('csrf', form.elements.csrf.value);
         if (file) fd.append('file', file, file.name);
         if (isModelCat && modelToSend) fd.append('model', modelToSend, modelToSend.name || 'model.obj');
         if (transformEl && transformEl.value) fd.append('transform', transformEl.value);

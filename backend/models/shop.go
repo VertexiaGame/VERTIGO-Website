@@ -112,6 +112,7 @@ type ShopItem struct {
 	OffSale             string         `json:"offsale"`
 	Transform           string         `json:"transform,omitempty"`
 	MediaRevision       string         `json:"media_revision"`
+	Legacy              bool           `json:"-"`
 }
 
 func (s *ShopItem) CreatorPath() string {

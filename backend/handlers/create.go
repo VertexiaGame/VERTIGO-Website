@@ -298,6 +298,8 @@ func CreateGet(c fiber.Ctx) error {
 		"CanUploadClothing":     canUploadClothing,
 		"CanUploadAccessories":  canUploadAccessories,
 		"CanCreateSpecialItems": assetPrivileges,
+		"CanPostShopToDiscord":  shopDiscordWebhookURL(user) != "",
+		"ShopDiscordCategory":   canAnnounceShopCategory(activeCat),
 		"ItemCreationClans":     itemCreationClans,
 		"CanCreateGame":         true,
 		"CanCreatePublicGame":   canCreatePublicGame,

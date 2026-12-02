@@ -238,6 +238,7 @@ func ShopItemPage(c fiber.Ctx) error {
 		"Title":            pageTitle,
 		"Item":             item,
 		"CanViewFull":      canViewFull,
+		"CanDeclineItem":   !item.Legacy && (item.IsPending() || item.ApprovalState == models.ShopApprovalApproved),
 		"UnavailableLabel": unavailableLabel,
 		"IsLoggedIn":       isLoggedIn,
 		"CurrentUserID":    currentUserID,
@@ -447,6 +448,12 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 		return fail("Invalid item category", fiber.StatusBadRequest)
 	}
 
+	postToDiscord := c.FormValue("post_to_discord") == "true" &&
+		shopDiscordWebhookURL(user) != "" && canAnnounceShopCategory(normType)
+	if postToDiscord && !csrfValid(c) {
+		return fail("Invalid session token. Refresh the page and try again.", fiber.StatusForbidden)
+	}
+
 	clanID := 0
 	if rawClanID := strings.TrimSpace(c.FormValue("clan_id")); rawClanID != "" {
 		clanID, err = strconv.Atoi(rawClanID)
@@ -502,7 +509,7 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 	}
 
 	offSale := c.FormValue("offsale") == "true"
-	itemID, itemType, err := service.Shop.CreateItem(user, clanID, c.FormValue("name"), c.FormValue("description"), normType, bucks, bits, c.FormValue("transform"), stock, offSale)
+	itemID, itemType, err := service.Shop.CreateItem(user, clanID, c.FormValue("name"), c.FormValue("description"), normType, bucks, bits, c.FormValue("transform"), stock, offSale, postToDiscord)
 	if err != nil {
 		if errors.Is(err, models.ErrShopClanPermission) {
 			return fail(err.Error(), fiber.StatusForbidden)
@@ -568,7 +575,7 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 }
 
 func AdminShopQueueAPI(c fiber.Ctx) error {
-	admin, err := getAdminUser(c)
+	_, err := getAdminUser(c)
 	if err != nil {
 		return adminAPIError(c, err)
 	}
@@ -598,17 +605,16 @@ func AdminShopQueueAPI(c fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{
-		"items":                 items,
-		"total":                 total,
-		"page":                  page,
-		"limit":                 limit,
-		"total_pages":           totalPages,
-		"discord_announcements": shopDiscordWebhookURL(admin) != "",
+		"items":       items,
+		"total":       total,
+		"page":        page,
+		"limit":       limit,
+		"total_pages": totalPages,
 	})
 }
 
 func AdminShopReviewPost(c fiber.Ctx) error {
-	admin, err := getAdminUser(c)
+	_, err := getAdminUser(c)
 	if err != nil {
 		return adminAuthError(c, err)
 	}
@@ -628,28 +634,36 @@ func AdminShopReviewPost(c fiber.Ctx) error {
 
 	action := c.Params("action")
 	var state string
+	fromApproved := false
 	switch action {
 	case "approve":
 		state = models.ShopApprovalApproved
 	case "reject":
 		state = models.ShopApprovalDeclined
+	case "decline":
+		state = models.ShopApprovalDeclined
+		fromApproved = c.FormValue("approval_state") == models.ShopApprovalApproved
 	default:
 		return adminModerationError(c, "Unknown review action")
 	}
 
 	revision := c.FormValue("revision")
-	if err := service.Shop.ReviewItem(itemID, state, revision); err != nil {
+	announce, err := service.Shop.ReviewItem(itemID, state, revision, fromApproved)
+	if err != nil {
 		if errors.Is(err, models.ErrShopReviewChanged) {
+			if action == "decline" {
+				return c.Status(fiber.StatusConflict).SendString("This item has changed. Refresh the item page and try again.")
+			}
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
 		}
 		return adminModerationError(c, err.Error())
 	}
 
 	var warning string
-	if webhookURL := shopDiscordWebhookURL(admin); state == models.ShopApprovalApproved && webhookURL != "" && c.FormValue("post_to_discord") != "false" {
+	if announce && config.Global != nil && config.Global.DiscordShopWebhookURL != "" {
 		item, err := service.Shop.GetShopItemByID(itemID)
 		if err == nil && item != nil && item.ApprovalState == state && item.MediaRevision == revision && item.Deleted == 0 {
-			err = postShopDiscordAnnouncement(webhookURL, config.PublicSiteURL(), item)
+			err = postShopDiscordAnnouncement(config.Global.DiscordShopWebhookURL, config.PublicSiteURL(), item)
 		}
 		if err != nil {
 			log.Printf("Shop item %d Discord announcement failed: %v", itemID, err)
@@ -670,6 +684,9 @@ func AdminShopReviewPost(c fiber.Ctx) error {
 		return c.JSON(response)
 	}
 
+	if action == "decline" {
+		return c.Redirect().Status(fiber.StatusSeeOther).To("/shop/item/" + strconv.Itoa(itemID))
+	}
 	return c.Redirect().To("/admin")
 }
 

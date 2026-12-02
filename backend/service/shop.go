@@ -42,7 +42,7 @@ func (s *ShopService) GetItemCreationClans(userID int) ([]models.Clan, error) {
 	return s.shopRepo.GetItemCreationClans(userID)
 }
 
-func (s *ShopService) CreateItem(creator *models.User, clanID int, name, description, category string, bucks, bits int, transform string, stock int, offSale bool) (int, string, error) {
+func (s *ShopService) CreateItem(creator *models.User, clanID int, name, description, category string, bucks, bits int, transform string, stock int, offSale, postToDiscord bool) (int, string, error) {
 	if s.shopRepo == nil {
 		return 0, "", errors.New("shop repository uninitialized")
 	}
@@ -78,7 +78,7 @@ func (s *ShopService) CreateItem(creator *models.User, clanID int, name, descrip
 	if err := moderateText(name, description); err != nil {
 		return 0, "", err
 	}
-	id, err := s.shopRepo.Create(creator.ID, clanID, name, description, normType, bucks, bits, transform, stock, offSale)
+	id, err := s.shopRepo.Create(creator.ID, clanID, name, description, normType, bucks, bits, transform, stock, offSale, postToDiscord)
 	if err != nil {
 		return 0, "", err
 	}
@@ -133,21 +133,21 @@ func (s *ShopService) GetApprovalQueue(category string, page, limit int) ([]*mod
 	return s.shopRepo.GetApprovalQueue(category, limit, (page-1)*limit)
 }
 
-func (s *ShopService) ReviewItem(id int, state, revision string) error {
+func (s *ShopService) ReviewItem(id int, state, revision string, fromApproved bool) (bool, error) {
 	if s.shopRepo == nil {
-		return errors.New("shop repository uninitialized")
+		return false, errors.New("shop repository uninitialized")
 	}
 	if id <= 0 {
-		return errors.New("invalid item ID")
+		return false, errors.New("invalid item ID")
 	}
 	if state == "rejected" {
 		state = models.ShopApprovalDeclined
 	}
 	if state != models.ShopApprovalApproved && state != models.ShopApprovalDeclined {
-		return errors.New("invalid review state")
+		return false, errors.New("invalid review state")
 	}
 
-	return s.shopRepo.UpdateApproval(id, state, revision)
+	return s.shopRepo.UpdateApproval(id, state, revision, fromApproved)
 }
 
 func (s *ShopService) DeleteItem(uid, id, clanID int) error {

@@ -143,6 +143,14 @@ window.updateItemTabIndicator = function() {
                                     {{end}}
                                 </div>
                                 <div id="shpitmWearMsg" class="shpitm-wearmsg"></div>
+                                {{if and .IsAdmin .CanDeclineItem}}
+                                <form class="shpitm-actions" method="post" action="/admin/shop/{{.Item.ID}}/decline" hx-boost="false" onsubmit="return confirm('Decline this item? It will be hidden from the shop.')">
+                                    <input type="hidden" name="csrf" value="{{.CSRF}}">
+                                    <input type="hidden" name="revision" value="{{.Item.MediaRevision}}">
+                                    <input type="hidden" name="approval_state" value="{{.Item.ApprovalState}}">
+                                    <button type="submit" class="primary hpydng hpyinl hpysm"><span>Decline Item</span></button>
+                                </form>
+                                {{end}}
                             </div>
                             <div class="shpitm-metastrip">
                                 <div class="shpitm-metaitem">

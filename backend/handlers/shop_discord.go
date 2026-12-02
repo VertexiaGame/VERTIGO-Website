@@ -29,13 +29,21 @@ func shopDiscordWebhookURL(admin *models.User) string {
 	return config.Global.DiscordShopWebhookURL
 }
 
-func postShopDiscordAnnouncement(webhookURL, siteURL string, item *models.ShopItem) error {
-	category, _ := models.NormalizeShopCategory(item.Type)
+func canAnnounceShopCategory(itemType string) bool {
+	category, _ := models.NormalizeShopCategory(itemType)
 	switch category {
 	case "hat", "gear", "faces":
+		return true
 	default:
+		return false
+	}
+}
+
+func postShopDiscordAnnouncement(webhookURL, siteURL string, item *models.ShopItem) error {
+	if !canAnnounceShopCategory(item.Type) {
 		return nil
 	}
+	category, _ := models.NormalizeShopCategory(item.Type)
 
 	endpoint, err := url.Parse(webhookURL)
 	if err != nil || endpoint.Host == "" || (endpoint.Scheme != "https" && endpoint.Scheme != "http") {

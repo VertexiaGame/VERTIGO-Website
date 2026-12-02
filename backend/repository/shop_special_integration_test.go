@@ -33,14 +33,14 @@ func testClanShopItemCreation(t *testing.T, repo *ShopRepository) {
 	if clans, err := repo.GetItemCreationClans(3); err != nil || len(clans) != 0 {
 		t.Fatalf("manager without create permission has clans = %+v, %v", clans, err)
 	}
-	if id, err := repo.Create(3, 3, "Forbidden", "", "shirts", 0, 0, "", 0, false); id != 0 || !errors.Is(err, models.ErrShopClanPermission) {
+	if id, err := repo.Create(3, 3, "Forbidden", "", "shirts", 0, 0, "", 0, false, false); id != 0 || !errors.Is(err, models.ErrShopClanPermission) {
 		t.Fatalf("unauthorized creation = %d, %v", id, err)
 	}
-	if id, err := repo.Create(1, 999, "Missing clan", "", "shirts", 0, 0, "", 0, false); id != 0 || !errors.Is(err, models.ErrShopClanPermission) {
+	if id, err := repo.Create(1, 999, "Missing clan", "", "shirts", 0, 0, "", 0, false, false); id != 0 || !errors.Is(err, models.ErrShopClanPermission) {
 		t.Fatalf("creation for a missing clan = %d, %v", id, err)
 	}
 
-	id, err := repo.Create(1, 3, "Clan shirt", "", "shirts", 10, 0, "", 0, false)
+	id, err := repo.Create(1, 3, "Clan shirt", "", "shirts", 10, 0, "", 0, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func testClanShopItemCreation(t *testing.T, repo *ShopRepository) {
 	if items, err := clanRepo.GetClanItems(3); err != nil || len(items) != 0 {
 		t.Fatalf("clan items before approval = %+v, %v", items, err)
 	}
-	if err := repo.UpdateApproval(id, models.ShopApprovalApproved, ""); err != nil {
+	if _, err := repo.UpdateApproval(id, models.ShopApprovalApproved, "", false); err != nil {
 		t.Fatal(err)
 	}
 	if items, err := clanRepo.GetClanItems(3); err != nil || len(items) != 1 || items[0].ID != id {
@@ -61,11 +61,11 @@ func testClanShopItemCreation(t *testing.T, repo *ShopRepository) {
 	if _, err := repo.db.Exec(`UPDATE clan_roles SET permissions = 0 WHERE id = 1`); err != nil {
 		t.Fatal(err)
 	}
-	if id, err := repo.Create(1, 3, "Revoked", "", "shirts", 0, 0, "", 0, false); id != 0 || !errors.Is(err, models.ErrShopClanPermission) {
+	if id, err := repo.Create(1, 3, "Revoked", "", "shirts", 0, 0, "", 0, false, false); id != 0 || !errors.Is(err, models.ErrShopClanPermission) {
 		t.Fatalf("creation after permission was revoked = %d, %v", id, err)
 	}
 
-	pendingID, err := repo.Create(1, 2, "Owner shirt", "", "shirts", 0, 0, "", 0, false)
+	pendingID, err := repo.Create(1, 2, "Owner shirt", "", "shirts", 0, 0, "", 0, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,11 +88,11 @@ func testAdminShopItemEdits(t *testing.T, repo *ShopRepository) {
 	if _, err := repo.db.Exec(`INSERT INTO clans (id, name, slug, owner_id) VALUES (1, 'Test Clan', 'test-clan', 2)`); err != nil {
 		t.Fatal(err)
 	}
-	id, err := repo.Create(1, 0, "Original hat", "Original description", "hat", 10, 0, "", 0, false)
+	id, err := repo.Create(1, 0, "Original hat", "Original description", "hat", 10, 0, "", 0, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.UpdateApproval(id, models.ShopApprovalApproved, ""); err != nil {
+	if _, err := repo.UpdateApproval(id, models.ShopApprovalApproved, "", false); err != nil {
 		t.Fatal(err)
 	}
 	if item, err := repo.GetEditableItem(id, 2, false); err != nil || item != nil {
@@ -183,6 +183,7 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		"../database/migrations/006_account_closure_moderation.sql",
 		"../database/migrations/015_trades.sql",
 		"../database/migrations/016_special_copy_ownership.sql",
+		"../database/migrations/017_shop_discord_announcements.sql",
 	} {
 		migration, err := os.ReadFile(path)
 		if err != nil {
@@ -215,6 +216,31 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	t.Run("clan item creation", func(t *testing.T) {
 		testClanShopItemCreation(t, repo)
 	})
+	t.Run("shop item moderation", func(t *testing.T) {
+		id, err := repo.Create(1, 0, "Announcement hat", "", "hat", 0, 0, "", 0, false, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if announce, err := repo.UpdateApproval(id, models.ShopApprovalApproved, "", false); err != nil || !announce {
+			t.Fatalf("approve item with a Discord request: announce = %v, err = %v", announce, err)
+		}
+		if announce, err := repo.UpdateApproval(id, models.ShopApprovalApproved, "", false); announce || !errors.Is(err, models.ErrShopReviewChanged) {
+			t.Fatalf("approve item again: announce = %v, err = %v", announce, err)
+		}
+		if _, err := repo.UpdateApproval(id, models.ShopApprovalDeclined, "", false); !errors.Is(err, models.ErrShopReviewChanged) {
+			t.Fatalf("reject approved item from the queue: %v", err)
+		}
+		if _, err := repo.UpdateApproval(id, models.ShopApprovalDeclined, "stale", true); !errors.Is(err, models.ErrShopReviewChanged) {
+			t.Fatalf("decline item with a stale revision: %v", err)
+		}
+		if announce, err := repo.UpdateApproval(id, models.ShopApprovalDeclined, "", true); announce || err != nil {
+			t.Fatalf("decline approved item: announce = %v, err = %v", announce, err)
+		}
+		item, err := repo.GetItemByID(id)
+		if err != nil || item == nil || item.ApprovalState != models.ShopApprovalDeclined || item.OnSale != "false" {
+			t.Fatalf("declined item = %+v, err = %v", item, err)
+		}
+	})
 	updateCreatorItem := func(item *models.ShopItem, name, offSale string) (bool, error) {
 		updated := *item
 		updated.Name, updated.OffSale = name, offSale
@@ -229,11 +255,11 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		t.Fatalf("legacy stock = %d, %v", remaining, err)
 	}
 
-	itemID, err := repo.Create(1, 0, "Special shirt", "", "shirts", 10, 0, "", 2, true)
+	itemID, err := repo.Create(1, 0, "Special shirt", "", "shirts", 10, 0, "", 2, true, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.UpdateApproval(itemID, models.ShopApprovalApproved, ""); err != nil {
+	if _, err := repo.UpdateApproval(itemID, models.ShopApprovalApproved, "", false); err != nil {
 		t.Fatal(err)
 	}
 	item, err := repo.GetEditableItem(itemID, 1, false)

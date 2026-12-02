@@ -322,7 +322,7 @@ func (r *ShopRepository) GetItemCreationClans(userID int) ([]models.Clan, error)
 	return clans, rows.Err()
 }
 
-func (r *ShopRepository) Create(userID, clanID int, name, description, itemType string, bucks, bits int, transform string, stock int, offSale bool) (int, error) {
+func (r *ShopRepository) Create(userID, clanID int, name, description, itemType string, bucks, bits int, transform string, stock int, offSale, postToDiscord bool) (int, error) {
 	if r.db == nil {
 		return 0, errors.New("database connection is offline")
 	}
@@ -339,9 +339,9 @@ func (r *ShopRepository) Create(userID, clanID int, name, description, itemType 
 		transformArg = transform
 	}
 	now := time.Now()
-	const insert = `INSERT INTO shopitem (cid, creator_type, name, description, type, bucks, bits, special, stock, deleted, ugc, approval_state, onsale, createdat, updatedat, original_stock, rap, offsale, transform) `
-	const itemValues = `?, ?, ?, ?, ?, ?, ?, 0, 'true', 'pending', 'false', ?, ?, ?, 0, ?, ?`
-	values := []any{name, description, itemType, bucks, bits, special, stock, now, now, stock, strconv.FormatBool(offSale), transformArg}
+	const insert = `INSERT INTO shopitem (cid, creator_type, name, description, type, bucks, bits, special, stock, deleted, ugc, approval_state, onsale, createdat, updatedat, original_stock, rap, offsale, transform, post_to_discord) `
+	const itemValues = `?, ?, ?, ?, ?, ?, ?, 0, 'true', 'pending', 'false', ?, ?, ?, 0, ?, ?, ?`
+	values := []any{name, description, itemType, bucks, bits, special, stock, now, now, stock, strconv.FormatBool(offSale), transformArg, postToDiscord}
 	query := insert + `VALUES (?, 'user', ` + itemValues + `)`
 	args := append([]any{userID}, values...)
 	if clanID > 0 {
@@ -440,28 +440,51 @@ func (r *ShopRepository) GetApprovalQueue(category string, limit, offset int) ([
 	return items, total, nil
 }
 
-func (r *ShopRepository) UpdateApproval(id int, state, revision string) error {
+func (r *ShopRepository) UpdateApproval(id int, state, revision string, fromApproved bool) (bool, error) {
 	if r.db == nil {
-		return errors.New("database connection is offline")
+		return false, errors.New("database connection is offline")
 	}
 
-	onsale := "false"
-	if state == "approved" {
-		onsale = "true"
+	approved := state == models.ShopApprovalApproved
+	currentState := "approval_state NOT IN ('approved', 'declined', 'rejected')"
+	if fromApproved {
+		currentState = "approval_state = 'approved'"
 	}
-	result, err := r.db.Exec(
-		`UPDATE shopitem SET approval_state = ?, onsale = ?, updatedat = ?
-		WHERE id = ? AND deleted = 0 AND approval_state NOT IN ('approved', 'declined', 'rejected') AND media_revision = ?`,
-		state, onsale, time.Now(), id, revision,
+	tx, err := r.db.Begin()
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+
+	result, err := tx.Exec(
+		`UPDATE shopitem SET approval_state = ?, onsale = ?, updatedat = ?, post_to_discord = post_to_discord AND ?
+		WHERE id = ? AND deleted = 0 AND media_revision = ? AND `+currentState,
+		state, strconv.FormatBool(approved), time.Now(), approved, id, revision,
 	)
 	if err != nil {
-		return err
+		return false, err
 	}
 	changed, err := result.RowsAffected()
-	if err == nil && changed == 0 {
-		return models.ErrShopReviewChanged
+	if err != nil {
+		return false, err
 	}
-	return err
+	if changed == 0 {
+		return false, models.ErrShopReviewChanged
+	}
+
+	var announce bool
+	if approved {
+		result, err := tx.Exec(`UPDATE shopitem SET post_to_discord = FALSE WHERE id = ? AND post_to_discord = TRUE`, id)
+		if err != nil {
+			return false, err
+		}
+		changed, err := result.RowsAffected()
+		if err != nil {
+			return false, err
+		}
+		announce = changed == 1
+	}
+	return announce, tx.Commit()
 }
 
 func (r *ShopRepository) DeletePending(id, cid int, creatorType string) error {
@@ -502,8 +525,11 @@ func (r *ShopRepository) GetItemByID(id int) (*models.ShopItem, error) {
 			FROM shop s
 			LEFT JOIN users u ON s.creator_id = u.id
 			WHERE s.id = ?`
-		fallbackRow := r.db.QueryRow(fallbackQuery, id)
-		return r.scanShopItem(fallbackRow)
+		legacy, err := r.scanShopItem(r.db.QueryRow(fallbackQuery, id))
+		if err == nil {
+			legacy.Legacy = true
+		}
+		return legacy, err
 	}
 
 	return item, nil

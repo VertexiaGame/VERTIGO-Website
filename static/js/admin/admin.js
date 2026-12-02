@@ -1105,14 +1105,8 @@ window.renderAdminShopItems = function(data) {
                     <div class="adm-row"><span class="adm-lbl">Price</span><span class="adm-val">${window.escapeHTML(window.adminShopItemPrice(item))}</span></div>
                     ${safeDesc ? `<div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">${safeDesc}</span></div>` : ''}
                 </div>
-                ${data.discord_announcements && !isClothing ? `
-                    <label class="adm-discord-option">
-                        <input type="checkbox" name="post_to_discord" checked>
-                        Post to Discord
-                    </label>
-                ` : ''}
                 <div class="adm-modbtns">
-                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.approveAdminShopItem(this)">
+                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminShopItem(${item.id}, 'approve', this.closest('.adm-card').dataset.revision)">
                         <span>Approve</span>
                     </button>
                     <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectShopItem(this)">
@@ -1168,13 +1162,7 @@ window.confirmRejectShopItem = function(id, revision) {
     window.reviewAdminShopItem(id, 'reject', revision);
 };
 
-window.approveAdminShopItem = function(button) {
-    const card = button.closest('.adm-card');
-    const discordOption = card.querySelector('input[name="post_to_discord"]');
-    window.reviewAdminShopItem(Number(card.dataset.id), 'approve', card.dataset.revision, discordOption?.checked);
-};
-
-window.reviewAdminShopItem = function(id, action, revision, postToDiscord) {
+window.reviewAdminShopItem = function(id, action, revision) {
     const csrfInput = document.getElementById('admShopCsrf');
     const status = document.getElementById('admShopReviewError');
     if (status) {
@@ -1183,7 +1171,6 @@ window.reviewAdminShopItem = function(id, action, revision, postToDiscord) {
     }
 
     const body = new URLSearchParams({revision});
-    if (postToDiscord !== undefined) body.set('post_to_discord', String(postToDiscord));
     if (csrfInput) body.set('csrf', csrfInput.value);
 
     fetch(`/admin/shop/${id}/${action}`, {
