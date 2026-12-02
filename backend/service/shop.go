@@ -35,7 +35,14 @@ func (s *ShopService) GetShopItems(filter *models.ShopFilter) ([]*models.ShopIte
 	return s.shopRepo.GetItems(filter)
 }
 
-func (s *ShopService) CreateItem(creator *models.User, name, description, category string, bucks, bits int, transform string, stock int, offSale bool) (int, string, error) {
+func (s *ShopService) GetItemCreationClans(userID int) ([]models.Clan, error) {
+	if s.shopRepo == nil {
+		return nil, nil
+	}
+	return s.shopRepo.GetItemCreationClans(userID)
+}
+
+func (s *ShopService) CreateItem(creator *models.User, clanID int, name, description, category string, bucks, bits int, transform string, stock int, offSale bool) (int, string, error) {
 	if s.shopRepo == nil {
 		return 0, "", errors.New("shop repository uninitialized")
 	}
@@ -71,7 +78,7 @@ func (s *ShopService) CreateItem(creator *models.User, name, description, catego
 	if err := moderateText(name, description); err != nil {
 		return 0, "", err
 	}
-	id, err := s.shopRepo.Create(creator.ID, name, description, normType, bucks, bits, transform, stock, offSale)
+	id, err := s.shopRepo.Create(creator.ID, clanID, name, description, normType, bucks, bits, transform, stock, offSale)
 	if err != nil {
 		return 0, "", err
 	}
@@ -143,11 +150,14 @@ func (s *ShopService) ReviewItem(id int, state, revision string) error {
 	return s.shopRepo.UpdateApproval(id, state, revision)
 }
 
-func (s *ShopService) DeleteItem(uid, id int) error {
+func (s *ShopService) DeleteItem(uid, id, clanID int) error {
 	if s.shopRepo == nil {
 		return errors.New("shop repository uninitialized")
 	}
-	return s.shopRepo.DeletePending(id, uid)
+	if clanID > 0 {
+		return s.shopRepo.DeletePending(id, clanID, "clan")
+	}
+	return s.shopRepo.DeletePending(id, uid, "user")
 }
 
 func (s *ShopService) GetShopItemByID(id int) (*models.ShopItem, error) {

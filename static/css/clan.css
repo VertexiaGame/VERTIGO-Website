@@ -747,16 +747,6 @@
     grid-column: 1 / -1;
 }
 
-.cln-item-card {
-    display: block;
-    color: inherit;
-    text-decoration: none;
-}
-
-.cln-item-card .shp-card {
-    height: 100%;
-}
-
 .cln-wall {
     position: relative;
     width: 100%;

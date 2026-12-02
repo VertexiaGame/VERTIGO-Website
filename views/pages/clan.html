@@ -344,9 +344,7 @@
                     {{if .Clan.Items}}
                     <div class="shp-grid">
                         {{range .Clan.Items}}
-                        <a href="/shop/item/{{.ID}}" hx-get="/shop/item/{{.ID}}" hx-target="body" hx-push-url="true" class="cln-item-card">
-                            {{template "components/shop/card" .}}
-                        </a>
+                        {{template "components/shop/card" .}}
                         {{end}}
                     </div>
                     {{else}}

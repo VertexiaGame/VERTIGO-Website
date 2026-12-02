@@ -443,13 +443,24 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 		return fail("Invalid item category", fiber.StatusBadRequest)
 	}
 
+	clanID := 0
+	if rawClanID := strings.TrimSpace(c.FormValue("clan_id")); rawClanID != "" {
+		clanID, err = strconv.Atoi(rawClanID)
+		if err != nil || clanID <= 0 {
+			return fail("Invalid clan", fiber.StatusBadRequest)
+		}
+		if !csrfValid(c) {
+			return fail("Invalid session token. Refresh the page and try again.", fiber.StatusForbidden)
+		}
+	}
+
 	stock := 0
 	switch c.FormValue("special") {
 	case "true":
 		if !user.HasAssetCreationPrivileges() {
 			return fail("Only admins and asset creators can create special items", fiber.StatusForbidden)
 		}
-		if !csrfValid(c) {
+		if clanID == 0 && !csrfValid(c) {
 			return fail("Invalid session token. Refresh the page and try again.", fiber.StatusForbidden)
 		}
 		stock, err = strconv.Atoi(strings.TrimSpace(c.FormValue("stock")))
@@ -487,8 +498,11 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 	}
 
 	offSale := c.FormValue("offsale") == "true"
-	itemID, itemType, err := service.Shop.CreateItem(user, c.FormValue("name"), c.FormValue("description"), normType, bucks, bits, c.FormValue("transform"), stock, offSale)
+	itemID, itemType, err := service.Shop.CreateItem(user, clanID, c.FormValue("name"), c.FormValue("description"), normType, bucks, bits, c.FormValue("transform"), stock, offSale)
 	if err != nil {
+		if errors.Is(err, models.ErrShopClanPermission) {
+			return fail(err.Error(), fiber.StatusForbidden)
+		}
 		if errors.Is(err, models.ErrSpecialUnavailable) {
 			return fail(err.Error(), fiber.StatusServiceUnavailable)
 		}
@@ -500,7 +514,7 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 		for _, path := range savedPaths {
 			os.Remove(path)
 		}
-		_ = service.Shop.DeleteItem(user.ID, itemID)
+		_ = service.Shop.DeleteItem(user.ID, itemID, clanID)
 	}
 
 	dir := filepath.Join(shopItemUploadDir, filepath.Base(itemType))
@@ -543,6 +557,9 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 		}
 	}
 
+	if clanID > 0 && !jsonResponse {
+		return c.Redirect().To("/clans/" + strconv.Itoa(clanID))
+	}
 	return succeed(itemID)
 }
 

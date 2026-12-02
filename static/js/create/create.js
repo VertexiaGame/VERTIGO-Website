@@ -189,6 +189,14 @@ window.updateShopPreviewName = function() {
     nameEl.textContent = value || ('Untitled ' + catName);
 };
 
+window.updateShopPreviewCreator = function() {
+    var creatorEl = document.getElementById('crtShopPreviewCreator');
+    if (!creatorEl) return;
+    var clanSelect = document.getElementById('crtShopClan');
+    var clan = clanSelect && clanSelect.value ? clanSelect.selectedOptions[0] : null;
+    creatorEl.textContent = 'by ' + (clan ? clan.textContent : creatorEl.dataset.username);
+};
+
 window.handleShopFile = function(event) {
     var input = event.target;
     var file = input.files && input.files[0];
@@ -1273,6 +1281,8 @@ window.submitShopItem = function(event) {
     };
 
     var offSale = form.elements.offsale.checked;
+    var clanInput = form.elements.clan_id;
+    var clanID = clanInput ? Number(clanInput.value) : 0;
     var specialInput = form.elements.special;
     var isSpecial = specialInput && specialInput.checked;
     var stock = isSpecial ? form.elements.stock.value : '';
@@ -1284,11 +1294,12 @@ window.submitShopItem = function(event) {
         fd.append('bucks', String(bucks));
         fd.append('bits', String(bits));
         if (offSale) fd.append('offsale', 'true');
+        if (clanID) fd.append('clan_id', String(clanID));
         if (isSpecial) {
             fd.append('special', 'true');
             fd.append('stock', stock);
-            fd.append('csrf', form.elements.csrf.value);
         }
+        if (clanID || isSpecial) fd.append('csrf', form.elements.csrf.value);
         if (file) fd.append('file', file, file.name);
         if (isModelCat && modelToSend) fd.append('model', modelToSend, modelToSend.name || 'model.obj');
         if (transformEl && transformEl.value) fd.append('transform', transformEl.value);
@@ -1356,13 +1367,20 @@ window.submitShopItem = function(event) {
                 if (transformEl) transformEl.value = '';
                 if (window.refreshCreatePreview) window.refreshCreatePreview();
                 window.updateShopPreviewName();
+                window.updateShopPreviewCreator();
                 if (!window.showModal) return false;
+                var submittedMessage = clanID
+                    ? 'Your item is awaiting moderation. Once approved, it will appear in the clan’s Items tab.'
+                    : 'Your item was submitted and is now awaiting moderation. You can check its status in My Items.';
+                var submittedLink = clanID
+                    ? '<a href="/clans/' + clanID + '" class="primary hpyprim hpyinl hpysm" style="text-decoration: none;"><span>View Clan</span></a>'
+                    : '<button type="button" class="primary hpyprim hpyinl hpysm" onclick="window.closeModal(); window.goToMyItems()"><span>My Items</span></button>';
                 window.showModal({
                     title: 'Item Submitted!',
-                    body: '<p style="font-family: \'Ubuntu\', sans-serif; font-size: 14px; color: #3D3D3D; line-height: 1.5; margin: 0;">Your item was submitted and is now awaiting moderation. You can check its status in My Items.</p>' +
+                    body: '<p style="font-family: \'Ubuntu\', sans-serif; font-size: 14px; color: #3D3D3D; line-height: 1.5; margin: 0;">' + submittedMessage + '</p>' +
                         '<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">' +
                         '<button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()"><span>Create Another</span></button>' +
-                        '<button type="button" class="primary hpyprim hpyinl hpysm" onclick="window.closeModal(); window.goToMyItems()"><span>My Items</span></button>' +
+                        submittedLink +
                         '</div>'
                 });
                 return false;

@@ -19,6 +19,9 @@
                 <form class="crtformel" hx-boost="false" action="javascript:void(0);" onsubmit="return window.submitShopItem(event)">
                     <input type="hidden" id="crtShopCatInput" name="category" value="{{.ActiveCat}}">
                     <input type="hidden" id="crtShopModelTransform" name="transform" value="">
+                    {{if or .CanCreateSpecialItems .ItemCreationClans}}
+                    <input type="hidden" name="csrf" value="{{.CSRF}}">
+                    {{end}}
                     <div class="crtfld">
                         <label class="crtlbl" for="crtShopName">Name</label>
                         <div class="instk">
@@ -45,6 +48,19 @@
                             </div>
                         </div>
                     </div>
+                    {{if .ItemCreationClans}}
+                    <div class="crtfld">
+                        <label class="crtlbl" for="crtShopClan">Publish as</label>
+                        <div class="setinbox">
+                            <select class="setin" id="crtShopClan" name="clan_id" onchange="window.updateShopPreviewCreator()">
+                                <option value="">Myself</option>
+                                {{range .ItemCreationClans}}
+                                <option value="{{.ID}}">{{.Name}}</option>
+                                {{end}}
+                            </select>
+                        </div>
+                    </div>
+                    {{end}}
                     <div class="crtfld">
                         <label class="crtlbl" for="crtShopPrice">Price in Vertices</label>
                         <div class="instk">
@@ -78,7 +94,6 @@
                         <span>Offsale</span>
                     </label>
                     {{if .CanCreateSpecialItems}}
-                    <input type="hidden" name="csrf" value="{{.CSRF}}">
                     <label class="frmchkgrp crtcheck">
                         <input type="checkbox" id="crtShopSpecial" name="special" value="true" onchange="window.toggleShopSpecial(this)">
                         <span>Special item</span>
@@ -147,7 +162,7 @@
                     </div>
                     <div class="avtitmmeta">
                         <span class="avtitmnm" id="crtShopPreviewName">Untitled {{.ActiveCatName}}</span>
-                        <span class="avtitmcr">by {{.Username}}</span>
+                        <span class="avtitmcr" id="crtShopPreviewCreator" data-username="{{.Username}}">by {{.Username}}</span>
                     </div>
                 </div>
             </div>

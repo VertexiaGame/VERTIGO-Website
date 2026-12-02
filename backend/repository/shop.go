@@ -295,7 +295,34 @@ func (r *ShopRepository) fallbackGetItemsFromShopTable(filter *models.ShopFilter
 	return items, total, nil
 }
 
-func (r *ShopRepository) Create(cid int, name, description, itemType string, bucks, bits int, transform string, stock int, offSale bool) (int, error) {
+const shopClanCreationAccess = `(c.owner_id = ? OR EXISTS (
+	SELECT 1 FROM clan_members m
+	JOIN clan_roles r ON r.id = m.role_id AND r.clan_id = m.clan_id
+	WHERE m.clan_id = c.id AND m.user_id = ? AND (r.permissions & ?) <> 0
+))`
+
+func (r *ShopRepository) GetItemCreationClans(userID int) ([]models.Clan, error) {
+	if r.db == nil {
+		return nil, nil
+	}
+	rows, err := r.db.Query(`SELECT c.id, c.name FROM clans c WHERE `+shopClanCreationAccess+` ORDER BY c.name, c.id`,
+		userID, userID, models.ClanPermissionCreateItems)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var clans []models.Clan
+	for rows.Next() {
+		var clan models.Clan
+		if err := rows.Scan(&clan.ID, &clan.Name); err != nil {
+			return nil, err
+		}
+		clans = append(clans, clan)
+	}
+	return clans, rows.Err()
+}
+
+func (r *ShopRepository) Create(userID, clanID int, name, description, itemType string, bucks, bits int, transform string, stock int, offSale bool) (int, error) {
 	if r.db == nil {
 		return 0, errors.New("database connection is offline")
 	}
@@ -312,12 +339,27 @@ func (r *ShopRepository) Create(cid int, name, description, itemType string, buc
 		transformArg = transform
 	}
 	now := time.Now()
-	result, err := r.db.Exec(
-		`INSERT INTO shopitem (cid, creator_type, name, description, type, bucks, bits, special, stock, deleted, ugc, approval_state, onsale, createdat, updatedat, original_stock, rap, offsale, transform) VALUES (?, 'user', ?, ?, ?, ?, ?, ?, ?, 0, 'true', 'pending', 'false', ?, ?, ?, 0, ?, ?)`,
-		cid, name, description, itemType, bucks, bits, special, stock, now, now, stock, strconv.FormatBool(offSale), transformArg,
-	)
+	const insert = `INSERT INTO shopitem (cid, creator_type, name, description, type, bucks, bits, special, stock, deleted, ugc, approval_state, onsale, createdat, updatedat, original_stock, rap, offsale, transform) `
+	const itemValues = `?, ?, ?, ?, ?, ?, ?, 0, 'true', 'pending', 'false', ?, ?, ?, 0, ?, ?`
+	values := []any{name, description, itemType, bucks, bits, special, stock, now, now, stock, strconv.FormatBool(offSale), transformArg}
+	query := insert + `VALUES (?, 'user', ` + itemValues + `)`
+	args := append([]any{userID}, values...)
+	if clanID > 0 {
+		query = insert + `SELECT c.id, 'clan', ` + itemValues + ` FROM clans c WHERE c.id = ? AND ` + shopClanCreationAccess
+		args = append(values, clanID, userID, userID, models.ClanPermissionCreateItems)
+	}
+	result, err := r.db.Exec(query, args...)
 	if err != nil {
 		return 0, err
+	}
+	if clanID > 0 {
+		count, err := result.RowsAffected()
+		if err != nil {
+			return 0, err
+		}
+		if count == 0 {
+			return 0, models.ErrShopClanPermission
+		}
 	}
 	itemID, err := result.LastInsertId()
 	return int(itemID), err
@@ -422,14 +464,14 @@ func (r *ShopRepository) UpdateApproval(id int, state, revision string) error {
 	return err
 }
 
-func (r *ShopRepository) DeletePending(id, cid int) error {
+func (r *ShopRepository) DeletePending(id, cid int, creatorType string) error {
 	if r.db == nil {
 		return errors.New("database connection is offline")
 	}
 
 	_, err := r.db.Exec(
-		`DELETE FROM shopitem WHERE id = ? AND cid = ? AND creator_type = 'user' AND approval_state = 'pending'`,
-		id, cid,
+		`DELETE FROM shopitem WHERE id = ? AND cid = ? AND creator_type = ? AND approval_state = 'pending'`,
+		id, cid, creatorType,
 	)
 	return err
 }

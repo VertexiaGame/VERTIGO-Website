@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"io"
+	"log"
 	"mime/multipart"
 	"net/url"
 	"os"
@@ -278,6 +279,13 @@ func CreateGet(c fiber.Ctx) error {
 
 	activeType := normalizeCreateType(c.Query("type", "shop"))
 	activeCat, activeCatName := normalizeCreateCategory(c.Query("cat", "hat"))
+	var itemCreationClans []models.Clan
+	if service.Shop != nil {
+		itemCreationClans, err = service.Shop.GetItemCreationClans(user.ID)
+		if err != nil {
+			log.Printf("Could not load item creation clans for user %d: %v", user.ID, err)
+		}
+	}
 
 	return Render(c, "pages/create", fiber.Map{
 		"Title":                 "Create - VERTEXIA",
@@ -290,6 +298,7 @@ func CreateGet(c fiber.Ctx) error {
 		"CanUploadClothing":     canUploadClothing,
 		"CanUploadAccessories":  canUploadAccessories,
 		"CanCreateSpecialItems": assetPrivileges,
+		"ItemCreationClans":     itemCreationClans,
 		"CanCreateGame":         true,
 		"CanCreatePublicGame":   canCreatePublicGame,
 		"MaxSpecialStock":       models.MaxShopSpecialStock,

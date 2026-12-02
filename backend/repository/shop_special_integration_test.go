@@ -14,12 +14,81 @@ import (
 	"vertexia-frontend/backend/models"
 )
 
+func testClanShopItemCreation(t *testing.T, repo *ShopRepository) {
+	if _, err := repo.db.Exec(`INSERT INTO clans (id, name, slug, owner_id) VALUES
+		(2, 'Owned Clan', 'owned-clan', 1), (3, 'Joined Clan', 'joined-clan', 2)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.db.Exec(`INSERT INTO clan_roles (id, clan_id, name, permissions) VALUES
+		(1, 3, 'Publisher', ?), (2, 3, 'Manager', ?)`, models.ClanPermissionCreateItems, models.ClanPermissionManageItems); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.db.Exec(`INSERT INTO clan_members (id, clan_id, user_id, role_id) VALUES (1, 3, 1, 1), (2, 3, 3, 2)`); err != nil {
+		t.Fatal(err)
+	}
+	clans, err := repo.GetItemCreationClans(1)
+	if err != nil || len(clans) != 2 || clans[0].ID != 3 || clans[1].ID != 2 {
+		t.Fatalf("eligible clans = %+v, %v", clans, err)
+	}
+	if clans, err := repo.GetItemCreationClans(3); err != nil || len(clans) != 0 {
+		t.Fatalf("manager without create permission has clans = %+v, %v", clans, err)
+	}
+	if id, err := repo.Create(3, 3, "Forbidden", "", "shirts", 0, 0, "", 0, false); id != 0 || !errors.Is(err, models.ErrShopClanPermission) {
+		t.Fatalf("unauthorized creation = %d, %v", id, err)
+	}
+	if id, err := repo.Create(1, 999, "Missing clan", "", "shirts", 0, 0, "", 0, false); id != 0 || !errors.Is(err, models.ErrShopClanPermission) {
+		t.Fatalf("creation for a missing clan = %d, %v", id, err)
+	}
+
+	id, err := repo.Create(1, 3, "Clan shirt", "", "shirts", 10, 0, "", 0, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	item, err := repo.GetItemByID(id)
+	if err != nil || item == nil || item.CID != 3 || item.CreatorType != "clan" || item.CreatorName != "Joined Clan" || item.ApprovalState != models.ShopApprovalPending {
+		t.Fatalf("clan item = %+v, %v", item, err)
+	}
+	clanRepo := NewClanRepository(repo.db)
+	if items, err := clanRepo.GetClanItems(3); err != nil || len(items) != 0 {
+		t.Fatalf("clan items before approval = %+v, %v", items, err)
+	}
+	if err := repo.UpdateApproval(id, models.ShopApprovalApproved, ""); err != nil {
+		t.Fatal(err)
+	}
+	if items, err := clanRepo.GetClanItems(3); err != nil || len(items) != 1 || items[0].ID != id {
+		t.Fatalf("clan items after approval = %+v, %v", items, err)
+	}
+	if _, err := repo.db.Exec(`UPDATE clan_roles SET permissions = 0 WHERE id = 1`); err != nil {
+		t.Fatal(err)
+	}
+	if id, err := repo.Create(1, 3, "Revoked", "", "shirts", 0, 0, "", 0, false); id != 0 || !errors.Is(err, models.ErrShopClanPermission) {
+		t.Fatalf("creation after permission was revoked = %d, %v", id, err)
+	}
+
+	pendingID, err := repo.Create(1, 2, "Owner shirt", "", "shirts", 0, 0, "", 0, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.DeletePending(pendingID, 2, "user"); err != nil {
+		t.Fatal(err)
+	}
+	if item, err := repo.GetEditableItem(pendingID, 1, true); err != nil || item == nil {
+		t.Fatalf("wrong creator type removed pending item = %+v, %v", item, err)
+	}
+	if err := repo.DeletePending(pendingID, 2, "clan"); err != nil {
+		t.Fatal(err)
+	}
+	if item, err := repo.GetEditableItem(pendingID, 1, true); err != nil || item != nil {
+		t.Fatalf("clan item after cleanup = %+v, %v", item, err)
+	}
+}
+
 func testAdminShopItemEdits(t *testing.T, repo *ShopRepository) {
 	ctx := context.Background()
 	if _, err := repo.db.Exec(`INSERT INTO clans (id, name, slug, owner_id) VALUES (1, 'Test Clan', 'test-clan', 2)`); err != nil {
 		t.Fatal(err)
 	}
-	id, err := repo.Create(1, "Original hat", "Original description", "hat", 10, 0, "", 0, false)
+	id, err := repo.Create(1, 0, "Original hat", "Original description", "hat", 10, 0, "", 0, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,6 +212,9 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	t.Run("admin item edits", func(t *testing.T) {
 		testAdminShopItemEdits(t, repo)
 	})
+	t.Run("clan item creation", func(t *testing.T) {
+		testClanShopItemCreation(t, repo)
+	})
 	updateCreatorItem := func(item *models.ShopItem, name, offSale string) (bool, error) {
 		updated := *item
 		updated.Name, updated.OffSale = name, offSale
@@ -157,7 +229,7 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		t.Fatalf("legacy stock = %d, %v", remaining, err)
 	}
 
-	itemID, err := repo.Create(1, "Special shirt", "", "shirts", 10, 0, "", 2, true)
+	itemID, err := repo.Create(1, 0, "Special shirt", "", "shirts", 10, 0, "", 2, true)
 	if err != nil {
 		t.Fatal(err)
 	}
