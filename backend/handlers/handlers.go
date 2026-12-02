@@ -204,13 +204,7 @@ func Home(c fiber.Ctx) error {
 		}
 	}
 
-	var currentUserID int
-	if username != "" && service.User != nil {
-		u, _ := service.User.GetUserByUsername(username)
-		if u != nil {
-			currentUserID = u.ID
-		}
-	}
+	currentUserID := activeUserID(c)
 
 	var currentFeed []FeedPost
 	if service.Feed != nil {
