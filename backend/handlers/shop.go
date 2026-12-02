@@ -266,6 +266,10 @@ func ShopItemPage(c fiber.Ctx) error {
 			data["Related"] = related
 		}
 	}
+	c.Vary("HX-Request", "HX-Target")
+	if c.Get("HX-Request") == "true" && c.Get("HX-Target") == "shopItemTabs" {
+		return Render(c, "components/shop/item_tabs", data, "")
+	}
 	return Render(c, "pages/item", data, "layouts/main")
 }
 

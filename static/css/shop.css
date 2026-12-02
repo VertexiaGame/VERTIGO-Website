@@ -750,6 +750,10 @@
     color: var(--muted);
 }
 
+.wrap:has(#shopItemTabs .shpitm-tabbtn.active[href$="?tab=resellers"]) .shpitm-resellers-link {
+    display: none;
+}
+
 .shpitm-actions {
     display: flex;
     flex-wrap: wrap;

@@ -81,10 +81,10 @@
     {{if or .PrevSpecialPage .NextSpecialPage}}
     <nav class="shpitm-market-pages" aria-label="Page navigation">
         {{if .PrevSpecialPage}}
-        <a href="/shop/item/{{.Item.ID}}?tab={{.ActiveTab}}&amp;page={{.PrevSpecialPage}}" hx-get="/shop/item/{{.Item.ID}}?tab={{.ActiveTab}}&amp;page={{.PrevSpecialPage}}" hx-target="#shopItemTabs" hx-select="#shopItemTabs" hx-swap="outerHTML" hx-push-url="true" class="primary hpyinf hpyinl hpysm"><span>Previous</span></a>
+        <a href="/shop/item/{{.Item.ID}}?tab={{.ActiveTab}}&amp;page={{.PrevSpecialPage}}" hx-get="/shop/item/{{.Item.ID}}?tab={{.ActiveTab}}&amp;page={{.PrevSpecialPage}}" hx-target="#shopItemTabs" hx-select="#shopItemTabs" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#shopItemTabs:replace" class="primary hpyinf hpyinl hpysm"><span>Previous</span></a>
         {{end}}
         {{if .NextSpecialPage}}
-        <a href="/shop/item/{{.Item.ID}}?tab={{.ActiveTab}}&amp;page={{.NextSpecialPage}}" hx-get="/shop/item/{{.Item.ID}}?tab={{.ActiveTab}}&amp;page={{.NextSpecialPage}}" hx-target="#shopItemTabs" hx-select="#shopItemTabs" hx-swap="outerHTML" hx-push-url="true" class="primary hpyinf hpyinl hpysm"><span>Next</span></a>
+        <a href="/shop/item/{{.Item.ID}}?tab={{.ActiveTab}}&amp;page={{.NextSpecialPage}}" hx-get="/shop/item/{{.Item.ID}}?tab={{.ActiveTab}}&amp;page={{.NextSpecialPage}}" hx-target="#shopItemTabs" hx-select="#shopItemTabs" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#shopItemTabs:replace" class="primary hpyinf hpyinl hpysm"><span>Next</span></a>
         {{end}}
     </nav>
     {{end}}
