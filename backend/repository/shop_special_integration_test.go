@@ -14,6 +14,69 @@ import (
 	"vertexia-frontend/backend/models"
 )
 
+func testAdminShopItemEdits(t *testing.T, repo *ShopRepository) {
+	ctx := context.Background()
+	if _, err := repo.db.Exec(`INSERT INTO clans (id, name, slug, owner_id) VALUES (1, 'Test Clan', 'test-clan', 2)`); err != nil {
+		t.Fatal(err)
+	}
+	id, err := repo.Create(1, "Original hat", "Original description", "hat", 10, 0, "", 0, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.UpdateApproval(id, models.ShopApprovalApproved, ""); err != nil {
+		t.Fatal(err)
+	}
+	if item, err := repo.GetEditableItem(id, 2, false); err != nil || item != nil {
+		t.Fatalf("another user's editable item = %+v, %v", item, err)
+	}
+	item, err := repo.GetEditableItem(id, 2, true)
+	if err != nil || item == nil {
+		t.Fatalf("admin's editable item = %+v, %v", item, err)
+	}
+	updated := *item
+	updated.CID, updated.CreatorType = 999, "clan"
+	if saved, err := repo.UpdateDetails(ctx, item, &updated, true); saved || !errors.Is(err, models.ErrShopOwnerNotFound) {
+		t.Fatalf("transfer to missing clan = %v, %v", saved, err)
+	}
+	updated.CID = 1
+	updated.Name, updated.Description, updated.MediaRevision = "Edited hat", "Edited description", "rev-admin"
+	if saved, err := repo.UpdateDetails(ctx, item, &updated, true); err != nil || !saved {
+		t.Fatalf("admin edit and clan transfer = %v, %v", saved, err)
+	}
+	clanItem, err := repo.GetEditableItem(id, 2, true)
+	if err != nil || clanItem == nil || clanItem.CID != 1 || clanItem.CreatorType != "clan" || clanItem.CreatorName != "Test Clan" ||
+		clanItem.Name != updated.Name || clanItem.Description != updated.Description || clanItem.MediaRevision != updated.MediaRevision ||
+		clanItem.ApprovalState != models.ShopApprovalApproved || clanItem.OnSale != "true" || clanItem.OffSale != "false" || clanItem.Bucks != 10 {
+		t.Fatalf("admin-edited item = %+v, %v", clanItem, err)
+	}
+	if item, err := repo.GetEditableItem(id, 1, false); err != nil || item != nil {
+		t.Fatalf("previous owner's editable item after clan transfer = %+v, %v", item, err)
+	}
+	updated = *clanItem
+	updated.CID, updated.CreatorType = 2, "user"
+	if saved, err := repo.UpdateDetails(ctx, clanItem, &updated, true); err != nil || !saved {
+		t.Fatalf("transfer back to a user = %v, %v", saved, err)
+	}
+	updated = *clanItem
+	updated.Name = "Stale edit"
+	if saved, err := repo.UpdateDetails(ctx, clanItem, &updated, true); err != nil || saved {
+		t.Fatalf("stale edit after transfer = %v, %v", saved, err)
+	}
+	newOwnerItem, err := repo.GetEditableItem(id, 2, false)
+	if err != nil || newOwnerItem == nil {
+		t.Fatalf("new owner's editable item = %+v, %v", newOwnerItem, err)
+	}
+	updated = *newOwnerItem
+	updated.MediaRevision = "rev-owner"
+	if saved, err := repo.UpdateDetails(ctx, newOwnerItem, &updated, false); err != nil || !saved {
+		t.Fatalf("creator media edit = %v, %v", saved, err)
+	}
+	newOwnerItem, err = repo.GetEditableItem(id, 2, false)
+	if err != nil || newOwnerItem == nil || newOwnerItem.ApprovalState != models.ShopApprovalPending || newOwnerItem.OnSale != "false" {
+		t.Fatalf("creator-edited item = %+v, %v", newOwnerItem, err)
+	}
+}
+
 func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	if os.Getenv("VERTIGO_TEST_MYSQL") != "1" {
 		t.Skip("set VERTIGO_TEST_MYSQL=1 to run the MySQL integration test")
@@ -77,6 +140,14 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	}
 
 	repo := NewShopRepository(db)
+	t.Run("admin item edits", func(t *testing.T) {
+		testAdminShopItemEdits(t, repo)
+	})
+	updateCreatorItem := func(item *models.ShopItem, name, offSale string) (bool, error) {
+		updated := *item
+		updated.Name, updated.OffSale = name, offSale
+		return repo.UpdateDetails(context.Background(), item, &updated, false)
+	}
 	legacy, err := repo.GetSpecialCopies(1, 6)
 	if err != nil || len(legacy) != 1 || legacy[0].Serial != 1 {
 		t.Fatalf("legacy copy = %+v, %v", legacy, err)
@@ -93,17 +164,17 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	if err := repo.UpdateApproval(itemID, models.ShopApprovalApproved, ""); err != nil {
 		t.Fatal(err)
 	}
-	item, err := repo.GetCreatorItem(itemID, 1)
+	item, err := repo.GetEditableItem(itemID, 1, false)
 	if err != nil || item == nil || item.OffSale != "true" || item.ApprovalState != models.ShopApprovalApproved {
 		t.Fatalf("approved offsale item = %+v, %v", item, err)
 	}
 	if _, err := repo.PurchaseItem(2, itemID, "vertices"); err == nil || err.Error() != "item is offsale" {
 		t.Fatalf("purchase of approved offsale item: %v", err)
 	}
-	if saved, err := repo.UpdateDetails(item, item.Name, item.Description, item.Bucks, item.Bits, "", false); err != nil || !saved {
+	if saved, err := updateCreatorItem(item, item.Name, "false"); err != nil || !saved {
 		t.Fatalf("put item on sale = %v, %v", saved, err)
 	}
-	if saved, err := repo.UpdateDetails(item, "Stale edit", item.Description, item.Bucks, item.Bits, "", true); err != nil || saved {
+	if saved, err := updateCreatorItem(item, "Stale edit", "true"); err != nil || saved {
 		t.Fatalf("stale edit after sale status changed = %v, %v", saved, err)
 	}
 	first, err := repo.PurchaseItem(2, itemID, "vertices")
@@ -154,21 +225,21 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	if err != nil || len(listings) != 1 || listings[0].SellerID != 0 || listings[0].SellerName != "" || listings[0].Version != 3 || !listings[0].IsOwnListing {
 		t.Fatalf("listings = %+v, %v", listings, err)
 	}
-	item, err = repo.GetCreatorItem(itemID, 1)
+	item, err = repo.GetEditableItem(itemID, 1, false)
 	if err != nil || item == nil || !item.CanResell() {
 		t.Fatalf("resellable item = %+v, %v", item, err)
 	}
-	if saved, err := repo.UpdateDetails(item, item.Name, item.Description, item.Bucks, item.Bits, "", true); err != nil || !saved {
+	if saved, err := updateCreatorItem(item, item.Name, "true"); err != nil || !saved {
 		t.Fatalf("take item offsale = %v, %v", saved, err)
 	}
 	if _, err := repo.BuySpecialListing(3, itemID, 1, 3); !errors.Is(err, models.ErrSpecialNotResellable) {
 		t.Fatalf("purchase of offsale resale listing: %v", err)
 	}
-	item, err = repo.GetCreatorItem(itemID, 1)
+	item, err = repo.GetEditableItem(itemID, 1, false)
 	if err != nil || item == nil || item.OffSale != "true" || item.CanResell() {
 		t.Fatalf("offsale item with listings = %+v, %v", item, err)
 	}
-	if saved, err := repo.UpdateDetails(item, item.Name, item.Description, item.Bucks, item.Bits, "", false); err != nil || !saved {
+	if saved, err := updateCreatorItem(item, item.Name, "false"); err != nil || !saved {
 		t.Fatalf("put item back on sale = %v, %v", saved, err)
 	}
 	for _, attempt := range []struct {

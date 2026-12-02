@@ -1118,6 +1118,7 @@ window.renderAdminShopItems = function(data) {
                     <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectShopItem(this)">
                         <span>Reject</span>
                     </button>
+                    <a href="/create/items/${item.id}/edit" class="primary hpyprim hpyinl hpysm"><span>Edit</span></a>
                     <a href="/shop/item/${item.id}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
                         <span>View</span>
                     </a>

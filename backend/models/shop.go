@@ -189,6 +189,7 @@ type SpecialListing struct {
 var (
 	ErrShopPriceChanged         = errors.New("the price has changed. Refresh the page to see the current price")
 	ErrShopReviewChanged        = errors.New("this item has changed. Refresh the queue and review it again")
+	ErrShopOwnerNotFound        = errors.New("No user or clan exists with that owner type and ID.")
 	ErrSpecialUnavailable       = errors.New("special items are temporarily unavailable")
 	ErrSpecialNotResellable     = errors.New("resale is unavailable for this item")
 	ErrSpecialNotOwner          = errors.New("you do not own this serial")

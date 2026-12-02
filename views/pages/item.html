@@ -28,6 +28,7 @@ window.updateItemTabIndicator = function() {
                 <input type="text" class="input" placeholder="search" id="shpitmBarSearch" autocomplete="off" onkeydown="if(event.key==='Enter'){window.location.href='/shop?q='+encodeURIComponent(this.value)}">
             </div>
             <div class="barbtns">
+                {{if .IsAdmin}}<a href="/create/items/{{.Item.ID}}/edit" class="button barbtn">Edit Item</a>{{end}}
                 <a href="/shop" hx-get="/shop" hx-target="body" hx-push-url="true" class="button barbtn" style="text-decoration:none;">Back to Shop</a>
             </div>
         </div>

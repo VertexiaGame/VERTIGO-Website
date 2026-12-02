@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -104,12 +105,12 @@ func (s *ShopService) GetUserItems(uid int) ([]*models.ShopItem, error) {
 	return s.shopRepo.GetByCreator(uid)
 }
 
-func (s *ShopService) GetCreatorItem(id, creatorID int) (*models.ShopItem, error) {
-	return s.shopRepo.GetCreatorItem(id, creatorID)
+func (s *ShopService) GetEditableItem(id, creatorID int, admin bool) (*models.ShopItem, error) {
+	return s.shopRepo.GetEditableItem(id, creatorID, admin)
 }
 
-func (s *ShopService) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int, revision string, offSale bool) (bool, error) {
-	return s.shopRepo.UpdateDetails(item, name, description, bucks, bits, revision, offSale)
+func (s *ShopService) UpdateDetails(ctx context.Context, item, updated *models.ShopItem, admin bool) (bool, error) {
+	return s.shopRepo.UpdateDetails(ctx, item, updated, admin)
 }
 
 func (s *ShopService) GetApprovalQueue(category string, page, limit int) ([]*models.ShopItem, int, error) {

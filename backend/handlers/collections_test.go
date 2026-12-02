@@ -89,10 +89,12 @@ func TestCreationEditFileFields(t *testing.T) {
 		{"image", creationEdit{FileAccept: ".png"}, []string{`name="file"`}},
 		{"mesh", creationEdit{FileAccept: ".obj", TextureAccept: ".png", HasTexture: true},
 			[]string{`name="file"`, `name="texture"`, `name="remove_texture"`}},
-		{"shop clothing", creationEdit{ViewPath: "/shop/item/1", FileAccept: "image/png,image/jpeg"},
+		{"shop clothing", creationEdit{ViewPath: "/shop/item/1", EditPrices: true, FileAccept: "image/png,image/jpeg"},
 			[]string{`name="file"`, `name="bucks"`, `name="bits"`}},
-		{"shop hat", creationEdit{ViewPath: "/shop/item/1", FileAccept: ".obj", TextureAccept: "image/png,image/jpeg"},
+		{"shop hat", creationEdit{ViewPath: "/shop/item/1", EditPrices: true, FileAccept: ".obj", TextureAccept: "image/png,image/jpeg"},
 			[]string{`name="file"`, `name="texture"`, `name="bucks"`, `name="bits"`}},
+		{"admin editing another user's hat", creationEdit{ViewPath: "/shop/item/1", AdminItemEdit: true, FileAccept: ".obj", TextureAccept: "image/png,image/jpeg"},
+			[]string{`name="file"`, `name="texture"`, `name="owner_type"`, `name="owner_id"`}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out bytes.Buffer
@@ -103,7 +105,10 @@ func TestCreationEditFileFields(t *testing.T) {
 			if got := strings.Contains(rendered, `enctype="multipart/form-data"`); got != (len(tc.want) > 0) {
 				t.Errorf("multipart form = %t, want %t", got, len(tc.want) > 0)
 			}
-			for _, field := range []string{`name="file"`, `name="texture"`, `name="remove_texture"`, `name="bucks"`, `name="bits"`} {
+			if got := strings.Contains(rendered, `id="creationEditFileNote"`); got == tc.edit.AdminItemEdit {
+				t.Errorf("file approval note present = %t", got)
+			}
+			for _, field := range []string{`name="file"`, `name="texture"`, `name="remove_texture"`, `name="bucks"`, `name="bits"`, `name="owner_type"`, `name="owner_id"`} {
 				want := slices.Contains(tc.want, field)
 				if got := strings.Contains(rendered, field); got != want {
 					t.Errorf("%s present = %t, want %t", field, got, want)

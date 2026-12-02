@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"maps"
 	"mime/multipart"
@@ -25,12 +26,13 @@ type creationEdit struct {
 	PreviewURL, Revision, Error                        string
 	FileAccept, TextureAccept                          string
 	FileLabel, TextureLabel                            string
+	OwnerID, OwnerType, OwnerName, OwnerPath           string
 	ReviewNote                                         *string
 	CreatedAt                                          time.Time
 	ID, NameLimit, DescriptionLimit, BucksMax, BitsMax int
 	IsSound, SoundUnavailable, Saved                   bool
 	HasTexture, FilesSubmitted                         bool
-	OffSale                                            bool
+	OffSale, AdminItemEdit, EditPrices                 bool
 }
 
 func AssetEdit(c fiber.Ctx) error {
@@ -76,7 +78,9 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		if service.Shop == nil {
 			return serveErrorPage(c, fiber.StatusNotFound)
 		}
-		item, err = service.Shop.GetCreatorItem(id, userID)
+		_, adminErr := getAdminUser(c)
+		page.AdminItemEdit = adminErr == nil
+		item, err = service.Shop.GetEditableItem(id, userID, page.AdminItemEdit)
 		if err != nil {
 			return internalErrorPage(c, err)
 		}
@@ -84,6 +88,12 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 			return serveErrorPage(c, fiber.StatusNotFound)
 		}
 		page.Name, page.Description = item.Name, item.Description
+		page.OwnerID, page.OwnerType = strconv.Itoa(item.CID), item.CreatorType
+		page.OwnerName = item.CreatorName
+		if item.CID > 0 {
+			page.OwnerPath = item.CreatorPath()
+		}
+		page.EditPrices = item.CreatorType == "user" && item.CID == userID
 		page.Bucks, page.Bits = strconv.Itoa(item.Bucks), strconv.Itoa(item.Bits)
 		page.OffSale = item.OffSale == "true"
 		page.BucksMax = max(item.Bucks, models.MaxShopItemPrice)
@@ -133,7 +143,7 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 	page.SavedName = page.Name
 	revision := fmt.Appendf(nil, "%q %q %s %s %s", page.Name, page.Description, page.Bucks, page.Bits, fileRevision)
 	if item != nil {
-		revision = fmt.Appendf(revision, " %q", item.OffSale)
+		revision = fmt.Appendf(revision, " %q %d %q", item.OffSale, item.CID, item.CreatorType)
 	}
 	page.Revision = fmt.Sprintf("%x", sha256.Sum256(revision))
 
@@ -159,17 +169,35 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		return renderCreationEdit(c.Status(status), page)
 	}
 
-	var bucks, bits int
+	var updatedItem models.ShopItem
 	if item != nil {
-		page.OffSale = c.FormValue("offsale") == "true"
-		page.Bucks, page.Bits = c.FormValue("bucks"), c.FormValue("bits")
-		bucks, err = parseShopItemPrice(page.Bucks, item.Bucks)
-		if err != nil {
-			return fail(err.Error(), fiber.StatusBadRequest)
+		updatedItem = *item
+		updatedItem.Name, updatedItem.Description = page.Name, page.Description
+		if page.AdminItemEdit {
+			page.OwnerID = strings.TrimSpace(c.FormValue("owner_id"))
+			page.OwnerType = c.FormValue("owner_type")
+			if page.OwnerID != original.OwnerID || page.OwnerType != original.OwnerType {
+				ownerID, err := strconv.Atoi(page.OwnerID)
+				if err != nil || ownerID < 1 || (page.OwnerType != "user" && page.OwnerType != "clan") {
+					return fail("Choose an owner type and enter a valid owner ID.", fiber.StatusBadRequest)
+				}
+				updatedItem.CID, updatedItem.CreatorType = ownerID, page.OwnerType
+			}
 		}
-		bits, err = parseShopItemPrice(page.Bits, item.Bits)
-		if err != nil {
-			return fail(err.Error(), fiber.StatusBadRequest)
+		if page.EditPrices {
+			page.OffSale = c.FormValue("offsale") == "true"
+			page.Bucks, page.Bits = c.FormValue("bucks"), c.FormValue("bits")
+			updatedItem.Bucks, err = parseShopItemPrice(page.Bucks, item.Bucks)
+			if err != nil {
+				return fail(err.Error(), fiber.StatusBadRequest)
+			}
+			updatedItem.Bits, err = parseShopItemPrice(page.Bits, item.Bits)
+			if err != nil {
+				return fail(err.Error(), fiber.StatusBadRequest)
+			}
+			if page.OffSale != original.OffSale {
+				updatedItem.OffSale = strconv.FormatBool(page.OffSale)
+			}
 		}
 	}
 	textChanged := page.Name != original.Name || page.Description != original.Description
@@ -220,10 +248,19 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 	}
 	saved := true
 	switch {
-	case item != nil && (textChanged || bucks != item.Bucks || bits != item.Bits || page.OffSale != original.OffSale || shopRevision != ""):
-		saved, err = service.Shop.UpdateDetails(item, page.Name, page.Description, bucks, bits, shopRevision, page.OffSale)
+	case item != nil:
+		if shopRevision != "" {
+			updatedItem.MediaRevision = shopRevision
+		}
+		if updatedItem != *item {
+			saved, err = service.Shop.UpdateDetails(c.Context(), item, &updatedItem, page.AdminItemEdit)
+		}
 	case asset != nil && (textChanged || replacementPath != ""):
 		saved, err = service.Asset.UpdateDetails(asset, page.Name, page.Description, replacementPath)
+	}
+	if errors.Is(err, models.ErrShopOwnerNotFound) {
+		removeShopMediaRevision(item.ID, shopRevision)
+		return fail(err.Error(), fiber.StatusBadRequest)
 	}
 	if err != nil {
 		return internalErrorPage(c, err)
@@ -239,7 +276,9 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 	}
 	if shopRevision != "" {
 		removeShopMediaRevision(item.ID, item.MediaRevision)
-		return c.Redirect().Status(fiber.StatusSeeOther).To(page.Path + "?saved=files")
+		if !page.AdminItemEdit {
+			return c.Redirect().Status(fiber.StatusSeeOther).To(page.Path + "?saved=files")
+		}
 	}
 	if replacementPath != "" {
 		removeAssetRevision(asset)

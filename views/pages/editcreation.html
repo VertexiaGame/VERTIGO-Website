@@ -13,7 +13,7 @@
             <span class="title">Edit {{.Kind}}</span>
             <div class="barbtns">
                 {{if .ViewPath}}<a class="button barbtn" href="{{.ViewPath}}">View in Shop</a>{{end}}
-                <a class="button barbtn" href="{{.BackPath}}">My Assets</a>
+                {{if or (not .AdminItemEdit) .EditPrices}}<a class="button barbtn" href="{{.BackPath}}">My Assets</a>{{end}}
             </div>
         </header>
         <div class="pane">
@@ -40,6 +40,24 @@
                                             <textarea class="setarea" id="creationEditDescription" name="description" maxlength="{{.DescriptionLimit}}">{{.Description}}</textarea>
                                         </div>
                                     </div>
+                                    {{if .AdminItemEdit}}
+                                    <div class="crtfld">
+                                        <label class="crtlbl" for="creationEditOwnerType">Owner Type</label>
+                                        <div class="setinbox">
+                                            <select class="setin" id="creationEditOwnerType" name="owner_type">
+                                                <option value="user"{{if eq .OwnerType "user"}} selected{{end}}>User</option>
+                                                <option value="clan"{{if eq .OwnerType "clan"}} selected{{end}}>Clan</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="crtfld">
+                                        <label class="crtlbl" for="creationEditOwnerID">Owner ID</label>
+                                        <div class="setinbox">
+                                            <input type="number" class="setin" id="creationEditOwnerID" name="owner_id" value="{{.OwnerID}}" min="0" step="1" inputmode="numeric" aria-describedby="creationEditOwnerNote" required>
+                                        </div>
+                                        <small class="shpitm-price-note" id="creationEditOwnerNote">Current owner {{if .OwnerPath}}<a href="{{.OwnerPath}}">{{.OwnerName}}</a>{{else}}{{.OwnerName}}{{end}}</small>
+                                    </div>
+                                    {{end}}
                                     {{if .FileAccept}}
                                     <div class="crtfld">
                                         <label class="crtlbl" for="creationEditFile">{{.FileLabel}}</label>
@@ -47,7 +65,7 @@
                                             <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
                                             <span class="crtupmsg">Choose a replacement file</span>
                                             <input type="file" id="creationEditFile" name="file" accept="{{.FileAccept}}"
-                                                aria-describedby="creationEditFileNote" onchange="this.nextElementSibling.textContent = this.files[0]?.name || ''">
+                                                {{if not .AdminItemEdit}}aria-describedby="creationEditFileNote"{{end}} onchange="this.nextElementSibling.textContent = this.files[0]?.name || ''">
                                             <span class="crtupname" aria-live="polite"></span>
                                         </label>
                                     </div>
@@ -58,7 +76,7 @@
                                             <i class="fa-solid fa-image" aria-hidden="true"></i>
                                             <span class="crtupmsg">Choose a new texture</span>
                                             <input type="file" id="creationEditTexture" name="texture" accept="{{.TextureAccept}}"
-                                                aria-describedby="creationEditFileNote" onchange="this.nextElementSibling.textContent = this.files[0]?.name || ''">
+                                                {{if not .AdminItemEdit}}aria-describedby="creationEditFileNote"{{end}} onchange="this.nextElementSibling.textContent = this.files[0]?.name || ''">
                                             <span class="crtupname" aria-live="polite"></span>
                                         </label>
                                         {{if .HasTexture}}
@@ -69,9 +87,9 @@
                                         {{end}}
                                     </div>
                                     {{end}}
-                                    <small class="shpitm-price-note" id="creationEditFileNote">{{if .ViewPath}}Changing a file takes this item off sale until it’s approved again.{{else}}Changing a file sends this asset back for approval.{{end}}</small>
+                                    {{if not .AdminItemEdit}}<small class="shpitm-price-note" id="creationEditFileNote">{{if .ViewPath}}Changing a file takes this item off sale until it’s approved again.{{else}}Changing a file sends this asset back for approval.{{end}}</small>{{end}}
                                     {{end}}
-                                    {{if .ViewPath}}
+                                    {{if .EditPrices}}
                                     <div class="crtfld">
                                         <label class="crtlbl" for="creationEditVertices">Price in Vertices</label>
                                         <div class="setinbox">

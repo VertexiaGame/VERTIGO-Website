@@ -467,35 +467,85 @@ func (r *ShopRepository) GetItemByID(id int) (*models.ShopItem, error) {
 	return item, nil
 }
 
-func (r *ShopRepository) GetCreatorItem(id, creatorID int) (*models.ShopItem, error) {
+func (r *ShopRepository) GetEditableItem(id, creatorID int, admin bool) (*models.ShopItem, error) {
 	if r.db == nil {
 		return nil, errors.New("database connection is offline")
 	}
 
-	item, err := r.scanShopItem(r.db.QueryRow(shopItemLookup+` AND s.cid = ? AND s.creator_type = 'user'`, id, creatorID))
+	query, args := shopItemLookup, []any{id}
+	if !admin {
+		query += ` AND s.cid = ? AND s.creator_type = 'user'`
+		args = append(args, creatorID)
+	}
+	item, err := r.scanShopItem(r.db.QueryRow(query, args...))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	return item, err
 }
 
-func (r *ShopRepository) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int, revision string, offSale bool) (bool, error) {
+func (r *ShopRepository) UpdateDetails(ctx context.Context, item, updated *models.ShopItem, admin bool) (bool, error) {
 	query := `UPDATE shopitem SET name = ?, description = ?, bucks = ?, bits = ?, offsale = ?, updatedat = ?`
-	args := []any{name, description, bucks, bits, strconv.FormatBool(offSale), time.Now()}
-	if revision != "" {
-		query += `, media_revision = ?, approval_state = 'pending', onsale = 'false'`
-		args = append(args, revision)
+	args := []any{updated.Name, updated.Description, updated.Bucks, updated.Bits, updated.OffSale, time.Now()}
+	if updated.MediaRevision != item.MediaRevision {
+		query += `, media_revision = ?`
+		args = append(args, updated.MediaRevision)
+		if !admin {
+			query += `, approval_state = 'pending', onsale = 'false'`
+		}
 	}
-	query += ` WHERE id = ? AND cid = ? AND creator_type = 'user' AND deleted = 0 AND media_revision = ?
+	ownerChanged := updated.CID != item.CID || updated.CreatorType != item.CreatorType
+	exec := r.db.ExecContext
+	var tx *sql.Tx
+	if ownerChanged {
+		if !admin {
+			return false, models.ErrShopOwnerNotFound
+		}
+		var ownerQuery string
+		switch updated.CreatorType {
+		case "user":
+			ownerQuery = `SELECT id FROM users WHERE id = ?
+				AND NOT EXISTS (SELECT 1 FROM account_closures WHERE user_id = users.id) FOR UPDATE`
+		case "clan":
+			ownerQuery = `SELECT id FROM clans WHERE id = ? FOR UPDATE`
+		default:
+			return false, models.ErrShopOwnerNotFound
+		}
+		var err error
+		tx, err = r.db.BeginTx(ctx, nil)
+		if err != nil {
+			return false, err
+		}
+		defer tx.Rollback()
+		var ownerID int
+		if err = tx.QueryRowContext(ctx, ownerQuery, updated.CID).Scan(&ownerID); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return false, models.ErrShopOwnerNotFound
+			}
+			return false, err
+		}
+		query += `, cid = ?, creator_type = ?`
+		args = append(args, updated.CID, updated.CreatorType)
+		exec = tx.ExecContext
+	}
+	query += ` WHERE id = ? AND cid = ? AND creator_type = ? AND deleted = 0 AND media_revision = ?
 		   AND BINARY name = BINARY ? AND BINARY COALESCE(description, '') = BINARY ? AND bucks = ? AND bits = ? AND offsale = ?`
-	result, err := r.db.Exec(
-		query, append(args, item.ID, item.CID, item.MediaRevision, item.Name, item.Description, item.Bucks, item.Bits, item.OffSale)...,
-	)
+	args = append(args, item.ID, item.CID, item.CreatorType, item.MediaRevision, item.Name, item.Description, item.Bucks, item.Bits, item.OffSale)
+	if !admin {
+		query += ` AND creator_type = 'user'`
+	}
+	result, err := exec(ctx, query, args...)
 	if err != nil {
 		return false, err
 	}
 	count, err := result.RowsAffected()
-	return count == 1, err
+	if err != nil || count != 1 {
+		return false, err
+	}
+	if tx != nil {
+		err = tx.Commit()
+	}
+	return err == nil, err
 }
 
 func (r *ShopRepository) GetRelatedItems(item *models.ShopItem, limit int) ([]*models.ShopItem, error) {
