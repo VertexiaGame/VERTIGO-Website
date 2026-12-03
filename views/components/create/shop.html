@@ -50,14 +50,21 @@
                     </div>
                     {{if .ItemCreationClans}}
                     <div class="crtfld">
-                        <label class="crtlbl" for="crtShopClan">Publish as</label>
-                        <div class="setinbox">
-                            <select class="setin" id="crtShopClan" name="clan_id" onchange="window.updateShopPreviewCreator()">
-                                <option value="">Myself</option>
+                        <label class="crtlbl" id="crtShopCreatorLabel" for="crtShopCreatorButton">Publish as</label>
+                        <div class="glb-dropdown" id="crtShopCreatorDropdown">
+                            <button type="button" class="glb-dropdown-trigger" id="crtShopCreatorButton" aria-labelledby="crtShopCreatorLabel crtShopCreatorValue" aria-expanded="false" aria-controls="crtShopCreatorOptions" onclick="window.toggleGlobalDropdown('crtShopCreatorDropdown')">
+                                <span class="glb-dropdown-label" id="crtShopCreatorValue">Myself</span>
+                                <svg class="glb-dropdown-arrow" viewBox="0 0 292.4 292.4" aria-hidden="true">
+                                    <path fill="currentColor" d="M287 69.4a17.6 17.6 0 0 0-13-5.4H18.4c-5 0-9.3 1.8-12.9 5.4A17.6 17.6 0 0 0 0 82.2c0 5 1.8 9.3 5.4 12.9l128 127.9c3.6 3.6 7.8 5.4 12.8 5.4s9.2-1.8 12.8-5.4L287 95c3.5-3.5 5.4-7.8 5.4-12.8 0-5-1.9-9.2-5.4-12.8z"/>
+                                </svg>
+                            </button>
+                            <div class="glb-dropdown-menu" id="crtShopCreatorOptions">
+                                <button type="button" class="glb-dropdown-item active" data-value="" aria-pressed="true" onclick="window.selectGlobalDropdownOption('crtShopCreatorDropdown', this.dataset.value, this.textContent)">Myself</button>
                                 {{range .ItemCreationClans}}
-                                <option value="{{.ID}}">{{.Name}}</option>
+                                <button type="button" class="glb-dropdown-item" data-value="{{.ID}}" aria-pressed="false" onclick="window.selectGlobalDropdownOption('crtShopCreatorDropdown', this.dataset.value, this.textContent)">{{.Name}}</button>
                                 {{end}}
-                            </select>
+                            </div>
+                            <input type="hidden" id="crtShopClan" name="clan_id" value="" onchange="window.updateShopPreviewCreator()">
                         </div>
                     </div>
                     {{end}}

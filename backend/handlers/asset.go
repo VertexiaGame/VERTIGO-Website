@@ -252,7 +252,7 @@ func AssetsPage(c fiber.Ctx) error {
 	}
 	var items []*models.ShopItem
 	if service.Shop != nil {
-		items, _ = service.Shop.GetUserItems(user.ID)
+		items, _ = service.Shop.GetEditableItems(user.ID)
 	}
 	var games []*models.Game
 	if service.Game != nil {

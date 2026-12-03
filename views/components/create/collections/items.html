@@ -7,10 +7,11 @@
                         </div>
                         <div class="avtitmmeta">
                             <span class="avtitmnm">{{.Name}}</span>
+                            {{if eq .CreatorType "clan"}}<span class="avtitmcr">{{.CreatorName}}</span>{{end}}
                             <span class="avtitmcr">{{.TypeName}} {{.CreatedAt.Format "Jan 02, 2006"}}</span>
                         </div>
                     </a>
                     {{else}}
-                    <div class="feedemt" style="grid-column: 1 / -1;">You haven't created any shop items yet.</div>
+                    <div class="feedemt" style="grid-column: 1 / -1;">You have no shop items to manage yet.</div>
                     {{end}}
                 </div>

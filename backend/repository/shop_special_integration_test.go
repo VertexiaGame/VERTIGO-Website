@@ -48,6 +48,61 @@ func testClanShopItemCreation(t *testing.T, repo *ShopRepository) {
 	if err != nil || item == nil || item.CID != 3 || item.CreatorType != "clan" || item.CreatorName != "Joined Clan" || item.ApprovalState != models.ShopApprovalPending {
 		t.Fatalf("clan item = %+v, %v", item, err)
 	}
+	t.Run("edit access", func(t *testing.T) {
+		for _, test := range []struct {
+			name   string
+			userID int
+			want   bool
+		}{
+			{"create-only member", 1, false},
+			{"clan owner", 2, true},
+			{"clan item manager with matching user ID", 3, true},
+			{"unrelated user", 4, false},
+		} {
+			t.Run(test.name, func(t *testing.T) {
+				editable, err := repo.GetEditableItem(id, test.userID, false)
+				if err != nil || (editable != nil) != test.want {
+					t.Fatalf("editable item = %+v, %v", editable, err)
+				}
+				items, err := repo.GetEditableItems(test.userID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				found := false
+				for _, item := range items {
+					if item.ID == id {
+						found = true
+					}
+				}
+				if found != test.want {
+					t.Fatalf("item %d in My Items = %v, want %v", id, found, test.want)
+				}
+			})
+		}
+
+		updated := *item
+		updated.Name, updated.Bucks, updated.OffSale = "Edited clan shirt", 15, "true"
+		if saved, err := repo.UpdateDetails(context.Background(), 1, item, &updated, false); err != nil || saved {
+			t.Fatalf("create-only member saved = %v, %v", saved, err)
+		}
+		if saved, err := repo.UpdateDetails(context.Background(), 3, item, &updated, false); err != nil || !saved {
+			t.Fatalf("manager saved = %v, %v", saved, err)
+		}
+		editable, err := repo.GetEditableItem(id, 3, false)
+		if err != nil || editable == nil || editable.Name != updated.Name || editable.Bucks != updated.Bucks || editable.OffSale != updated.OffSale {
+			t.Fatalf("saved clan item = %+v, %v", editable, err)
+		}
+		if _, err := repo.db.Exec(`UPDATE clan_roles SET permissions = 0 WHERE id = 2`); err != nil {
+			t.Fatal(err)
+		}
+		updated.Name = "Stale edit after revocation"
+		if saved, err := repo.UpdateDetails(context.Background(), 3, editable, &updated, false); err != nil || saved {
+			t.Fatalf("revoked manager saved = %v, %v", saved, err)
+		}
+		if editable, err := repo.GetEditableItem(id, 3, false); err != nil || editable != nil {
+			t.Fatalf("revoked manager can open editor = %+v, %v", editable, err)
+		}
+	})
 	clanRepo := NewClanRepository(repo.db)
 	if items, err := clanRepo.GetClanItems(3); err != nil || len(items) != 0 {
 		t.Fatalf("clan items before approval = %+v, %v", items, err)
@@ -104,12 +159,12 @@ func testAdminShopItemEdits(t *testing.T, repo *ShopRepository) {
 	}
 	updated := *item
 	updated.CID, updated.CreatorType = 999, "clan"
-	if saved, err := repo.UpdateDetails(ctx, item, &updated, true); saved || !errors.Is(err, models.ErrShopOwnerNotFound) {
+	if saved, err := repo.UpdateDetails(ctx, 2, item, &updated, true); saved || !errors.Is(err, models.ErrShopOwnerNotFound) {
 		t.Fatalf("transfer to missing clan = %v, %v", saved, err)
 	}
 	updated.CID = 1
 	updated.Name, updated.Description, updated.MediaRevision = "Edited hat", "Edited description", "rev-admin"
-	if saved, err := repo.UpdateDetails(ctx, item, &updated, true); err != nil || !saved {
+	if saved, err := repo.UpdateDetails(ctx, 2, item, &updated, true); err != nil || !saved {
 		t.Fatalf("admin edit and clan transfer = %v, %v", saved, err)
 	}
 	clanItem, err := repo.GetEditableItem(id, 2, true)
@@ -123,12 +178,12 @@ func testAdminShopItemEdits(t *testing.T, repo *ShopRepository) {
 	}
 	updated = *clanItem
 	updated.CID, updated.CreatorType = 2, "user"
-	if saved, err := repo.UpdateDetails(ctx, clanItem, &updated, true); err != nil || !saved {
+	if saved, err := repo.UpdateDetails(ctx, 2, clanItem, &updated, true); err != nil || !saved {
 		t.Fatalf("transfer back to a user = %v, %v", saved, err)
 	}
 	updated = *clanItem
 	updated.Name = "Stale edit"
-	if saved, err := repo.UpdateDetails(ctx, clanItem, &updated, true); err != nil || saved {
+	if saved, err := repo.UpdateDetails(ctx, 2, clanItem, &updated, true); err != nil || saved {
 		t.Fatalf("stale edit after transfer = %v, %v", saved, err)
 	}
 	newOwnerItem, err := repo.GetEditableItem(id, 2, false)
@@ -137,7 +192,7 @@ func testAdminShopItemEdits(t *testing.T, repo *ShopRepository) {
 	}
 	updated = *newOwnerItem
 	updated.MediaRevision = "rev-owner"
-	if saved, err := repo.UpdateDetails(ctx, newOwnerItem, &updated, false); err != nil || !saved {
+	if saved, err := repo.UpdateDetails(ctx, 2, newOwnerItem, &updated, false); err != nil || !saved {
 		t.Fatalf("creator media edit = %v, %v", saved, err)
 	}
 	newOwnerItem, err = repo.GetEditableItem(id, 2, false)
@@ -244,7 +299,7 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	updateCreatorItem := func(item *models.ShopItem, name, offSale string) (bool, error) {
 		updated := *item
 		updated.Name, updated.OffSale = name, offSale
-		return repo.UpdateDetails(context.Background(), item, &updated, false)
+		return repo.UpdateDetails(context.Background(), 1, item, &updated, false)
 	}
 	legacy, err := repo.GetSpecialCopies(1, 6)
 	if err != nil || len(legacy) != 1 || legacy[0].Serial != 1 {

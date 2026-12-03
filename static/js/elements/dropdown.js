@@ -1,3 +1,12 @@
+function closeGlobalDropdown(dropdown, restoreFocus = false) {
+    dropdown.classList.remove('open', 'active');
+    const trigger = dropdown.querySelector('.glb-dropdown-trigger[aria-expanded]');
+    if (trigger) {
+        trigger.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) trigger.focus({ preventScroll: true });
+    }
+}
+
 window.toggleGlobalDropdown = function(dropdown) {
     const target = typeof dropdown === 'string' ? document.getElementById(dropdown) : dropdown;
     if (!target) return;
@@ -6,12 +15,14 @@ window.toggleGlobalDropdown = function(dropdown) {
 
     document.querySelectorAll('.glb-dropdown.open, .glb-dropdown.active, .shp-dropdown.open, .shp-dropdown.active').forEach(d => {
         if (d !== target) {
-            d.classList.remove('open', 'active');
+            closeGlobalDropdown(d);
         }
     });
 
     target.classList.toggle('open', !isOpen);
     target.classList.toggle('active', !isOpen);
+    const trigger = target.querySelector('.glb-dropdown-trigger[aria-expanded]');
+    if (trigger) trigger.setAttribute('aria-expanded', String(!isOpen));
 };
 
 window.selectGlobalDropdownOption = function(dropdown, value, label, callback) {
@@ -28,10 +39,13 @@ window.selectGlobalDropdownOption = function(dropdown, value, label, callback) {
     }
 
     target.querySelectorAll('.glb-dropdown-item, .shp-dropdown-item').forEach(item => {
-        item.classList.toggle('active', item.dataset.value === String(value));
+        const selected = item.dataset.value === String(value);
+        item.classList.toggle('active', selected);
+        if (item.hasAttribute('aria-pressed')) item.setAttribute('aria-pressed', String(selected));
     });
 
-    target.classList.remove('open', 'active');
+    const focusedItem = document.activeElement?.closest('.glb-dropdown-item');
+    closeGlobalDropdown(target, target.contains(focusedItem));
 
     if (typeof callback === 'function') {
         callback(value, label);
@@ -45,9 +59,26 @@ window.selectGlobalDropdownOption = function(dropdown, value, label, callback) {
 document.addEventListener('click', function(event) {
     if (!event.target.closest('.glb-dropdown') && !event.target.closest('.shp-dropdown')) {
         document.querySelectorAll('.glb-dropdown.open, .glb-dropdown.active, .shp-dropdown.open, .shp-dropdown.active').forEach(d => {
-            d.classList.remove('open', 'active');
+            closeGlobalDropdown(d);
         });
     }
+});
+
+document.addEventListener('keydown', function(event) {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    const dropdown = event.target.closest('.glb-dropdown.open');
+    if (dropdown?.querySelector('.glb-dropdown-trigger[aria-expanded]')) {
+        event.preventDefault();
+        closeGlobalDropdown(dropdown, true);
+    }
+});
+
+document.addEventListener('focusin', function(event) {
+    document.querySelectorAll('.glb-dropdown.open').forEach(dropdown => {
+        if (!dropdown.contains(event.target) && dropdown.querySelector('.glb-dropdown-trigger[aria-expanded]')) {
+            closeGlobalDropdown(dropdown);
+        }
+    });
 });
 
 (function() {

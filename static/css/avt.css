@@ -231,13 +231,8 @@ html.mobmode .avtredrawwrap {
     height: 34px !important;
 }
 
-.avtfilters select {
-    height: 34px;
-}
-
-.avtfilters select:focus-visible {
-    border-color: var(--accent);
-    box-shadow: var(--focus-ring);
+.avtfilters .glb-dropdown {
+    width: 140px;
 }
 
 .avtgrd {

@@ -80,7 +80,11 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		}
 		_, adminErr := getAdminUser(c)
 		page.AdminItemEdit = adminErr == nil
-		item, err = service.Shop.GetEditableItem(id, userID, page.AdminItemEdit)
+		item, err = service.Shop.GetEditableItem(id, userID, false)
+		page.EditPrices = item != nil
+		if err == nil && item == nil && page.AdminItemEdit {
+			item, err = service.Shop.GetEditableItem(id, userID, true)
+		}
 		if err != nil {
 			return internalErrorPage(c, err)
 		}
@@ -93,7 +97,6 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		if item.CID > 0 {
 			page.OwnerPath = item.CreatorPath()
 		}
-		page.EditPrices = item.CreatorType == "user" && item.CID == userID
 		page.Bucks, page.Bits = strconv.Itoa(item.Bucks), strconv.Itoa(item.Bits)
 		page.OffSale = item.OffSale == "true"
 		page.BucksMax = max(item.Bucks, models.MaxShopItemPrice)
@@ -253,7 +256,7 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 			updatedItem.MediaRevision = shopRevision
 		}
 		if updatedItem != *item {
-			saved, err = service.Shop.UpdateDetails(c.Context(), item, &updatedItem, page.AdminItemEdit)
+			saved, err = service.Shop.UpdateDetails(c.Context(), userID, item, &updatedItem, page.AdminItemEdit)
 		}
 	case asset != nil && (textChanged || replacementPath != ""):
 		saved, err = service.Asset.UpdateDetails(asset, page.Name, page.Description, replacementPath)

@@ -295,17 +295,22 @@ func (r *ShopRepository) fallbackGetItemsFromShopTable(filter *models.ShopFilter
 	return items, total, nil
 }
 
-const shopClanCreationAccess = `(c.owner_id = ? OR EXISTS (
+const shopClanAccess = `(c.owner_id = ? OR EXISTS (
 	SELECT 1 FROM clan_members m
 	JOIN clan_roles r ON r.id = m.role_id AND r.clan_id = m.clan_id
 	WHERE m.clan_id = c.id AND m.user_id = ? AND (r.permissions & ?) <> 0
 ))`
 
+const shopItemEditAccess = `((s.creator_type = 'user' AND s.cid = ?) OR
+	(s.creator_type = 'clan' AND EXISTS (
+		SELECT 1 FROM clans c WHERE c.id = s.cid AND ` + shopClanAccess + `
+	)))`
+
 func (r *ShopRepository) GetItemCreationClans(userID int) ([]models.Clan, error) {
 	if r.db == nil {
 		return nil, nil
 	}
-	rows, err := r.db.Query(`SELECT c.id, c.name FROM clans c WHERE `+shopClanCreationAccess+` ORDER BY c.name, c.id`,
+	rows, err := r.db.Query(`SELECT c.id, c.name FROM clans c WHERE `+shopClanAccess+` ORDER BY c.name, c.id`,
 		userID, userID, models.ClanPermissionCreateItems)
 	if err != nil {
 		return nil, err
@@ -345,7 +350,7 @@ func (r *ShopRepository) Create(userID, clanID int, name, description, itemType 
 	query := insert + `VALUES (?, 'user', ` + itemValues + `)`
 	args := append([]any{userID}, values...)
 	if clanID > 0 {
-		query = insert + `SELECT c.id, 'clan', ` + itemValues + ` FROM clans c WHERE c.id = ? AND ` + shopClanCreationAccess
+		query = insert + `SELECT c.id, 'clan', ` + itemValues + ` FROM clans c WHERE c.id = ? AND ` + shopClanAccess
 		args = append(values, clanID, userID, userID, models.ClanPermissionCreateItems)
 	}
 	result, err := r.db.Exec(query, args...)
@@ -366,20 +371,20 @@ func (r *ShopRepository) Create(userID, clanID int, name, description, itemType 
 }
 
 func (r *ShopRepository) GetByCreator(cid int) ([]*models.ShopItem, error) {
+	return r.listCreatorItems(`s.cid = ? AND s.creator_type = 'user'`, cid)
+}
+
+func (r *ShopRepository) GetEditableItems(userID int) ([]*models.ShopItem, error) {
+	return r.listCreatorItems(shopItemEditAccess, userID, userID, userID, models.ClanPermissionManageItems)
+}
+
+func (r *ShopRepository) listCreatorItems(condition string, args ...any) ([]*models.ShopItem, error) {
 	if r.db == nil {
 		return nil, nil
 	}
 
-	query := `
-		SELECT s.id, s.cid, s.creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
-		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
-		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
-		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
-		FROM shopitem s
-		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
-		WHERE s.cid = ? AND s.creator_type = 'user' AND s.deleted = 0
-		ORDER BY s.createdat DESC, s.id DESC`
-	rows, err := r.db.Query(query, cid)
+	query := shopItemSelect + ` WHERE s.deleted = 0 AND ` + condition + ` ORDER BY s.createdat DESC, s.id DESC`
+	rows, err := r.db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -393,7 +398,7 @@ func (r *ShopRepository) GetByCreator(cid int) ([]*models.ShopItem, error) {
 		}
 		items = append(items, item)
 	}
-	return items, nil
+	return items, rows.Err()
 }
 
 func (r *ShopRepository) GetApprovalQueue(category string, limit, offset int) ([]*models.ShopItem, int, error) {
@@ -499,14 +504,15 @@ func (r *ShopRepository) DeletePending(id, cid int, creatorType string) error {
 	return err
 }
 
-const shopItemLookup = `
+const shopItemSelect = `
 		SELECT s.id, s.cid, s.creator_type, ` + shopCreatorName + ` AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
 		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
 		FROM shopitem s
-		` + shopCreatorJoins + `
-		WHERE s.id = ? AND s.deleted = 0`
+	` + shopCreatorJoins
+
+const shopItemLookup = shopItemSelect + ` WHERE s.id = ? AND s.deleted = 0`
 
 func (r *ShopRepository) GetItemByID(id int) (*models.ShopItem, error) {
 	if r.db == nil {
@@ -535,15 +541,15 @@ func (r *ShopRepository) GetItemByID(id int) (*models.ShopItem, error) {
 	return item, nil
 }
 
-func (r *ShopRepository) GetEditableItem(id, creatorID int, admin bool) (*models.ShopItem, error) {
+func (r *ShopRepository) GetEditableItem(id, userID int, admin bool) (*models.ShopItem, error) {
 	if r.db == nil {
 		return nil, errors.New("database connection is offline")
 	}
 
 	query, args := shopItemLookup, []any{id}
 	if !admin {
-		query += ` AND s.cid = ? AND s.creator_type = 'user'`
-		args = append(args, creatorID)
+		query += ` AND ` + shopItemEditAccess
+		args = append(args, userID, userID, userID, models.ClanPermissionManageItems)
 	}
 	item, err := r.scanShopItem(r.db.QueryRow(query, args...))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -552,8 +558,8 @@ func (r *ShopRepository) GetEditableItem(id, creatorID int, admin bool) (*models
 	return item, err
 }
 
-func (r *ShopRepository) UpdateDetails(ctx context.Context, item, updated *models.ShopItem, admin bool) (bool, error) {
-	query := `UPDATE shopitem SET name = ?, description = ?, bucks = ?, bits = ?, offsale = ?, updatedat = ?`
+func (r *ShopRepository) UpdateDetails(ctx context.Context, userID int, item, updated *models.ShopItem, admin bool) (bool, error) {
+	query := `UPDATE shopitem s SET name = ?, description = ?, bucks = ?, bits = ?, offsale = ?, updatedat = ?`
 	args := []any{updated.Name, updated.Description, updated.Bucks, updated.Bits, updated.OffSale, time.Now()}
 	if updated.MediaRevision != item.MediaRevision {
 		query += `, media_revision = ?`
@@ -600,7 +606,8 @@ func (r *ShopRepository) UpdateDetails(ctx context.Context, item, updated *model
 		   AND BINARY name = BINARY ? AND BINARY COALESCE(description, '') = BINARY ? AND bucks = ? AND bits = ? AND offsale = ?`
 	args = append(args, item.ID, item.CID, item.CreatorType, item.MediaRevision, item.Name, item.Description, item.Bucks, item.Bits, item.OffSale)
 	if !admin {
-		query += ` AND creator_type = 'user'`
+		query += ` AND ` + shopItemEditAccess
+		args = append(args, userID, userID, userID, models.ClanPermissionManageItems)
 	}
 	result, err := exec(ctx, query, args...)
 	if err != nil {

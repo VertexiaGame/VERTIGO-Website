@@ -112,12 +112,19 @@ func (s *ShopService) GetUserItems(uid int) ([]*models.ShopItem, error) {
 	return s.shopRepo.GetByCreator(uid)
 }
 
-func (s *ShopService) GetEditableItem(id, creatorID int, admin bool) (*models.ShopItem, error) {
-	return s.shopRepo.GetEditableItem(id, creatorID, admin)
+func (s *ShopService) GetEditableItems(userID int) ([]*models.ShopItem, error) {
+	if s.shopRepo == nil {
+		return nil, nil
+	}
+	return s.shopRepo.GetEditableItems(userID)
 }
 
-func (s *ShopService) UpdateDetails(ctx context.Context, item, updated *models.ShopItem, admin bool) (bool, error) {
-	return s.shopRepo.UpdateDetails(ctx, item, updated, admin)
+func (s *ShopService) GetEditableItem(id, userID int, admin bool) (*models.ShopItem, error) {
+	return s.shopRepo.GetEditableItem(id, userID, admin)
+}
+
+func (s *ShopService) UpdateDetails(ctx context.Context, userID int, item, updated *models.ShopItem, admin bool) (bool, error) {
+	return s.shopRepo.UpdateDetails(ctx, userID, item, updated, admin)
 }
 
 func (s *ShopService) GetApprovalQueue(category string, page, limit int) ([]*models.ShopItem, int, error) {

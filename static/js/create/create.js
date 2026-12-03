@@ -197,9 +197,11 @@ window.updateShopPreviewName = function() {
 window.updateShopPreviewCreator = function() {
     var creatorEl = document.getElementById('crtShopPreviewCreator');
     if (!creatorEl) return;
-    var clanSelect = document.getElementById('crtShopClan');
-    var clan = clanSelect && clanSelect.value ? clanSelect.selectedOptions[0] : null;
-    creatorEl.textContent = 'by ' + (clan ? clan.textContent : creatorEl.dataset.username);
+    var clanInput = document.getElementById('crtShopClan');
+    var creatorName = clanInput && clanInput.value
+        ? document.getElementById('crtShopCreatorValue').textContent
+        : creatorEl.dataset.username;
+    creatorEl.textContent = 'by ' + creatorName;
 };
 
 window.handleShopFile = function(event) {
@@ -1375,7 +1377,7 @@ window.submitShopItem = function(event) {
                 if (transformEl) transformEl.value = '';
                 if (window.refreshCreatePreview) window.refreshCreatePreview();
                 window.updateShopPreviewName();
-                window.updateShopPreviewCreator();
+                window.selectGlobalDropdownOption('crtShopCreatorDropdown', '', 'Myself');
                 if (!window.showModal) return false;
                 var submittedMessage = clanID
                     ? 'Your item is awaiting moderation. Once approved, it will appear in the clan’s Items tab.'

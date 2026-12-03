@@ -141,12 +141,22 @@
                                     <div class="setinbox shp-main-search">
                                         <input type="search" class="setin shp-fltrin" id="avtSearch" placeholder="Search items" aria-label="Search items by name or creator" aria-controls="avtGrid" autocomplete="off">
                                     </div>
-                                    <select id="avtSort" aria-label="Sort items" aria-controls="avtGrid" autocomplete="off">
-                                        <option value="recent">Recently Added</option>
-                                        <option value="worn">Worn First</option>
-                                        <option value="name_asc">Name (A–Z)</option>
-                                        <option value="name_desc">Name (Z–A)</option>
-                                    </select>
+                                    <div class="glb-dropdown" id="avtSortDropdown">
+                                        <button type="button" class="glb-dropdown-trigger" aria-labelledby="avtSortName avtSortLabel" aria-expanded="false" aria-controls="avtSortOptions" onclick="window.toggleGlobalDropdown('avtSortDropdown')">
+                                            <span id="avtSortName" hidden>Sort items</span>
+                                            <span class="glb-dropdown-label" id="avtSortLabel">Recently Added</span>
+                                            <svg class="glb-dropdown-arrow" viewBox="0 0 292.4 292.4" aria-hidden="true">
+                                                <path fill="currentColor" d="M287 69.4a17.6 17.6 0 0 0-13-5.4H18.4c-5 0-9.3 1.8-12.9 5.4A17.6 17.6 0 0 0 0 82.2c0 5 1.8 9.3 5.4 12.9l128 127.9c3.6 3.6 7.8 5.4 12.8 5.4s9.2-1.8 12.8-5.4L287 95c3.5-3.5 5.4-7.8 5.4-12.8 0-5-1.9-9.2-5.4-12.8z"/>
+                                            </svg>
+                                        </button>
+                                        <div class="glb-dropdown-menu" id="avtSortOptions">
+                                            <button type="button" class="glb-dropdown-item active" data-value="recent" aria-pressed="true" onclick="window.selectGlobalDropdownOption('avtSortDropdown', this.dataset.value, this.textContent)">Recently Added</button>
+                                            <button type="button" class="glb-dropdown-item" data-value="worn" aria-pressed="false" onclick="window.selectGlobalDropdownOption('avtSortDropdown', this.dataset.value, this.textContent)">Worn First</button>
+                                            <button type="button" class="glb-dropdown-item" data-value="name_asc" aria-pressed="false" onclick="window.selectGlobalDropdownOption('avtSortDropdown', this.dataset.value, this.textContent)">Name (A–Z)</button>
+                                            <button type="button" class="glb-dropdown-item" data-value="name_desc" aria-pressed="false" onclick="window.selectGlobalDropdownOption('avtSortDropdown', this.dataset.value, this.textContent)">Name (Z–A)</button>
+                                        </div>
+                                        <input type="hidden" id="avtSort" value="recent">
+                                    </div>
                                 </div>
                                 <div class="avtgrd" id="avtGrid">
                                     {{range .Inventory}}

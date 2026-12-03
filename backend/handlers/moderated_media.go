@@ -12,6 +12,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/database"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/service"
 )
 
 var gameMediaPathPattern = regexp.MustCompile(`^(?:[1-9][0-9]*|thumbs/[1-9][0-9]*(?:_[1-9][0-9]*)?)\.png$`)
@@ -85,11 +86,26 @@ func (m shopMedia) matches(category, ext string) bool {
 	return requested != "all" && requested == m.category && (ext != ".obj" || models.IsShopModel(requested))
 }
 
-func shopMediaOwner(item *models.ShopItem) int {
-	if item.CreatorType == "user" {
-		return item.CID
+func canPreviewPendingShopItem(c fiber.Ctx, item *models.ShopItem) bool {
+	if !item.IsPending() {
+		return false
 	}
-	return 0
+	if item.CreatorType == "user" {
+		return canPreviewUnapprovedMedia(c, item.CID)
+	}
+	if canPreviewUnapprovedMedia(c, 0) {
+		return true
+	}
+	userID := activeUserID(c)
+	if item.CreatorType != "clan" || userID == 0 || service.Shop == nil {
+		return false
+	}
+	editable, err := service.Shop.GetEditableItem(item.ID, userID, false)
+	if err != nil {
+		recordInternalError(c, err)
+		return false
+	}
+	return editable != nil && editable.IsPending() && editable.CreatorType == item.CreatorType && editable.CID == item.CID
 }
 
 func shopMediaForRequest(c fiber.Ctx, id int, preview bool) (shopMedia, error) {
@@ -98,7 +114,7 @@ func shopMediaForRequest(c fiber.Ctx, id int, preview bool) (shopMedia, error) {
 		return shopMedia{}, fiber.ErrServiceUnavailable
 	}
 	var media shopMedia
-	var item models.ShopItem
+	item := models.ShopItem{ID: id}
 	err := database.DB.QueryRowContext(c.Context(), `SELECT type, media_revision, approval_state, deleted, cid, creator_type
 		FROM shopitem WHERE id = ?`, id).Scan(&media.category, &media.revision, &item.ApprovalState, &item.Deleted, &item.CID, &item.CreatorType)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -106,7 +122,7 @@ func shopMediaForRequest(c fiber.Ctx, id int, preview bool) (shopMedia, error) {
 		return shopMedia{}, fiber.ErrInternalServerError
 	}
 	if err == nil && (item.Deleted != 0 || (item.ApprovalState != models.ShopApprovalApproved &&
-		!(preview && item.IsPending() && canPreviewUnapprovedMedia(c, shopMediaOwner(&item))))) {
+		!(preview && canPreviewPendingShopItem(c, &item)))) {
 		return shopMedia{}, fiber.ErrNotFound
 	}
 	if args := c.Request().URI().QueryArgs(); args.Has("revision") && c.Query("revision") != media.revision {

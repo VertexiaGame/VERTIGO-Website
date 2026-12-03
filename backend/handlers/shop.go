@@ -225,7 +225,7 @@ func ShopItemPage(c fiber.Ctx) error {
 		sales = service.Shop.GetSalesCount(item.ID)
 	}
 	canViewFull := item.ApprovalState == models.ShopApprovalApproved ||
-		(item.IsPending() && canPreviewUnapprovedMedia(c, shopMediaOwner(item)))
+		canPreviewPendingShopItem(c, item)
 	unavailableLabel := models.ScrubbedDescription
 	if item.IsPending() {
 		unavailableLabel = "[Content Pending]"

@@ -961,6 +961,17 @@ select option {
     transition: color var(--dur-fast) ease;
 }
 
+button.glb-dropdown-item {
+    border: 0;
+    background: transparent;
+    text-align: left;
+}
+
+button.glb-dropdown-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
 .glb-dropdown-item:hover {
     background: var(--accent-soft) !important;
     color: var(--accent-ink) !important;
