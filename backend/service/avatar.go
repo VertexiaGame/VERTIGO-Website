@@ -132,11 +132,11 @@ func (s *AvatarService) UnequipItem(userID int, itemType string, itemID int) err
 	return err
 }
 
-func (s *AvatarService) GetInventory(userID int, category, search string) ([]*models.InventoryItem, error) {
+func (s *AvatarService) GetInventory(userID int, category, search, sortBy string) ([]*models.InventoryItem, error) {
 	if s.avatarRepo == nil {
 		return nil, errors.New("avatar repository uninitialized")
 	}
-	return s.avatarRepo.GetInventory(userID, category, search)
+	return s.avatarRepo.GetInventory(userID, category, search, sortBy)
 }
 
 func (s *AvatarService) GetEquippedItems(userID int) ([]*models.InventoryItem, error) {

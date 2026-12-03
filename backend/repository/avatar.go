@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"slices"
 	"strings"
 	"time"
 
@@ -345,7 +346,7 @@ func (r *AvatarRepository) lookupShopItems(ids []int) map[int]*models.InventoryI
 	return found
 }
 
-func (r *AvatarRepository) GetInventory(userID int, category, search string) ([]*models.InventoryItem, error) {
+func (r *AvatarRepository) GetInventory(userID int, category, search, sortBy string) ([]*models.InventoryItem, error) {
 	avatar, err := r.GetAvatar(userID)
 	if err != nil {
 		avatar = &models.Avatar{ID: userID}
@@ -386,17 +387,21 @@ func (r *AvatarRepository) GetInventory(userID int, category, search string) ([]
 	var items []*models.InventoryItem
 
 	if r.db != nil {
+		crateOrder := ""
+		if sortBy != "" {
+			crateOrder = " ORDER BY c.date DESC, c.id DESC"
+		}
 		query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), ` + shopCreatorName + `
 	              FROM crate c
 	              JOIN shopitem s ON c.iid = s.id` + shopCreatorJoins + `
-	              WHERE c.uid = ? AND s.approval_state = 'approved'`
+	              WHERE c.uid = ? AND s.approval_state = 'approved'` + crateOrder
 		rows, err := r.db.Query(query, userID)
 		if err != nil {
 			fallback := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
 	              FROM crate c
 	              JOIN shopitem s ON c.iid = s.id
 	              LEFT JOIN users u ON s.cid = u.id
-	              WHERE c.uid = ? AND s.approval_state = 'approved'`
+	              WHERE c.uid = ? AND s.approval_state = 'approved'` + crateOrder
 			rows, err = r.db.Query(fallback, userID)
 		}
 		if err == nil {
@@ -418,6 +423,9 @@ func (r *AvatarRepository) GetInventory(userID int, category, search string) ([]
 	              JOIN shop s ON i.item_id = s.id
 	              LEFT JOIN users u ON s.creator_id = u.id
 	              WHERE i.user_id = ?`
+			if sortBy != "" {
+				legacyQuery += " ORDER BY s.id DESC"
+			}
 			if rows2, err2 := r.db.Query(legacyQuery, userID); err2 == nil {
 				defer rows2.Close()
 				seen2 := make(map[int]bool)
@@ -473,6 +481,28 @@ func (r *AvatarRepository) GetInventory(userID int, category, search string) ([]
 		}
 
 		filtered = append(filtered, item)
+	}
+
+	switch sortBy {
+	case "worn":
+		slices.SortStableFunc(filtered, func(a, b *models.InventoryItem) int {
+			switch {
+			case a.IsEquipped == b.IsEquipped:
+				return 0
+			case a.IsEquipped:
+				return -1
+			default:
+				return 1
+			}
+		})
+	case "name_asc", "name_desc":
+		slices.SortStableFunc(filtered, func(a, b *models.InventoryItem) int {
+			order := strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+			if sortBy == "name_desc" {
+				return -order
+			}
+			return order
+		})
 	}
 
 	return filtered, nil

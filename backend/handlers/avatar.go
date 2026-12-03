@@ -354,7 +354,7 @@ func AvatarEditorPage(c fiber.Ctx) error {
 	var equipped []*models.InventoryItem
 	var outfits []*models.Outfit
 	if service.Avatar != nil {
-		inventory, _ = service.Avatar.GetInventory(user.ID, "all", "")
+		inventory, _ = service.Avatar.GetInventory(user.ID, "all", "", "recent")
 		equipped, _ = service.Avatar.GetEquippedItems(user.ID)
 		outfits, _ = service.Avatar.GetOutfits(user.ID)
 	}
@@ -483,16 +483,25 @@ func AvatarInventoryAPI(c fiber.Ctx) error {
 
 	category := c.Query("category", "all")
 	search := c.Query("q", "")
+	sortBy := c.Query("sort")
+	switch sortBy {
+	case "worn", "name_asc", "name_desc":
+	default:
+		sortBy = "recent"
+	}
 
 	if service.Avatar == nil {
 		return c.JSON([]*models.InventoryItem{})
 	}
 
-	inventory, err := service.Avatar.GetInventory(user.ID, category, search)
+	inventory, err := service.Avatar.GetInventory(user.ID, category, search, sortBy)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
 
+	if inventory == nil {
+		inventory = []*models.InventoryItem{}
+	}
 	return c.JSON(inventory)
 }
 

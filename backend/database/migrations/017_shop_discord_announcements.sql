@@ -1,0 +1,2 @@
+ALTER TABLE shopitem
+    ADD COLUMN post_to_discord BOOLEAN NOT NULL DEFAULT FALSE;

@@ -1,9 +1,12 @@
 window.avatarPart = 'all';
 window.avatarPartColors = {};
 window.avatarCategory = 'all';
-window.avatarSearchTimer = null;
 window.avatarColorPicker = null;
 window.avatarDirty = false;
+
+let avatarSearchTimer;
+let avatarInventoryRequest;
+let initializedAvatarPage;
 
 const avtEsc = function(str) {
     if (window.escapeHTML) return window.escapeHTML(String(str));
@@ -30,8 +33,8 @@ const rgbToHex = function(col) {
 };
 
 window.updateAvatarTabIndicator = function() {
-    const indicator = document.querySelector('.tabcnt .tabind');
-    const activeTab = document.querySelector('.tabcnt .tabbtn.active');
+    const indicator = document.querySelector('.avtitemtabs .tabind');
+    const activeTab = document.querySelector('.avtitemtabs .tabbtn.active');
     if (indicator && activeTab) {
         indicator.style.left = activeTab.offsetLeft + 'px';
         indicator.style.width = activeTab.offsetWidth + 'px';
@@ -44,7 +47,7 @@ window.switchAvatarTab = function(cat, event) {
     const clickedTab = event ? event.currentTarget : null;
     if (!clickedTab || clickedTab.classList.contains('active')) return;
 
-    document.querySelectorAll('.tabcnt .tabbtn').forEach(tab => tab.classList.remove('active'));
+    document.querySelectorAll('.avtitemtabs .tabbtn').forEach(tab => tab.classList.remove('active'));
     clickedTab.classList.add('active');
 
     window.updateAvatarTabIndicator();
@@ -86,34 +89,51 @@ window.avatarSpinnerHTML = function() {
         '</svg></div>';
 };
 
-window.renderAvatarGrid = function(items) {
-    const grid = document.getElementById('avtGrid');
-    if (!grid) return;
+function renderAvatarGrid(grid, items, q, category) {
     if (!items.length) {
-        grid.innerHTML = '<div class="feedemt">You don\'t own any items yet.</div>';
+        const message = q ? 'No items match your search.' :
+            category === 'all' ? "You don't own any items yet." : 'No items in this category.';
+        grid.innerHTML = '<div class="feedemt" role="status">' + message + '</div>';
         return;
     }
     grid.innerHTML = items.map(window.avatarItemCardHTML).join('');
-};
+}
 
 window.fetchAvatarInventory = async function() {
+    clearTimeout(avatarSearchTimer);
     const grid = document.getElementById('avtGrid');
     if (!grid) return;
 
-    const searchInput = document.getElementById('avtSearch');
-    const q = searchInput ? searchInput.value.trim() : '';
+    const q = document.getElementById('avtSearch').value.trim();
+    const category = window.avatarCategory;
+    const sort = document.getElementById('avtSort').value;
+    const params = new URLSearchParams({ category, q, sort });
+    avatarInventoryRequest?.abort();
+    const request = new AbortController();
+    avatarInventoryRequest = request;
 
     grid.innerHTML = window.avatarSpinnerHTML();
+    grid.setAttribute('aria-busy', 'true');
 
     try {
-        const res = await fetch('/api/v1/avatar/inventory?category=' + encodeURIComponent(window.avatarCategory) + '&q=' + encodeURIComponent(q), {
-            headers: { 'Accept': 'application/json' }
+        const res = await fetch('/api/v1/avatar/inventory?' + params, {
+            headers: { 'Accept': 'application/json' },
+            signal: request.signal
         });
         if (!res.ok) throw new Error('request failed');
         const items = await res.json();
-        window.renderAvatarGrid(Array.isArray(items) ? items : []);
+        if (!request.signal.aborted && grid.isConnected) {
+            renderAvatarGrid(grid, Array.isArray(items) ? items : [], q, category);
+        }
     } catch {
-        grid.innerHTML = '<div class="feedemt">Failed to load items. Please try again.</div>';
+        if (!request.signal.aborted && grid.isConnected) {
+            grid.innerHTML = '<div class="feedemt" role="status">Failed to load items. Please try again.</div>';
+        }
+    } finally {
+        if (avatarInventoryRequest === request) {
+            grid.removeAttribute('aria-busy');
+            avatarInventoryRequest = null;
+        }
     }
 };
 
@@ -491,7 +511,8 @@ window.applyAvatarColor = async function(hex) {
 
 const initAvatarPage = () => {
     const lay = document.querySelector('.avtlay');
-    if (!lay) return;
+    if (!lay || lay === initializedAvatarPage) return;
+    initializedAvatarPage = lay;
 
     window.avatarPartColors = {};
     document.querySelectorAll('.avtpart[data-part]').forEach(el => {
@@ -503,7 +524,7 @@ const initAvatarPage = () => {
         }
     });
 
-    window.avatarCategory = 'all';
+    window.avatarCategory = lay.querySelector('.avtitemtabs .tabbtn.active')?.dataset.cat || 'all';
     window.avatarDirty = false;
     window.updateAvatarSaveBtn();
 
@@ -545,12 +566,15 @@ const initAvatarPage = () => {
     }
 
     const searchInput = document.getElementById('avtSearch');
-    if (searchInput) {
-        searchInput.oninput = function() {
-            if (window.avatarSearchTimer) clearTimeout(window.avatarSearchTimer);
-            window.avatarSearchTimer = setTimeout(() => window.fetchAvatarInventory(), 300);
-        };
-    }
+    const sortInput = document.getElementById('avtSort');
+    searchInput.oninput = function() {
+        avatarInventoryRequest?.abort();
+        clearTimeout(avatarSearchTimer);
+        avatarSearchTimer = setTimeout(() => {
+            if (searchInput.isConnected) window.fetchAvatarInventory();
+        }, 300);
+    };
+    sortInput.onchange = window.fetchAvatarInventory;
 
     if (!window.avatarClickBound) {
         document.addEventListener('click', function(event) {
@@ -626,6 +650,10 @@ const initAvatarPage = () => {
 initAvatarPage();
 
 document.addEventListener('htmx:afterSettle', initAvatarPage);
+document.addEventListener('htmx:historyRestore', () => {
+    initAvatarPage();
+    window.fetchAvatarInventory();
+});
 
 window.addEventListener('resize', () => {
     window.updateAvatarTabIndicator();

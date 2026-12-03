@@ -76,33 +76,33 @@
                     <span class="crt3dtflbl">Move</span>
                     <div class="crt3dtfrw">
                         <label class="crt3daxlbl" for="crt3dPosX">X</label>
-                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dPosX" step="0.05" value="0" oninput="window.applyCreateTransform()"></div>
+                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dPosX" step="0.05" value="0" oninput="window.applyCreateTransform(this)" onblur="window.syncCreateTransformInputs()"></div>
                         <label class="crt3daxlbl" for="crt3dPosY">Y</label>
-                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dPosY" step="0.05" value="0" oninput="window.applyCreateTransform()"></div>
+                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dPosY" step="0.05" value="0" oninput="window.applyCreateTransform(this)" onblur="window.syncCreateTransformInputs()"></div>
                         <label class="crt3daxlbl" for="crt3dPosZ">Z</label>
-                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dPosZ" step="0.05" value="0" oninput="window.applyCreateTransform()"></div>
+                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dPosZ" step="0.05" value="0" oninput="window.applyCreateTransform(this)" onblur="window.syncCreateTransformInputs()"></div>
                     </div>
                 </div>
                 <div class="crt3dtfsec">
                     <span class="crt3dtflbl">Rotate</span>
                     <div class="crt3dtfrw">
                         <label class="crt3daxlbl" for="crt3dRotX">X</label>
-                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dRotX" step="5" value="0" oninput="window.applyCreateTransform()"></div>
+                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dRotX" step="5" value="0" oninput="window.applyCreateTransform(this)" onblur="window.syncCreateTransformInputs()"></div>
                         <label class="crt3daxlbl" for="crt3dRotY">Y</label>
-                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dRotY" step="5" value="0" oninput="window.applyCreateTransform()"></div>
+                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dRotY" step="5" value="0" oninput="window.applyCreateTransform(this)" onblur="window.syncCreateTransformInputs()"></div>
                         <label class="crt3daxlbl" for="crt3dRotZ">Z</label>
-                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dRotZ" step="5" value="0" oninput="window.applyCreateTransform()"></div>
+                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dRotZ" step="5" value="0" oninput="window.applyCreateTransform(this)" onblur="window.syncCreateTransformInputs()"></div>
                     </div>
                 </div>
                 <div class="crt3dtfsec">
                     <span class="crt3dtflbl">Size</span>
                     <div class="crt3dtfrw">
                         <label class="crt3daxlbl" for="crt3dScaleX">X</label>
-                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dScaleX" step="0.05" min="0.05" value="1" oninput="window.applyCreateTransform()"></div>
+                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dScaleX" step="0.05" min="0.05" value="1" oninput="window.applyCreateTransform(this)" onblur="window.syncCreateTransformInputs()"></div>
                         <label class="crt3daxlbl" for="crt3dScaleY">Y</label>
-                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dScaleY" step="0.05" min="0.05" value="1" oninput="window.applyCreateTransform()"></div>
+                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dScaleY" step="0.05" min="0.05" value="1" oninput="window.applyCreateTransform(this)" onblur="window.syncCreateTransformInputs()"></div>
                         <label class="crt3daxlbl" for="crt3dScaleZ">Z</label>
-                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dScaleZ" step="0.05" min="0.05" value="1" oninput="window.applyCreateTransform()"></div>
+                        <div class="setinbox crt3daxbox"><input type="number" class="setin crt3dax" id="crt3dScaleZ" step="0.05" min="0.05" value="1" oninput="window.applyCreateTransform(this)" onblur="window.syncCreateTransformInputs()"></div>
                     </div>
                     <button type="button" class="primary hpyinf hpyinl hpysm crt3dreset" onclick="window.resetCreateTransform()">
                         <span>Reset</span>

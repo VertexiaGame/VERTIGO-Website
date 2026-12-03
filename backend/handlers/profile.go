@@ -97,7 +97,7 @@ func ProfileGet(c fiber.Ctx) error {
 
 	var profileInventory []*models.InventoryItem
 	if !inventoryPrivate && service.Avatar != nil {
-		items, ierr := service.Avatar.GetInventory(targetUser.ID, "all", "")
+		items, ierr := service.Avatar.GetInventory(targetUser.ID, "all", "", "")
 		if ierr != nil {
 			log.Printf("ProfileGet inventory error: %v", ierr)
 		} else {

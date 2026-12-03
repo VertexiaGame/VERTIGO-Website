@@ -6,12 +6,8 @@
 <div class="wrap">
     <div class="cont">
         <div class="studs"></div>
-        <div class="bar">
+        <div class="bar avtbar">
             <span class="title">Avatar Editor</span>
-            <div class="pill">
-                <img src="/static/useful/icons/search.png" class="icon" alt="Search">
-                <input type="text" class="input" placeholder="search" id="avtSearch" autocomplete="off">
-            </div>
             <div class="barbtns">
                 <button hx-get="/" hx-target="body" hx-push-url="true" class="button barbtn">Go back</button>
             </div>
@@ -129,8 +125,8 @@
                         </div>
                     </div>
                     <div class="avtr">
-                        <div class="tabcnt settabcnt" style="max-width: 100% !important;">
-                            <div class="tablst">
+                        <div class="tabcnt settabcnt avtitemtabs">
+                            <div class="tablst" role="group" aria-label="Item categories">
                                 <div class="tabind"></div>
                                 <button type="button" class="tabbtn active" data-cat="all" onclick="window.switchAvatarTab('all', event)">All</button>
                                 <button type="button" class="tabbtn" data-cat="hats" onclick="window.switchAvatarTab('hats', event)">Hats</button>
@@ -141,6 +137,17 @@
                                 <button type="button" class="tabbtn" data-cat="gear" onclick="window.switchAvatarTab('gear', event)">Gear</button>
                             </div>
                             <div class="setcrd avtitemscrd">
+                                <div class="avtfilters">
+                                    <div class="setinbox shp-main-search">
+                                        <input type="search" class="setin shp-fltrin" id="avtSearch" placeholder="Search items" aria-label="Search items by name or creator" aria-controls="avtGrid" autocomplete="off">
+                                    </div>
+                                    <select id="avtSort" aria-label="Sort items" aria-controls="avtGrid" autocomplete="off">
+                                        <option value="recent">Recently Added</option>
+                                        <option value="worn">Worn First</option>
+                                        <option value="name_asc">Name (A–Z)</option>
+                                        <option value="name_desc">Name (Z–A)</option>
+                                    </select>
+                                </div>
                                 <div class="avtgrd" id="avtGrid">
                                     {{range .Inventory}}
                                     <div class="avtitm{{if .IsEquipped}} worn{{end}}" data-type="{{.Type}}" data-id="{{.ID}}">
@@ -170,4 +177,4 @@
 </div>
 
 <script src="/static/js/elements/modal.js?v={{.AssetV}}"></script>
-<script src="/static/js/avatar/avatar.js?v={{.AssetV}}"></script>
+<script type="module" src="/static/js/avatar/avatar.js?v={{.AssetV}}"></script>

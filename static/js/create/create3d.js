@@ -149,11 +149,11 @@ class ModelPreview {
         return this.viewer ? this.viewer.renderer.domElement : null;
     }
 
-    syncInputs() {
+    syncInputs(editingInput) {
         const t = this.getTransform();
         const set = (id, v) => {
             const el = document.getElementById(id);
-            if (el) el.value = Math.round(v * 100) / 100;
+            if (el && el !== editingInput) el.value = Math.round(v * 100) / 100;
         };
         set('crt3dPosX', t.position.x);
         set('crt3dPosY', t.position.y);
@@ -600,11 +600,12 @@ class ModelPreview {
         window.removeEventListener('pointercancel', this.onWindowPointerUp);
     }
 
-    applyFromInputs() {
+    applyFromInputs(input) {
+        if (!Number.isFinite(input.valueAsNumber)) return;
         this.transform = this.readInputs();
         this.applyTransform();
         this.resolveCollision();
-        this.syncInputs();
+        this.syncInputs(input);
         this.scheduleRefresh();
     }
 
@@ -705,7 +706,8 @@ if (initialCatTab && initialCatTab.dataset.cat) preview.setCategory(initialCatTa
 
 window.openCreate3DPreview = function() { preview.open(); };
 window.closeCreate3DPreview = function() { preview.close(); };
-window.applyCreateTransform = function() { preview.applyFromInputs(); };
+window.applyCreateTransform = function(input) { preview.applyFromInputs(input); };
+window.syncCreateTransformInputs = function() { preview.syncInputs(); };
 window.resetCreateTransform = function() { preview.reset(); };
 window.setCreateModelFile = function(file) { preview.setModel(file); };
 window.setCreateTextureFile = function(file) { preview.setTexture(file); };

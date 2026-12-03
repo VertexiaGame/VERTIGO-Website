@@ -215,6 +215,31 @@ html.mobmode .avtredrawwrap {
     box-sizing: border-box;
 }
 
+.avtitemtabs {
+    max-width: 100% !important;
+}
+
+.avtfilters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.avtfilters .shp-main-search {
+    flex-basis: 160px;
+    height: 34px !important;
+}
+
+.avtfilters select {
+    height: 34px;
+}
+
+.avtfilters select:focus-visible {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
+
 .avtgrd {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -538,6 +563,14 @@ svg.avtfig .avtpart.sel {
 }
 
 @media (max-width: 996px) {
+    .avtbar .title {
+        display: block;
+        font-size: 20px;
+        line-height: 1.15;
+    }
+    .avtbar .barbtns {
+        margin-left: auto;
+    }
     .avtlay {
         padding: 24px;
     }
@@ -545,6 +578,9 @@ svg.avtfig .avtpart.sel {
         flex-direction: column;
     }
     .avtl {
+        width: 100%;
+    }
+    .avtr {
         width: 100%;
     }
     .avtbodywrap {

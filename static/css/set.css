@@ -591,11 +591,11 @@
         padding-inline: clamp(12px, 4vw, 24px);
     }
 
-    .settings-tabs.settabcnt {
+    :is(.settings-tabs, .avtitemtabs).settabcnt {
         padding-top: 0 !important;
     }
 
-    .settings-tabs .tablst {
+    :is(.settings-tabs, .avtitemtabs) .tablst {
         position: relative !important;
         inset: auto !important;
         flex-wrap: wrap;
@@ -603,7 +603,7 @@
         margin-bottom: 8px;
     }
 
-    .settings-tabs .tabbtn {
+    :is(.settings-tabs, .avtitemtabs) .tabbtn {
         flex: 1 1 auto;
         min-height: 44px;
         padding: 0 10px !important;
@@ -614,28 +614,28 @@
         white-space: nowrap;
     }
 
-    .settings-tabs .tabbtn:hover {
+    :is(.settings-tabs, .avtitemtabs) .tabbtn:hover {
         background: var(--surface-hover) !important;
         color: var(--ink) !important;
     }
 
-    .settings-tabs .tabbtn.active {
+    :is(.settings-tabs, .avtitemtabs) .tabbtn.active {
         background: transparent !important;
         border-color: transparent !important;
         color: var(--accent-ink) !important;
     }
 
-    .settings-tabs .tabind {
+    :is(.settings-tabs, .avtitemtabs) .tabind {
         border: var(--bd-hair) !important;
         border-radius: var(--radius-md) !important;
     }
 
-    .settings-tabs .tabbtn:focus-visible {
+    :is(.settings-tabs, .avtitemtabs) .tabbtn:focus-visible {
         outline: 2px solid var(--accent) !important;
         outline-offset: -2px;
     }
 
-    .settings-tabs .setcrd {
+    :is(.settings-tabs, .avtitemtabs) .setcrd {
         padding: 16px !important;
         border-radius: var(--radius-lg) !important;
     }
