@@ -52,7 +52,7 @@ func (r *FeedRepository) queryFeedPosts(query string, args ...any) ([]*models.Fe
 		}
 		posts = append(posts, p)
 	}
-	return posts, nil
+	return posts, rows.Err()
 }
 
 func (r *FeedRepository) checkExists(query string, args ...any) (bool, error) {
@@ -85,7 +85,7 @@ func (r *FeedRepository) GetRecentFeedPosts(limit, currentUserID int) ([]*models
 	return r.GetRecentFeedPostsPaginated(limit, 0, currentUserID)
 }
 
-func (r *FeedRepository) GetRecentFeedPostsPaginated(limit, offset, currentUserID int) ([]*models.FeedPost, error) {
+func (r *FeedRepository) GetRecentFeedPostsPaginated(limit, offset, currentUserID int, before ...models.FeedCursor) ([]*models.FeedPost, error) {
 	query := `SELECT f.id, f.user_id, u.username, f.status, f.removed, f.edited, f.edit_date, f.creation_date,
 	                 (SELECT COUNT(*) FROM freact r WHERE r.fid = f.id) AS reactions,
 	                 EXISTS(SELECT 1 FROM freact r WHERE r.fid = f.id AND r.uid = ?) AS has_reacted,
@@ -95,9 +95,18 @@ func (r *FeedRepository) GetRecentFeedPostsPaginated(limit, offset, currentUserI
               INNER JOIN users u ON f.user_id = u.id 
               WHERE f.removed = 'false'
                 AND (f.status <> '' OR EXISTS(SELECT 1 FROM feed_images i JOIN community_images a ON a.id = i.image_id
-                     WHERE i.feed_id = f.id AND i.feed_type = 'worldwide' AND a.approved = TRUE))
-              ORDER BY f.creation_date DESC, f.id DESC LIMIT ? OFFSET ?`
-	return r.queryFeedPosts(query, currentUserID, limit, offset)
+                     WHERE i.feed_id = f.id AND i.feed_type = 'worldwide' AND a.approved = TRUE))`
+	return r.queryFeedPage(query, "f.creation_date", []any{currentUserID}, limit, offset, before)
+}
+
+func (r *FeedRepository) queryFeedPage(query, dateColumn string, args []any, limit, offset int, before []models.FeedCursor) ([]*models.FeedPost, error) {
+	if len(before) > 0 {
+		cursor := before[0]
+		query += " AND (" + dateColumn + " < ? OR (" + dateColumn + " = ? AND f.id < ?))"
+		args = append(args, cursor.Created, cursor.Created, cursor.ID)
+	}
+	query += " ORDER BY " + dateColumn + " DESC, f.id DESC LIMIT ? OFFSET ?"
+	return r.queryFeedPosts(query, append(args, limit, offset)...)
 }
 
 func (r *FeedRepository) GetFeedPostByID(id, currentUserID int) (*models.FeedPost, error) {
@@ -181,7 +190,7 @@ func (r *FeedRepository) GetRecentFriendsFeedPosts(limit, currentUserID int) ([]
 	return r.GetRecentFriendsFeedPostsPaginated(limit, 0, currentUserID)
 }
 
-func (r *FeedRepository) GetRecentFriendsFeedPostsPaginated(limit, offset, currentUserID int) ([]*models.FeedPost, error) {
+func (r *FeedRepository) GetRecentFriendsFeedPostsPaginated(limit, offset, currentUserID int, before ...models.FeedCursor) ([]*models.FeedPost, error) {
 	query := `SELECT f.id, f.userid, u.username, f.status, f.removed, f.edited, f.editdate, f.creationdate,
 	                 (SELECT COUNT(*) FROM ffreact r WHERE r.fid = f.id) AS reactions,
 	                 EXISTS(SELECT 1 FROM ffreact r WHERE r.fid = f.id AND r.uid = ?) AS has_reacted,
@@ -196,9 +205,9 @@ func (r *FeedRepository) GetRecentFriendsFeedPostsPaginated(limit, offset, curre
                     SELECT CASE WHEN uid = ? THEN fid ELSE uid END 
                     FROM friends 
                     WHERE (uid = ? OR fid = ?) AND state = 'accepted'
-                ))
-              ORDER BY f.creationdate DESC, f.id DESC LIMIT ? OFFSET ?`
-	return r.queryFeedPosts(query, currentUserID, currentUserID, currentUserID, currentUserID, currentUserID, limit, offset)
+                ))`
+	args := []any{currentUserID, currentUserID, currentUserID, currentUserID, currentUserID}
+	return r.queryFeedPage(query, "f.creationdate", args, limit, offset, before)
 }
 
 func (r *FeedRepository) HasUserReactedFriends(userID, feedID int) (bool, error) {

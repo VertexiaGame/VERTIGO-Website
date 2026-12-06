@@ -64,11 +64,11 @@ func (s *FeedService) GetRecentFeed(limit, currentUserID int, feedType string) (
 	return s.feedRepo.GetRecentFeedPosts(limit, currentUserID)
 }
 
-func (s *FeedService) GetRecentFeedPaginated(limit, offset, currentUserID int, feedType string) ([]*models.FeedPost, error) {
+func (s *FeedService) GetRecentFeedPaginated(limit, offset, currentUserID int, feedType string, before ...models.FeedCursor) ([]*models.FeedPost, error) {
 	if feedType == "friends" {
-		return s.feedRepo.GetRecentFriendsFeedPostsPaginated(limit, offset, currentUserID)
+		return s.feedRepo.GetRecentFriendsFeedPostsPaginated(limit, offset, currentUserID, before...)
 	}
-	return s.feedRepo.GetRecentFeedPostsPaginated(limit, offset, currentUserID)
+	return s.feedRepo.GetRecentFeedPostsPaginated(limit, offset, currentUserID, before...)
 }
 
 func (s *FeedService) GetSinglePost(id, currentUserID int, feedType string) (*models.FeedPost, string, int) {

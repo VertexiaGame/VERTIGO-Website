@@ -19,6 +19,11 @@ type FeedPost struct {
 	HasReacted   bool
 }
 
+type FeedCursor struct {
+	ID      int
+	Created string
+}
+
 type FeedComment struct {
 	ID           int            `json:"id"`
 	FeedID       int            `json:"feed_id"`

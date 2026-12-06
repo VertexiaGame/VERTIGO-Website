@@ -19,9 +19,9 @@ func (r *FeedRepository) CreatePost(userID int, content, feedType string, images
 		return nil, errors.New("attach up to 3 images")
 	}
 
-	table, authorColumn := "feed", "user_id"
+	table, authorColumn, dateColumn := "feed", "user_id", "creation_date"
 	if feedType == "friends" {
-		table, authorColumn = "ffeed", "userid"
+		table, authorColumn, dateColumn = "ffeed", "userid", "creationdate"
 	} else {
 		feedType = "worldwide"
 	}
@@ -42,6 +42,9 @@ func (r *FeedRepository) CreatePost(userID int, content, feedType string, images
 		return nil, err
 	}
 	post := &models.FeedPost{ID: int(postID), UserID: userID, Content: content}
+	if err := tx.QueryRow("SELECT "+dateColumn+" FROM "+table+" WHERE id = ?", postID).Scan(&post.CreationDate); err != nil {
+		return nil, err
+	}
 
 	for _, image := range images {
 		imageID, err := savePostImage(tx, userID, image)

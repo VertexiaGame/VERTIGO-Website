@@ -1,12 +1,10 @@
 import { initImageGalleries, initImageUploads } from '../image-attachments.js';
 
 let feedSocket = null;
-let feedOffset = 10;
-let loadingFeed = false;
-let noMorePosts = false;
+let feedView = null;
+let pageObserver = null;
 let lastSubmittedText = '';
 let nextFeedReplyId = 0;
-let postObserver = null;
 let listenersInitialized = false;
 let currentTab = 'worldwide';
 let activeFocusedPostId = null;
@@ -17,8 +15,9 @@ const REACT_ICON = '<i class="fa-regular fa-face-laugh-squint"></i>';
 const MAX_THREAD_DEPTH = 3;
 let feedSocketRetries = 0;
 let feedSocketReconnectTimer = null;
-const FEED_SOCKET_MAX_RETRIES = 3;
-const FEED_SOCKET_RETRY_DELAYS = [1000, 2500, 5000];
+const FEED_PAGE_SIZE = 10;
+const FEED_REFRESH_INTERVAL = 30000;
+const commentRequests = new WeakMap();
 
 const updateOdometer = (element, value) => {
     const valString = String(value);
@@ -132,13 +131,12 @@ const buildReactionBadge = (hasReacted, reactions, isComment) => {
 };
 
 const feedCurrentUser = () => {
-    const tab = document.querySelector('.tabcnt');
-    return tab ? (tab.dataset.activeUser || '') : '';
+    return feedView?.container.dataset.activeUser || '';
 };
 
 const updateTabIndicator = () => {
-    const indicator = document.querySelector('.tabind');
-    const activeTab = document.querySelector('.tabbtn.active');
+    const indicator = feedView?.container.querySelector('.tabind');
+    const activeTab = feedView?.container.querySelector('.tabbtn.active');
     if (indicator && activeTab) {
         indicator.style.left = `${activeTab.offsetLeft}px`;
         indicator.style.width = `${activeTab.offsetWidth}px`;
@@ -180,7 +178,7 @@ const ensureSeeMoreLink = postWrapper => {
 };
 
 const updateSeeMoreForPost = postWrapper => {
-    if (!postWrapper || postWrapper.style.display === 'none') return;
+    if (!postWrapper?.getClientRects().length) return;
     const body = postWrapper.querySelector('.pbdy');
     const card = postWrapper.querySelector('.pstcrd');
     if (!body || !card) return;
@@ -223,7 +221,7 @@ const updateSeeMoreForPost = postWrapper => {
 };
 
 const updateAllSeeMore = () => {
-    document.querySelectorAll('.pstitm').forEach(updateSeeMoreForPost);
+    feedView?.list.querySelectorAll('.pstitm').forEach(updateSeeMoreForPost);
 };
 
 const incrementReaction = element => {
@@ -391,19 +389,28 @@ const renderCommentsForPost = (postWrapper, comments, isFocused) => {
     }
 };
 
-const loadPostComments = (postWrapper, isFocused = false, focusHash = '') => {
-    const feedId = postWrapper.dataset.id;
-    const feedType = postWrapper.dataset.feedType || currentTab;
-
-    fetch(`/api/v1/feed/comments?feed_id=${feedId}&feed_type=${feedType}`)
-        .then(res => res.json())
-        .then(comments => {
-            renderCommentsForPost(postWrapper, comments, isFocused);
-            if (/^#feed-comment-\d+$/.test(focusHash) && window.location.hash === focusHash) {
-                postWrapper.querySelector(focusHash)?.scrollIntoView({ block: 'center' });
-            }
-        })
-        .catch(() => {});
+const loadPostComments = (post, refresh = false) => {
+    let request = commentRequests.get(post);
+    if (!request || refresh) {
+        const { id, feedType } = post.dataset;
+        request = fetch(`/api/v1/feed/comments?feed_id=${id}&feed_type=${feedType}`)
+            .then(res => {
+                if (!res.ok) throw new Error('Failed to load replies');
+                return res.json();
+            });
+        commentRequests.set(post, request);
+    }
+    const focused = post.querySelector('.pstcrd').classList.contains('focused');
+    request.then(comments => {
+        if (!post.isConnected || commentRequests.get(post) !== request ||
+            focused !== post.querySelector('.pstcrd').classList.contains('focused')) return;
+        renderCommentsForPost(post, comments, focused);
+        if (focused && /^#feed-comment-\d+$/.test(location.hash)) {
+            post.querySelector(location.hash)?.scrollIntoView({ block: 'center' });
+        }
+    }).catch(() => {
+        if (commentRequests.get(post) === request) commentRequests.delete(post);
+    });
 };
 
 const toggleInlineReplyInput = targetEl => {
@@ -497,6 +504,7 @@ const focusSinglePost = (postItem, opts) => {
     if (!postsList || !postItem) return;
 
     activeFocusedPostId = postItem.dataset.id;
+    watchFeedEnd();
 
     const push = !opts || opts.push !== false;
     if (push) {
@@ -538,7 +546,7 @@ const focusSinglePost = (postItem, opts) => {
         postsList.insertBefore(backBtn, postsList.firstChild);
     }
 
-    loadPostComments(postItem, true, window.location.hash);
+    loadPostComments(postItem, true);
     requestAnimationFrame(() => updateSeeMoreForPost(postItem));
 };
 
@@ -552,6 +560,7 @@ const resetFeedView = opts => {
             }
         } catch {}
     }
+    if (!activeFocusedPostId) return;
     activeFocusedPostId = null;
     const postsList = document.querySelector('.pstlst');
     if (!postsList) return;
@@ -565,15 +574,18 @@ const resetFeedView = opts => {
     const allReplyBtns = postsList.querySelectorAll('.pstrpl.active');
     allReplyBtns.forEach(btn => btn.classList.remove('active'));
 
-    const allCards = postsList.querySelectorAll('.pstcrd.focused');
-    allCards.forEach(c => c.classList.remove('focused'));
+    const focusedCard = postsList.querySelector('.pstcrd.focused');
+    focusedCard?.classList.remove('focused');
 
     const allPosts = postsList.querySelectorAll('.pstitm');
     allPosts.forEach(p => {
         p.style.display = '';
-        loadPostComments(p, false);
+        if (!p.hasAttribute('data-focus-only') &&
+            (p.contains(focusedCard) || !commentRequests.has(p))) loadPostComments(p);
     });
     requestAnimationFrame(updateAllSeeMore);
+    watchFeedEnd();
+    refreshFeed(feedView);
 };
 
 const createPost = post => {
@@ -590,6 +602,7 @@ const createPost = post => {
     const wrapper = document.createElement('div');
     wrapper.className = 'pstitm';
     wrapper.dataset.id = id;
+    wrapper.dataset.created = post.created;
     wrapper.dataset.username = username;
     wrapper.dataset.feedType = feedType;
 
@@ -660,7 +673,8 @@ const createPost = post => {
         postCard.appendChild(gallery);
     }
 
-    const { bdg: reactBdg } = buildReactionBadge(hasReacted, reactions, false);
+    const { bdg: reactBdg, cnt } = buildReactionBadge(hasReacted, reactions, false);
+    updateOdometer(cnt, reactions);
 
     const cmtList = document.createElement('div');
     cmtList.className = 'cmtlst';
@@ -670,83 +684,182 @@ const createPost = post => {
     wrapper.appendChild(reactBdg);
     wrapper.appendChild(cmtList);
 
-    loadPostComments(wrapper, false);
-
     return wrapper;
 };
 
-const fetchFeedPosts = (tabName, offset = 0, limit = 10) => {
-    loadingFeed = true;
-    const postsList = document.querySelector('.pstlst');
-    if (!postsList) return;
+const feedPostKey = post => ({
+    id: Number(post.id ?? post.ID),
+    created: post.created
+});
 
-    fetch(`/api/v1/feed?type=${tabName}&offset=${offset}&limit=${limit}`)
-        .then(res => {
-            if (!res.ok) throw new Error('Failed to load feed');
-            return res.json();
-        })
-        .then(data => {
-            if (currentTab !== tabName) return;
+const compareFeedPosts = (a, b) => {
+    if (a.created !== b.created) return a.created > b.created ? -1 : 1;
+    return b.id - a.id;
+};
 
-            if (offset === 0) {
-                postsList.innerHTML = '';
-            }
+const fetchFeedPosts = async (view, before) => {
+    const query = new URLSearchParams({ type: view.tab, limit: FEED_PAGE_SIZE });
+    if (before) query.set('before', `${before.created}/${before.id}`);
+    const signal = AbortSignal.any([view.controller.signal, AbortSignal.timeout(15000)]);
+    const response = await fetch(`/api/v1/feed?${query}`, { signal });
+    if (!response.ok) throw new Error('Failed to load feed');
+    return response.json();
+};
 
-            if (data && data.length > 0) {
-                data.forEach(post => {
-                    const wrapper = createPost(post);
-                    postsList.appendChild(wrapper);
-                    if (postObserver) {
-                        postObserver.observe(wrapper);
-                    }
-                    const countSpan = wrapper.querySelector('.rctcnt');
-                    const reactions = post.reactions ?? post.Reactions ?? 0;
-                    animateReactionCounter(countSpan, reactions);
-                    requestAnimationFrame(() => updateSeeMoreForPost(wrapper));
-                });
-                feedOffset = offset + data.length;
-                requestAnimationFrame(updateAllSeeMore);
-            } else {
-                if (offset === 0 && tabName === 'friends') {
-                    const placeholder = document.createElement('div');
-                    placeholder.id = 'friends-feed-empty';
-                    placeholder.className = 'feedemt';
-                    placeholder.textContent = 'No active friends are posting right now.';
-                    postsList.appendChild(placeholder);
-                }
-                noMorePosts = true;
-            }
-            loadingFeed = false;
-        })
-        .catch(() => {
-            loadingFeed = false;
-        });
+const isCurrentFeed = view =>
+    view && view === feedView && !view.controller.signal.aborted && view.list.isConnected;
+
+const watchFeedEnd = () => {
+    const view = feedView;
+    pageObserver.disconnect();
+    view.sentinel.hidden = !!activeFocusedPostId || view.done;
+    if (!view.sentinel.hidden && !view.loading && view.retry.hidden) {
+        pageObserver.observe(view.sentinel);
+    }
+};
+
+const addFeedPosts = (view, posts, append = false) => {
+    const wrappers = [];
+    for (const post of posts) {
+        const { id } = feedPostKey(post);
+        if (view.ids.has(id)) continue;
+        const wrapper = createPost(post);
+        view.ids.add(id);
+        wrappers.push(wrapper);
+    }
+    if (!wrappers.length) return;
+
+    const { list } = view;
+    list.querySelector('#friends-feed-empty')?.remove();
+    const last = list.lastElementChild;
+    const appendAtEnd = append && (!last ||
+        compareFeedPosts(feedPostKey(last.dataset), feedPostKey(wrappers[0].dataset)) <= 0);
+    if (appendAtEnd) {
+        list.append(...wrappers);
+    } else {
+        const existing = list.querySelectorAll('.pstitm:not([data-focus-only])');
+        const anchor = list.getBoundingClientRect().top < 0 &&
+            Array.from(existing).find(post => post.getBoundingClientRect().bottom > 0);
+        const top = anchor && anchor.getBoundingClientRect().top;
+        let index = 0;
+        for (const wrapper of wrappers) {
+            while (index < existing.length &&
+                compareFeedPosts(feedPostKey(existing[index].dataset), feedPostKey(wrapper.dataset)) <= 0) index++;
+            list.insertBefore(wrapper, existing[index] ?? null);
+        }
+        wrappers.forEach(updateSeeMoreForPost);
+        if (anchor) {
+            const shift = anchor.getBoundingClientRect().top - top;
+            if (shift) window.scrollBy({ top: shift, behavior: 'instant' });
+        }
+    }
+
+    for (const wrapper of wrappers) {
+        window.htmx?.process(wrapper);
+        loadPostComments(wrapper);
+    }
+    if (appendAtEnd) requestAnimationFrame(() => wrappers.forEach(updateSeeMoreForPost));
+};
+
+const loadOlderPosts = async (view) => {
+    if (!isCurrentFeed(view) || view.loading || view.done || activeFocusedPostId) return;
+    view.loading = true;
+    view.retry.hidden = true;
+    watchFeedEnd();
+    try {
+        const posts = await fetchFeedPosts(view, view.before);
+        if (!isCurrentFeed(view) || activeFocusedPostId) return;
+        const initial = !view.initialized;
+        if (initial) view.latest = posts.length ? feedPostKey(posts[0]) : null;
+        if (posts.length) {
+            view.before = feedPostKey(posts.at(-1));
+            addFeedPosts(view, posts, !initial);
+        }
+        if (initial && !view.ids.size && view.tab === 'friends') {
+            const placeholder = document.createElement('div');
+            placeholder.id = 'friends-feed-empty';
+            placeholder.className = 'feedemt';
+            placeholder.textContent = 'No active friends are posting right now.';
+            view.list.append(placeholder);
+        }
+        view.initialized = true;
+        view.done = posts.length < FEED_PAGE_SIZE;
+    } catch {
+        if (isCurrentFeed(view)) view.retry.hidden = false;
+    } finally {
+        view.loading = false;
+        if (isCurrentFeed(view)) watchFeedEnd();
+    }
+};
+
+const refreshFeed = async (view) => {
+    if (!view || !isCurrentFeed(view) || view.refreshing || !view.initialized ||
+        activeFocusedPostId || document.hidden) return;
+    view.refreshing = true;
+    try {
+        const latest = view.latest;
+        let page = await fetchFeedPosts(view);
+        if (!isCurrentFeed(view) || activeFocusedPostId || !page.length) return;
+        const head = feedPostKey(page[0]);
+        const newPosts = [...page];
+        while (latest && page.length === FEED_PAGE_SIZE &&
+            compareFeedPosts(feedPostKey(page.at(-1)), latest) < 0) {
+            page = await fetchFeedPosts(view, feedPostKey(page.at(-1)));
+            if (!isCurrentFeed(view) || activeFocusedPostId) return;
+            newPosts.push(...page.filter(post => compareFeedPosts(feedPostKey(post), latest) < 0));
+        }
+        addFeedPosts(view, newPosts);
+        if (!latest || compareFeedPosts(head, latest) < 0) view.latest = head;
+        if (!view.before) {
+            view.before = feedPostKey(newPosts.at(-1));
+            view.done = newPosts.length < FEED_PAGE_SIZE;
+            watchFeedEnd();
+        }
+    } catch {
+    } finally {
+        view.refreshing = false;
+    }
+};
+
+const startFeedView = (container, tab) => {
+    feedView?.controller.abort();
+    const list = container.querySelector('.pstlst');
+    const sentinel = container.querySelector('.feed-page-sentinel');
+    const posts = [...list.querySelectorAll(`.pstitm[data-feed-type="${tab}"]:not([data-focus-only])`)];
+    const view = {
+        container, tab, list, sentinel,
+        retry: sentinel.querySelector('button'),
+        controller: new AbortController(),
+        ids: new Set(posts.map(post => Number(post.dataset.id))),
+        before: posts.length ? feedPostKey(posts.at(-1).dataset) : null,
+        latest: posts.length ? feedPostKey(posts[0].dataset) : null,
+        initialized: posts.length > 0,
+        loading: false,
+        done: false,
+        refreshing: false
+    };
+    feedView = view;
+    view.retry.hidden = true;
+    view.retry.onclick = () => loadOlderPosts(view);
+    return view;
 };
 
 const switchFeedTab = (clickedTab, tabName) => {
     if (currentTab === tabName) return;
 
-    const tabs = document.querySelectorAll('.tabbtn');
-    tabs.forEach(tab => tab.classList.remove('active'));
+    const { container, list } = feedView;
+    resetFeedView();
+    container.querySelector('.tabbtn.active')?.classList.remove('active');
     clickedTab.classList.add('active');
-
     updateTabIndicator();
 
     currentTab = tabName;
-    resetFeedView();
+    container.querySelector('.feed-composer .feedin').placeholder =
+        tabName === 'friends' ? 'Chat in Friends Feed' : 'Chat in Worldwide Feed';
+    container.querySelector('#feedTypeInput').value = tabName;
 
-    const feedInput = document.querySelector('.feed-composer .feedin');
-    if (feedInput) {
-        feedInput.placeholder = tabName === 'friends' ? 'Chat in Friends Feed' : 'Chat in Worldwide Feed';
-    }
-    const hiddenTypeInput = document.getElementById('feedTypeInput');
-    if (hiddenTypeInput) {
-        hiddenTypeInput.value = tabName;
-    }
-
-    feedOffset = 0;
-    noMorePosts = false;
-    fetchFeedPosts(tabName, 0, 10);
+    list.replaceChildren();
+    loadOlderPosts(startFeedView(container, tabName));
 };
 
 const showFeedError = message => {
@@ -783,20 +896,11 @@ const unlockFeedReply = form => {
 };
 
 const insertNewFeedPost = post => {
-    if (post.feed_type !== currentTab || activeFocusedPostId) return;
-    const postsList = document.querySelector('.pstlst');
-    if (!postsList || postsList.querySelector(`.pstitm[data-id="${Number(post.id)}"][data-feed-type="${post.feed_type}"]`)) return;
-
-    feedOffset++;
-    postsList.querySelector('#friends-feed-empty')?.remove();
-    const wrapper = createPost(post);
-    postsList.prepend(wrapper);
-    postObserver?.observe(wrapper);
-    animateReactionCounter(wrapper.querySelector('.rctcnt'), post.reactions ?? 0);
-    requestAnimationFrame(() => updateSeeMoreForPost(wrapper));
+    if (!feedView || post.feed_type !== currentTab || activeFocusedPostId) return;
+    addFeedPosts(feedView, [post]);
 };
 
-const submitFeedImages = async form => {
+const submitFeedPost = async form => {
     if (form.dataset.submitting) return;
     const body = new FormData(form);
     const controls = form.querySelectorAll('button:not(:disabled), .feedin, [data-forum-upload]');
@@ -807,7 +911,7 @@ const submitFeedImages = async form => {
     try {
         const response = await fetch(form.action, { method: 'POST', body, headers: { Accept: 'application/json' } });
         const post = await response.json().catch(() => ({}));
-        if (!response.ok || !post.id) throw new Error(post.error || 'Could not post your images. Please try again.');
+        if (!response.ok || !post.id) throw new Error(post.error || 'Could not post to the feed. Please try again.');
         if (form.isConnected) {
             form.reset();
             form.elements.feed_type.value = currentTab;
@@ -851,7 +955,7 @@ const setupGlobalDelegation = () => {
     document.addEventListener('click', e => {
         if (!feedActive) return;
         const tabBtn = e.target.closest('.tabbtn');
-        if (tabBtn) {
+        if (tabBtn && feedView.container.contains(tabBtn)) {
             const tabName = tabBtn.dataset.tab;
             if (tabName) {
                 switchFeedTab(tabBtn, tabName);
@@ -898,7 +1002,7 @@ const setupGlobalDelegation = () => {
         e.preventDefault();
 
         if (feedForm.elements.saved_images || feedForm.querySelector('[data-forum-upload]').files.length) {
-            submitFeedImages(feedForm);
+            submitFeedPost(feedForm);
             return;
         }
         const input = feedForm.elements.content;
@@ -909,38 +1013,25 @@ const setupGlobalDelegation = () => {
             feedSocket.send(JSON.stringify({ type: 'post', content, feed_type: currentTab }));
             input.value = '';
         } else {
-            showFeedError('WebSocket connection is closed. Please refresh the page.');
+            submitFeedPost(feedForm);
         }
     });
 
     window.addEventListener('resize', () => {
-        if (feedActive) updateTabIndicator();
+        if (!feedActive) return;
+        updateTabIndicator();
+        requestAnimationFrame(updateAllSeeMore);
     });
-    window.addEventListener('resize', () => {
-        if (feedActive) requestAnimationFrame(updateAllSeeMore);
-    });
-    window.addEventListener('scroll', onWindowScroll);
-};
 
-const onWindowScroll = () => {
-    if (!feedActive) return;
-    const postsList = document.querySelector('.pstlst');
-    if (loadingFeed || noMorePosts || !postsList || activeFocusedPostId) return;
-
-    const scrollTop = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-    const windowHeight = window.innerHeight || document.documentElement.clientHeight;
-    const documentHeight = Math.max(
-        document.body.scrollHeight,
-        document.body.offsetHeight,
-        document.documentElement.clientHeight,
-        document.documentElement.scrollHeight,
-        document.documentElement.offsetHeight
-    );
-
-    const triggerOffset = 200;
-    if (scrollTop + windowHeight >= documentHeight - triggerOffset) {
-        fetchFeedPosts(currentTab, feedOffset, 10);
-    }
+    const resumeFeed = () => {
+        if (!feedActive || document.hidden) return;
+        if (!feedSocket) connectFeedSocket();
+        refreshFeed(feedView);
+    };
+    window.addEventListener('online', resumeFeed);
+    window.addEventListener('pageshow', resumeFeed);
+    document.addEventListener('visibilitychange', resumeFeed);
+    setInterval(() => refreshFeed(feedView), FEED_REFRESH_INTERVAL);
 };
 
 const clearFeedSocketReconnect = () => {
@@ -965,152 +1056,92 @@ const closeFeedSocket = () => {
     }
 };
 
-const initFeed = () => {
-    const tabContainer = document.querySelector('.tabcnt');
-    const postsList = document.querySelector('.pstlst');
+const stopFeed = () => {
+    feedView?.controller.abort();
+    pageObserver?.disconnect();
+    feedView = null;
+    feedActive = false;
+    activeFocusedPostId = null;
+    closeFeedSocket();
+};
 
-    if (!tabContainer || !postsList || !tabContainer.contains(postsList)) {
-        feedActive = false;
-        closeFeedSocket();
+const initFeed = () => {
+    const container = document.querySelector('[data-feed-dashboard]');
+    if (!container) {
+        stopFeed();
         return;
     }
+    if (feedView?.container === container) return;
+
+    stopFeed();
     feedActive = true;
-
-    resetFeedView({ push: false });
-
-    currentTab = 'worldwide';
-    feedOffset = document.querySelectorAll('.pstitm').length || 10;
-    loadingFeed = false;
-    noMorePosts = false;
-
+    currentTab = container.querySelector('.tabbtn.active')?.dataset.tab ?? 'worldwide';
+    pageObserver = new IntersectionObserver(entries => {
+        const view = feedView;
+        if (view && entries.some(entry => entry.target === view.sentinel && entry.isIntersecting)) {
+            loadOlderPosts(view);
+        }
+    }, { rootMargin: '400px 0px' });
+    const view = startFeedView(container, currentTab);
     setupGlobalDelegation();
-    initImageUploads(tabContainer);
-    initImageGalleries(postsList);
+    initImageUploads(container);
+    initImageGalleries(view.list);
 
-    const initialPosts = document.querySelectorAll('.pstitm');
-    initialPosts.forEach(item => {
-        loadPostComments(item, false);
-    });
-
-    const counts = document.querySelectorAll('.rctcnt');
-    counts.forEach(span => {
-        const target = parseInt(span.dataset.target) || 0;
-        animateReactionCounter(span, target);
-    });
-
-    setTimeout(updateTabIndicator, 50);
-    setTimeout(updateTabIndicator, 150);
-    setTimeout(updateTabIndicator, 300);
-    requestAnimationFrame(updateAllSeeMore);
-    setTimeout(updateAllSeeMore, 150);
-    try {
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(() => requestAnimationFrame(updateAllSeeMore));
-        }
-    } catch {}
-
-    if (postObserver) {
-        postObserver.disconnect();
-    }
-
-    postObserver = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.remove('offscreen');
-                requestAnimationFrame(() => updateSeeMoreForPost(entry.target));
-            } else if (!entry.target.querySelector('.feed-gallery')) {
-                entry.target.classList.add('offscreen');
-            }
-        });
-    }, {
-        rootMargin: '200px 0px 200px 0px'
-    });
-
-    document.querySelectorAll('.pstitm').forEach(item => {
-        postObserver.observe(item);
-    });
-
-    let focusedId = tabContainer.dataset.focusedId || '';
-    if (focusedId === '0') focusedId = '';
-    if (!focusedId) {
-        const m = window.location.pathname.match(/^\/feed\/(\d+)/);
-        if (m) focusedId = m[1];
-    }
+    const focusedId = location.pathname.match(/^\/feed\/(\d+)/)?.[1];
     if (focusedId) {
-        const feedType = tabContainer.dataset.focusedType === 'friends' ? 'friends' : 'worldwide';
-        const wrapper = postsList.querySelector(`.pstitm[data-id="${focusedId}"][data-feed-type="${feedType}"]`);
-        if (wrapper) {
-            try {
-                if (history.state == null) {
-                    const target = feedPostPath(focusedId, feedType) + window.location.hash;
-                    history.replaceState({ feed: true }, '', '/');
-                    history.pushState({ feedPostId: String(focusedId) }, '', target);
-                }
-            } catch {}
-            focusSinglePost(wrapper, { push: false });
-        } else {
-            fetch(`/api/v1/feed/${focusedId}?type=${encodeURIComponent(feedType)}`)
-                .then(res => {
-                    if (!res.ok) throw new Error('not found');
-                    return res.json();
-                })
-                .then(data => {
-                    if (!data || !data.id) return;
-                    const created = createPost(data);
-                    postsList.insertBefore(created, postsList.firstChild);
-                    if (postObserver) postObserver.observe(created);
-                    const cnt = created.querySelector('.rctcnt');
-                    animateReactionCounter(cnt, data.reactions ?? 0);
-                    requestAnimationFrame(() => updateSeeMoreForPost(created));
-                    try {
-                        if (history.state == null) {
-                            const target = feedPostPath(data.id, data.feed_type) + window.location.hash;
-                            history.replaceState({ feed: true }, '', '/');
-                            history.pushState({ feedPostId: String(data.id) }, '', target);
-                        }
-                    } catch {}
-                    focusSinglePost(created, { push: false });
-                })
-                .catch(() => {});
+        const feedType = container.dataset.focusedType === 'friends' ? 'friends' : currentTab;
+        const post = view.list.querySelector(`.pstitm[data-id="${focusedId}"][data-feed-type="${feedType}"]`);
+        if (post) {
+            if (history.state == null) {
+                const target = feedPostPath(focusedId, feedType) + location.hash;
+                history.replaceState({ feed: true }, '', '/');
+                history.pushState({ feedPostId: focusedId }, '', target);
+            }
+            focusSinglePost(post, { push: false });
         }
     }
 
+    for (const post of view.list.querySelectorAll('.pstitm')) {
+        const count = post.querySelector('.rctcnt');
+        updateOdometer(count, Number(count.dataset.target) || 0);
+        if (!activeFocusedPostId && !post.hasAttribute('data-focus-only')) loadPostComments(post);
+    }
+    requestAnimationFrame(() => {
+        updateTabIndicator();
+        updateAllSeeMore();
+    });
+    document.fonts?.ready.then(() => requestAnimationFrame(updateAllSeeMore));
+
+    watchFeedEnd();
+    if (!view.initialized) loadOlderPosts(view);
     feedSocketRetries = 0;
     connectFeedSocket();
 };
 
 const connectFeedSocket = () => {
-    const tabContainer = document.querySelector('.tabcnt');
-    const postsList = document.querySelector('.pstlst');
-    if (!tabContainer || !postsList) {
-        closeFeedSocket();
-        return;
-    }
-    if (!tabContainer.dataset.activeUser) {
-        closeFeedSocket();
-        return;
-    }
-    closeFeedSocket();
+    if (!feedView?.container.dataset.activeUser || !feedView.container.isConnected || feedSocket) return;
+    clearFeedSocketReconnect();
 
     const wsProtocol = location.protocol === 'https:' ? 'wss' : 'ws';
     feedSocket = new WebSocket(`${wsProtocol}://${location.host}/ws/feed`);
     window.feedSocket = feedSocket;
     const socket = feedSocket;
 
+    let openedAt = 0;
     socket.onopen = () => {
         if (feedSocket !== socket) return;
-        feedSocketRetries = 0;
+        openedAt = performance.now();
+        refreshFeed(feedView);
     };
 
-    socket.onclose = event => {
+    socket.onclose = () => {
         if (feedSocket !== socket) return;
         feedSocket = null;
         window.feedSocket = null;
         document.querySelectorAll('.cmtinbox[data-reply-request-id]').forEach(unlockFeedReply);
-        if (event.code === 1000) return;
-        if (feedSocketRetries >= FEED_SOCKET_MAX_RETRIES) return;
-        const delay = FEED_SOCKET_RETRY_DELAYS[Math.min(feedSocketRetries, FEED_SOCKET_RETRY_DELAYS.length - 1)];
-        feedSocketRetries++;
+        if (openedAt && performance.now() - openedAt >= FEED_REFRESH_INTERVAL) feedSocketRetries = 0;
+        const delay = Math.min(1000 * 2 ** feedSocketRetries, FEED_REFRESH_INTERVAL);
+        if (delay < FEED_REFRESH_INTERVAL) feedSocketRetries++;
         clearFeedSocketReconnect();
         feedSocketReconnectTimer = setTimeout(() => {
             feedSocketReconnectTimer = null;
@@ -1119,6 +1150,7 @@ const connectFeedSocket = () => {
     };
 
     socket.onmessage = event => {
+        if (feedSocket !== socket) return;
         let data;
         try {
             data = JSON.parse(event.data);
@@ -1148,11 +1180,8 @@ const connectFeedSocket = () => {
         case 'new_comment': {
             const comment = data.comment;
             if (!comment) break;
-            const postWrapper = document.querySelector(`.pstitm[data-id="${comment.feed_id}"][data-feed-type="${comment.feed_type}"]`) ||
-                            document.querySelector(`.pstitm[data-id="${comment.feed_id}"]`);
-            if (postWrapper) {
-                loadPostComments(postWrapper, activeFocusedPostId === String(comment.feed_id));
-            }
+            const postWrapper = document.querySelector(`.pstitm[data-id="${comment.feed_id}"][data-feed-type="${comment.feed_type}"]`);
+            if (postWrapper) loadPostComments(postWrapper, true);
             break;
         }
 
@@ -1222,15 +1251,11 @@ const connectFeedSocket = () => {
 initFeed();
 
 document.addEventListener('htmx:afterSettle', initFeed);
+document.addEventListener('htmx:historyRestore', initFeed);
+document.addEventListener('htmx:beforeCleanupElement', event => {
+    if (event.detail.elt === feedView?.container) stopFeed();
+});
 
 document.addEventListener('htmx:beforeHistorySave', () => {
     resetFeedView({ push: false });
-});
-
-document.addEventListener('htmx:beforeTransition', () => {
-    resetFeedView({ push: false });
-    if (postObserver) {
-        postObserver.disconnect();
-    }
-    closeFeedSocket();
 });

@@ -15,7 +15,8 @@ import (
 	"vertexia-frontend/backend/models"
 )
 
-func TestFeedImagesMySQL(t *testing.T) {
+func openFeedTestDB(t *testing.T) *sql.DB {
+	t.Helper()
 	if os.Getenv("VERTIGO_TEST_MYSQL") != "1" {
 		t.Skip("set VERTIGO_TEST_MYSQL=1 to run the MySQL integration test")
 	}
@@ -30,22 +31,27 @@ func TestFeedImagesMySQL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer admin.Close()
+	t.Cleanup(func() { admin.Close() })
 	name := fmt.Sprintf("vertigo_feed_test_%d", time.Now().UnixNano())
 	if _, err := admin.Exec("CREATE DATABASE " + name); err != nil {
 		t.Fatal(err)
 	}
-	defer func() {
+	t.Cleanup(func() {
 		if _, err := admin.Exec("DROP DATABASE " + name); err != nil {
 			t.Errorf("remove test database: %v", err)
 		}
-	}()
+	})
 	cfg.DBName = name
 	db, err := sql.Open("mysql", cfg.FormatDSN())
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(func() { db.Close() })
+	return db
+}
+
+func TestFeedImagesMySQL(t *testing.T) {
+	db := openFeedTestDB(t)
 	applyImageTestSchema(t, db)
 	applyImageLibraryMigration(t, db)
 	for _, stmt := range []string{
@@ -175,5 +181,51 @@ func TestFeedImagesMySQL(t *testing.T) {
 	post, err := repo.GetFeedPostByID(next.ID, 1)
 	if err != nil || post == nil || len(post.Images) != 0 {
 		t.Fatalf("failed upload left an orphaned image: %+v, %v", post, err)
+	}
+}
+
+func TestFeedCursorMySQL(t *testing.T) {
+	db := openFeedTestDB(t)
+	applyImageTestSchema(t, db)
+	for _, stmt := range []string{
+		"ALTER TABLE feed_images ADD COLUMN image_id INT",
+		"CREATE TABLE community_images (id INT PRIMARY KEY, approved BOOLEAN)",
+		"INSERT INTO users (id, username) VALUES (1, 'owner'), (2, 'friend'), (3, 'other')",
+		"INSERT INTO friends VALUES (2, 1, 'accepted')",
+		"INSERT INTO feed (user_id, status, creation_date) VALUES (1, 'First', '2000-01-01 10:00:00'), (1, 'Second', '2000-01-01 10:00:00')",
+		"INSERT INTO ffeed (userid, status, creationdate) VALUES (1, 'First', '2000-01-01 10:00:00'), (1, 'Second', '2000-01-01 10:00:00'), (3, 'Private', '2000-01-01 10:00:00')",
+	} {
+		if _, err := db.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	repo := NewFeedRepository(db)
+	for _, tc := range []struct {
+		table    string
+		page     func(limit, offset, viewer int, before ...models.FeedCursor) ([]*models.FeedPost, error)
+		feedType string
+	}{
+		{"feed", repo.GetRecentFeedPostsPaginated, "worldwide"},
+		{"ffeed", repo.GetRecentFriendsFeedPostsPaginated, "friends"},
+	} {
+		t.Run(tc.table, func(t *testing.T) {
+			initial, err := tc.page(1, 0, 2)
+			if err != nil || len(initial) != 1 || initial[0].ID != 2 {
+				t.Fatalf("initial page: %+v, %v", initial, err)
+			}
+			cursor := models.FeedCursor{ID: initial[0].ID, Created: initial[0].CreationDate.Format("2006-01-02 15:04:05.000000")}
+			if _, err := db.Exec("DELETE FROM "+tc.table+" WHERE id = ?", cursor.ID); err != nil {
+				t.Fatal(err)
+			}
+			inserted, err := repo.CreatePost(1, "New", tc.feedType, nil)
+			if err != nil || !inserted.CreationDate.After(initial[0].CreationDate) {
+				t.Fatalf("new post: %+v, %v", inserted, err)
+			}
+			older, err := tc.page(10, 0, 2, cursor)
+			if err != nil || len(older) != 1 || older[0].ID != 1 {
+				t.Fatalf("older page after cursor %v: %+v, %v", cursor, older, err)
+			}
+		})
 	}
 }

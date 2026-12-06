@@ -517,25 +517,22 @@
     width: 100% !important;
     min-height: 85px !important;
     margin-bottom: 6px !important;
+}
+.pstitm:not([data-feed-type]) {
     animation: postreducedbounce 0.5s var(--ease-pop-soft) backwards;
     transition: min-height 0.35s var(--ease-smooth) !important;
 }
 
-.pstitm.offscreen .pstcrd,
-.pstitm.offscreen .rctbdg {
-    display: none !important;
-}
-
-.pstitm:nth-child(1) { animation-delay: 0.05s; }
-.pstitm:nth-child(2) { animation-delay: 0.1s; }
-.pstitm:nth-child(3) { animation-delay: 0.15s; }
-.pstitm:nth-child(4) { animation-delay: 0.2s; }
-.pstitm:nth-child(5) { animation-delay: 0.25s; }
-.pstitm:nth-child(6) { animation-delay: 0.3s; }
-.pstitm:nth-child(7) { animation-delay: 0.35s; }
-.pstitm:nth-child(8) { animation-delay: 0.4s; }
-.pstitm:nth-child(9) { animation-delay: 0.45s; }
-.pstitm:nth-child(10) { animation-delay: 0.5s; }
+.pstitm:not([data-feed-type]):nth-child(1) { animation-delay: 0.05s; }
+.pstitm:not([data-feed-type]):nth-child(2) { animation-delay: 0.1s; }
+.pstitm:not([data-feed-type]):nth-child(3) { animation-delay: 0.15s; }
+.pstitm:not([data-feed-type]):nth-child(4) { animation-delay: 0.2s; }
+.pstitm:not([data-feed-type]):nth-child(5) { animation-delay: 0.25s; }
+.pstitm:not([data-feed-type]):nth-child(6) { animation-delay: 0.3s; }
+.pstitm:not([data-feed-type]):nth-child(7) { animation-delay: 0.35s; }
+.pstitm:not([data-feed-type]):nth-child(8) { animation-delay: 0.4s; }
+.pstitm:not([data-feed-type]):nth-child(9) { animation-delay: 0.45s; }
+.pstitm:not([data-feed-type]):nth-child(10) { animation-delay: 0.5s; }
 @keyframes postreducedbounce {
     0% {
         opacity: 0;
@@ -553,6 +550,19 @@
         transform: scale(1) translateY(0);
     }
 }
+.pstitm[data-focus-only]:not(:has(.pstcrd.focused)) {
+    display: none;
+}
+
+.feed-page-sentinel {
+    min-height: 1px;
+    text-align: center;
+}
+
+.feed-page-sentinel [hidden] {
+    display: none !important;
+}
+
 @keyframes postFocusAnim {
     0% {
         opacity: 0.4;
@@ -865,6 +875,10 @@ html.mobmode .pstact:has(> .report-flag) {
     margin-left: 20px !important;
     width: calc(100% - 20px) !important;
     box-sizing: border-box !important;
+}
+
+.cmtlst:not([data-feed-id]),
+.pstcrd.focused ~ .cmtlst {
     animation: replyExpandAnim 0.3s var(--ease-out) forwards !important;
 }
 

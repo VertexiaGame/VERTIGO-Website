@@ -7,6 +7,7 @@ import (
 	"log"
 	"mime"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,8 +26,10 @@ type FeedPost struct {
 	FeedType   string
 	TimeAgo    string
 	FullDate   string
+	Created    string `json:"created"`
 	Reactions  int
 	HasReacted bool
+	FocusOnly  bool            `json:"-"`
 	Images     []int           `json:"images,omitempty"`
 	Tag        *models.ClanTag `json:"tag,omitempty"`
 }
@@ -39,6 +42,7 @@ type wsMessage struct {
 	Content   string          `json:"content"`
 	TimeAgo   string          `json:"time_ago"`
 	FullDate  string          `json:"full_date"`
+	Created   string          `json:"created,omitempty"`
 	Reactions int             `json:"reactions"`
 	FeedType  string          `json:"feed_type"`
 	Images    []int           `json:"images,omitempty"`
@@ -105,6 +109,7 @@ func toFeedPosts(dbPosts []*models.FeedPost, feedType string) []FeedPost {
 			Images:     dbP.Images,
 			TimeAgo:    service.FormatTimeAgo(dbP.CreationDate),
 			FullDate:   dbP.CreationDate.Format("January 02, 2006 at 03:04 PM"),
+			Created:    dbP.CreationDate.Format(feedCursorDate),
 			Reactions:  dbP.Reactions,
 			HasReacted: dbP.HasReacted,
 			Tag:        wornClanTag(dbP.UserID),
@@ -226,7 +231,10 @@ func Home(c fiber.Ctx) error {
 	}, "layouts/main")
 }
 
+const feedCursorDate = "2006-01-02 15:04:05.000000"
+
 func GetFeedPaginated(c fiber.Ctx) error {
+	c.Set(fiber.HeaderCacheControl, "no-store")
 	limitStr := c.Query("limit", "10")
 	offsetStr := c.Query("offset", "0")
 	feedType := c.Query("type", "worldwide")
@@ -253,7 +261,17 @@ func GetFeedPaginated(c fiber.Ctx) error {
 		return c.JSON([]FeedPost{})
 	}
 
-	dbPosts, err := service.Feed.GetRecentFeedPaginated(limit, offset, currentUserID, feedType)
+	var before []models.FeedCursor
+	if raw := c.Query("before"); raw != "" {
+		date, rawID, ok := strings.Cut(raw, "/")
+		id, idErr := strconv.Atoi(rawID)
+		if _, dateErr := time.Parse(feedCursorDate, date); !ok || dateErr != nil || idErr != nil || id <= 0 {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid feed cursor"})
+		}
+		before = append(before, models.FeedCursor{ID: id, Created: date})
+		offset = 0
+	}
+	dbPosts, err := service.Feed.GetRecentFeedPaginated(limit, offset, currentUserID, feedType, before...)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -391,6 +409,7 @@ func FeedSinglePage(c fiber.Ctx) error {
 		}
 	}
 	if !found && len(focused) > 0 {
+		focused[0].FocusOnly = true
 		currentFeed = append(focused, currentFeed...)
 	}
 
@@ -678,7 +697,8 @@ func BroadcastFeedPost(post *models.FeedPost, feedType string) wsMessage {
 		UserID:    post.UserID,
 		Content:   post.Content,
 		TimeAgo:   "Just now",
-		FullDate:  time.Now().Format("January 02, 2006 at 03:04 PM"),
+		FullDate:  post.CreationDate.Format("January 02, 2006 at 03:04 PM"),
+		Created:   post.CreationDate.Format(feedCursorDate),
 		Reactions: 0,
 		FeedType:  feedType,
 		Images:    post.Images,

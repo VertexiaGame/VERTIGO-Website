@@ -1,4 +1,4 @@
-<div class="tabcnt" data-active-user="{{.Username}}" data-focused-id="{{.FocusedFeedID}}" data-focused-type="{{.FocusedFeedType}}">
+<div class="tabcnt" data-feed-dashboard data-active-user="{{.Username}}" data-focused-id="{{.FocusedFeedID}}" data-focused-type="{{.FocusedFeedType}}">
     <div class="tablst">
         <div class="tabind"></div>
         <button class="tabbtn active" data-tab="worldwide">Worldwide Feed</button>
@@ -28,7 +28,7 @@
     </form>
     <div class="pstlst">
         {{range $post := .Feed}}
-        <div class="pstitm" data-id="{{$post.ID}}" data-username="{{$post.Username}}" data-feed-type="{{$post.FeedType}}">
+        <div class="pstitm" data-id="{{$post.ID}}" data-created="{{$post.Created}}" data-username="{{$post.Username}}" data-feed-type="{{$post.FeedType}}"{{if $post.FocusOnly}} data-focus-only{{end}}>
             <div class="pstcrd">
                 <div class="pstavt">
                     <img src="/api/v1/avatar/headshot/{{$post.UserID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="{{$post.Username}}">
@@ -80,6 +80,9 @@
             <div class="cmtlst" data-feed-id="{{$post.ID}}"></div>
         </div>
         {{end}}
+    </div>
+    <div class="feed-page-sentinel" hidden>
+        <button type="button" class="button generic" hidden>Retry loading posts</button>
     </div>
     <template id="feedImageGallery">
         <div class="forum-gallery carcnt feed-gallery" data-forum-gallery data-forum-autoplay="off" role="group" aria-label="Attached images">
