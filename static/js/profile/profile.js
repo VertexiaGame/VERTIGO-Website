@@ -325,32 +325,24 @@ export class AvatarViewer {
         });
     }
 
-    async createClothTexture(baseColor, clothTexture) {
-        return new Promise(resolve => {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
+    createClothTexture(baseColor, layers) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
 
-            ctx.fillStyle = baseColor;
-            ctx.fillRect(0, 0, 512, 512);
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(0, 0, 512, 512);
 
-            const finishTexture = () => {
-                const tex = new THREE.CanvasTexture(canvas);
-                if (THREE.SRGBColorSpace) {
-                    tex.colorSpace = THREE.SRGBColorSpace;
-                }
-                resolve(tex);
-            };
+        for (const layer of layers) {
+            if (layer?.image) ctx.drawImage(layer.image, 0, 0, 512, 512);
+        }
 
-            if (!clothTexture || !clothTexture.image) {
-                finishTexture();
-                return;
-            }
-
-            ctx.drawImage(clothTexture.image, 0, 0, 512, 512);
-            finishTexture();
-        });
+        const tex = new THREE.CanvasTexture(canvas);
+        if (THREE.SRGBColorSpace) {
+            tex.colorSpace = THREE.SRGBColorSpace;
+        }
+        return tex;
     }
 
     async fetchAvatarData() {
@@ -422,10 +414,11 @@ export class AvatarViewer {
         const pantsTex = await this.loadClothTexture(textureLoader, 'pants', data ? data.pants : 0);
         const tshirtTex = await this.loadClothTexture(textureLoader, 'tshirts', data ? data.tshirt : 0);
 
-        const partTexture = name => {
-            if (name === 'Torso' || name === 'LeftArm' || name === 'RightArm') return shirtTex;
-            if (name === 'LeftLeg' || name === 'RightLeg') return pantsTex;
-            return null;
+        const partTextures = name => {
+            if (name === 'Torso') return [pantsTex, shirtTex];
+            if (name === 'LeftArm' || name === 'RightArm') return [shirtTex];
+            if (name === 'LeftLeg' || name === 'RightLeg') return [pantsTex];
+            return [];
         };
 
         const bodyParts = [
@@ -466,10 +459,10 @@ export class AvatarViewer {
                     emissiveIntensity: 0.2
                 });
             } else {
-                const clothTex = partTexture(part.name);
-                if (clothTex) {
+                const layers = partTextures(part.name);
+                if (layers.some(Boolean)) {
                     material = new THREE.MeshStandardMaterial({
-                        map: await this.createClothTexture(part.color, clothTex),
+                        map: this.createClothTexture(part.color, layers),
                         color: new THREE.Color(0xffffff),
                         roughness: 0.6,
                         metalness: 0.0
