@@ -21,7 +21,7 @@
                         {{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
                         <div class="frmgrp">
                             <div class="frmincnt">
-                                <input type="text" name="username" class="frmin" placeholder="Username" required>
+                                <input type="text" name="username" class="frmin" placeholder="Username" required minlength="3" maxlength="25" pattern="[A-Za-z0-9]{3,25}" title="3-25 alphanumeric characters">
                                 <i class="fa-solid fa-user"></i>
                             </div>
                             <span class="frmhlp">3-25 alphanumeric characters</span>

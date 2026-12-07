@@ -159,7 +159,10 @@ func (s *AuthService) AuthenticateUser(identifier, password string) (*models.Use
 }
 
 func (s *AuthService) RegisterUser(username, displayname, email, password, passwordConfirm, ip string) (*models.User, error) {
-	if username == "" || email == "" || password == "" {
+	if err := models.ValidateUsername(username); err != nil {
+		return nil, err
+	}
+	if email == "" || password == "" {
 		return nil, errors.New("All required fields must be filled!")
 	}
 
@@ -171,9 +174,6 @@ func (s *AuthService) RegisterUser(username, displayname, email, password, passw
 		return nil, errors.New("Password must be at least 8 characters long")
 	}
 
-	if utf8.RuneCountInString(username) > 25 {
-		return nil, errors.New("username cannot be longer than 25 characters")
-	}
 	if utf8.RuneCountInString(displayname) > 30 {
 		return nil, errors.New("display name cannot be longer than 30 characters")
 	}

@@ -170,6 +170,10 @@ func (s *UserService) ChangeDisplayName(userID int, newDisplayName string) error
 }
 
 func (s *UserService) ChangeUsername(userID int, currentUsername, newUsername string) error {
+	if err := models.ValidateUsername(newUsername); err != nil {
+		return err
+	}
+
 	if s.cooldown != nil {
 		key := fmt.Sprintf("action:username:%d", userID)
 		if allowed, remaining := s.cooldown.Allow(key); !allowed {
@@ -177,26 +181,8 @@ func (s *UserService) ChangeUsername(userID int, currentUsername, newUsername st
 		}
 	}
 
-	newUsername = strings.TrimSpace(newUsername)
-	if newUsername == "" {
-		return errors.New("Username cannot be empty")
-	}
-
-	if strings.Contains(newUsername, " ") {
-		return errors.New("Username cannot contain spaces")
-	}
-
 	if newUsername == currentUsername {
 		return errors.New("New username must be different from current username")
-	}
-
-	if len(newUsername) < 3 || len(newUsername) > 25 {
-		return errors.New("Username must be between 3 and 25 characters")
-	}
-
-	matched, _ := regexp.MatchString("^[a-zA-Z0-9]+$", newUsername)
-	if !matched {
-		return errors.New("Username can only contain alphanumeric characters")
 	}
 
 	if err := moderateText(newUsername); err != nil {

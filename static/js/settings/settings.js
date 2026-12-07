@@ -351,7 +351,7 @@ const setupSettingsFormListeners = () => {
         if (form.action.includes('/settings/username')) {
             e.preventDefault();
             const usernameInput = form.querySelector('input[name="username"]');
-            const newUsername = usernameInput ? usernameInput.value.trim() : '';
+            const newUsername = usernameInput ? usernameInput.value : '';
             if (!newUsername) return;
 
             window.openUsernameModal(newUsername);
