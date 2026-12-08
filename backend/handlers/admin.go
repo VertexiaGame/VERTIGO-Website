@@ -381,7 +381,7 @@ func renderAdminIndex(c fiber.Ctx, promoForm *adminPromoForm) error {
 		if database.DB == nil || service.Shop == nil {
 			return serveErrorPage(c, fiber.StatusServiceUnavailable)
 		}
-		promoCodes, err = service.Shop.RecentPromoCodes(c.Context())
+		promoCodes, err = service.Shop.ListPromoCodes(c.Context())
 		if err != nil {
 			return internalErrorPage(c, fmt.Errorf("list promo codes: %w", err))
 		}

@@ -19,6 +19,15 @@
             <label for="adminPromoTickets" class="adm-lbl">Tickets</label>
             <div class="setinbox"><input id="adminPromoTickets" class="setin" type="number" name="tickets" value="{{.PromoForm.Tickets}}" min="0" max="2147483647"></div>
         </div>
+        <div class="adm-rowlst">
+            <label for="adminPromoMaxUses" class="adm-lbl">Maximum redemptions (optional)</label>
+            <div class="setinbox"><input id="adminPromoMaxUses" class="setin" type="number" name="max_uses" value="{{.PromoForm.MaxUses}}" min="1" max="2147483647" placeholder="Unlimited"></div>
+        </div>
+        <div class="adm-rowlst">
+            <label for="adminPromoEndDate" class="adm-lbl">End date (optional)</label>
+            <div class="setinbox"><input id="adminPromoEndDate" class="setin" type="date" name="end_date" value="{{.PromoForm.EndDate}}" min="1000-01-01" max="9999-12-31" aria-describedby="adminPromoEndDateHelp"></div>
+            <span class="setinf" id="adminPromoEndDateHelp">The code can be redeemed through this date (UTC).</span>
+        </div>
         {{with .PromoForm.Error}}<span class="frminerr visible" role="alert">{{.}}</span>{{end}}
         <div class="adm-modbtns">
             <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Create code</span></button>
@@ -27,10 +36,10 @@
 </section>
 
 <section class="setcrd" aria-labelledby="adminPromoListTitle">
-    <h3 class="setttl" id="adminPromoListTitle">Recent promo codes</h3>
+    <h3 class="setttl" id="adminPromoListTitle">Promo codes</h3>
     <div class="adm-tblcnt">
         <table class="adm-usrtbl">
-            <thead><tr><th scope="col">Code</th><th scope="col">Reward</th><th scope="col">Redemptions</th></tr></thead>
+            <thead><tr><th scope="col">Code</th><th scope="col">Reward</th><th scope="col">Redemptions</th><th scope="col">End date</th><th scope="col">Actions</th></tr></thead>
             <tbody>
                 {{range .PromoCodes}}
                 <tr>
@@ -42,10 +51,17 @@
                         {{if .Vertices}}{{.Vertices}} Vertices{{end}}{{if and .Vertices .Tickets}}, {{end}}{{if .Tickets}}{{.Tickets}} Tickets{{end}}
                         {{end}}
                     </td>
-                    <td>{{.Claims}}</td>
+                    <td>{{.Claims}} / {{if .MaxUses}}{{.MaxUses}}{{else}}Unlimited{{end}}</td>
+                    <td>{{if .EndDate}}<time datetime="{{.EndDate}}">{{.EndDate}}</time>{{else}}None{{end}}</td>
+                    <td>
+                        <form action="/admin/promocodes/{{.ID}}/delete" method="post" hx-boost="false" onsubmit="return confirm('Delete this promo code?')">
+                            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                            <button class="primary hpydng hpyinl hpysm" type="submit" aria-label="Delete promo code {{.Code}}"><span>Delete</span></button>
+                        </form>
+                    </td>
                 </tr>
                 {{else}}
-                <tr><td class="adm-tblemt" colspan="3">No promo codes yet.</td></tr>
+                <tr><td class="adm-tblemt" colspan="5">No promo codes yet.</td></tr>
                 {{end}}
             </tbody>
         </table>

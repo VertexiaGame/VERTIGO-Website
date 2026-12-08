@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"math"
+	"time"
 
 	"github.com/go-sql-driver/mysql"
 	"vertexia-frontend/backend/models"
@@ -19,12 +20,12 @@ func (r *ShopRepository) CreatePromoCode(ctx context.Context, adminID int, promo
 	var result sql.Result
 	var err error
 	if promo.ItemID > 0 {
-		result, err = r.db.ExecContext(ctx, `INSERT INTO promo_codes (code, created_by, item_id)
-			SELECT ?, ?, id FROM shopitem WHERE id = ? AND deleted = 0 AND approval_state = 'approved'`,
-			promo.Code, adminID, promo.ItemID)
+		result, err = r.db.ExecContext(ctx, `INSERT INTO promo_codes (code, created_by, max_uses, end_date, item_id)
+			SELECT ?, ?, NULLIF(?, 0), NULLIF(?, ''), id FROM shopitem WHERE id = ? AND deleted = 0 AND approval_state = 'approved'`,
+			promo.Code, adminID, promo.MaxUses, promo.EndDate, promo.ItemID)
 	} else {
-		result, err = r.db.ExecContext(ctx, `INSERT INTO promo_codes (code, created_by, vertices, tickets)
-			VALUES (?, ?, ?, ?)`, promo.Code, adminID, promo.Vertices, promo.Tickets)
+		result, err = r.db.ExecContext(ctx, `INSERT INTO promo_codes (code, created_by, max_uses, end_date, vertices, tickets)
+			VALUES (?, ?, NULLIF(?, 0), NULLIF(?, ''), ?, ?)`, promo.Code, adminID, promo.MaxUses, promo.EndDate, promo.Vertices, promo.Tickets)
 	}
 	if duplicateKey(err) {
 		return models.ErrPromoCodeTaken
@@ -39,11 +40,11 @@ func (r *ShopRepository) CreatePromoCode(ctx context.Context, adminID int, promo
 	return err
 }
 
-func (r *ShopRepository) RecentPromoCodes(ctx context.Context) ([]models.PromoCode, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT p.code, COALESCE(p.item_id, 0), COALESCE(s.name, ''), p.vertices, p.tickets,
-		(SELECT COUNT(*) FROM promo_code_redemptions WHERE promo_code_id = p.id)
+func (r *ShopRepository) ListPromoCodes(ctx context.Context) ([]models.PromoCode, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT p.id, p.code, COALESCE(p.item_id, 0), COALESCE(s.name, ''), p.vertices, p.tickets,
+		COALESCE(p.max_uses, 0), COALESCE(CAST(p.end_date AS CHAR), ''), p.claims
 		FROM promo_codes p LEFT JOIN shopitem s ON s.id = p.item_id
-		ORDER BY p.id DESC LIMIT 25`)
+		ORDER BY p.id DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -52,12 +53,18 @@ func (r *ShopRepository) RecentPromoCodes(ctx context.Context) ([]models.PromoCo
 	var codes []models.PromoCode
 	for rows.Next() {
 		var code models.PromoCode
-		if err := rows.Scan(&code.Code, &code.ItemID, &code.ItemName, &code.Vertices, &code.Tickets, &code.Claims); err != nil {
+		if err := rows.Scan(&code.ID, &code.Code, &code.ItemID, &code.ItemName, &code.Vertices, &code.Tickets,
+			&code.MaxUses, &code.EndDate, &code.Claims); err != nil {
 			return nil, err
 		}
 		codes = append(codes, code)
 	}
 	return codes, rows.Err()
+}
+
+func (r *ShopRepository) DeletePromoCode(ctx context.Context, id int) error {
+	_, err := r.db.ExecContext(ctx, `DELETE FROM promo_codes WHERE id = ?`, id)
+	return err
 }
 
 func (r *ShopRepository) RedeemPromoCode(ctx context.Context, userID int, code string) (models.PromoCode, error) {
@@ -68,14 +75,21 @@ func (r *ShopRepository) RedeemPromoCode(ctx context.Context, userID int, code s
 	}
 	defer tx.Rollback()
 
-	var promoID int
-	err = tx.QueryRowContext(ctx, `SELECT id, COALESCE(item_id, 0), vertices, tickets FROM promo_codes WHERE code = ?`, code).
-		Scan(&promoID, &promo.ItemID, &promo.Vertices, &promo.Tickets)
+	err = tx.QueryRowContext(ctx, `SELECT id, COALESCE(item_id, 0), vertices, tickets,
+		COALESCE(max_uses, 0), COALESCE(CAST(end_date AS CHAR), ''), claims
+		FROM promo_codes WHERE code = ? FOR UPDATE`, code).
+		Scan(&promo.ID, &promo.ItemID, &promo.Vertices, &promo.Tickets, &promo.MaxUses, &promo.EndDate, &promo.Claims)
 	if errors.Is(err, sql.ErrNoRows) {
 		return promo, models.ErrPromoCodeNotFound
 	}
 	if err != nil {
 		return promo, err
+	}
+	if promo.EndDate != "" && promo.EndDate < time.Now().UTC().Format(time.DateOnly) {
+		return promo, models.ErrPromoCodeExpired
+	}
+	if promo.MaxUses > 0 && promo.Claims >= int64(promo.MaxUses) {
+		return promo, models.ErrPromoCodeExhausted
 	}
 
 	var stock, originalStock int
@@ -96,7 +110,7 @@ func (r *ShopRepository) RedeemPromoCode(ctx context.Context, userID int, code s
 	if err := tx.QueryRowContext(ctx, `SELECT bucks, bits FROM users WHERE id = ? FOR UPDATE`, userID).Scan(&bucks, &bits); err != nil {
 		return promo, err
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO promo_code_redemptions (promo_code_id, user_id) VALUES (?, ?)`, promoID, userID)
+	_, err = tx.ExecContext(ctx, `INSERT INTO promo_code_redemptions (promo_code_id, user_id) VALUES (?, ?)`, promo.ID, userID)
 	if duplicateKey(err) {
 		return promo, models.ErrPromoCodeRedeemed
 	}
@@ -128,5 +142,9 @@ func (r *ShopRepository) RedeemPromoCode(ctx context.Context, userID int, code s
 	if err != nil {
 		return promo, err
 	}
+	if _, err := tx.ExecContext(ctx, `UPDATE promo_codes SET claims = claims + 1 WHERE id = ?`, promo.ID); err != nil {
+		return promo, err
+	}
+	promo.Claims++
 	return promo, tx.Commit()
 }

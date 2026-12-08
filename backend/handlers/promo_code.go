@@ -47,6 +47,7 @@ func RedeemPost(c fiber.Ctx) error {
 	case err == nil:
 		return renderRedeem(c, "", "", &reward)
 	case errors.Is(err, models.ErrPromoCodeNotFound), errors.Is(err, models.ErrPromoCodeRedeemed),
+		errors.Is(err, models.ErrPromoCodeExpired), errors.Is(err, models.ErrPromoCodeExhausted),
 		errors.Is(err, models.ErrPromoItemUnavailable), errors.Is(err, models.ErrPromoItemOwned), errors.Is(err, models.ErrPromoBalanceLimit):
 		c.Status(fiber.StatusUnprocessableEntity)
 		return renderRedeem(c, code, err.Error(), nil)
@@ -66,9 +67,11 @@ func renderRedeem(c fiber.Ctx, code, message string, reward *models.PromoCode) e
 }
 
 type adminPromoForm struct {
-	Code, ItemID, Vertices, Tickets string
-	Error                           string
+	Code, ItemID, Vertices, Tickets, MaxUses, EndDate string
+	Error                                             string
 }
+
+const adminPromoURL = "/admin?tab=promocodes"
 
 func AdminPromoCodePost(c fiber.Ctx) error {
 	c.Set(fiber.HeaderCacheControl, "private, no-store")
@@ -87,20 +90,27 @@ func AdminPromoCodePost(c fiber.Ctx) error {
 		ItemID:   c.FormValue("item_id"),
 		Vertices: c.FormValue("vertices"),
 		Tickets:  c.FormValue("tickets"),
+		MaxUses:  strings.TrimSpace(c.FormValue("max_uses")),
+		EndDate:  strings.TrimSpace(c.FormValue("end_date")),
 	}
 	itemID, validItem := promoNumber(form.ItemID)
 	vertices, validVertices := promoNumber(form.Vertices)
 	tickets, validTickets := promoNumber(form.Tickets)
+	maxUses, validMaxUses := promoNumber(form.MaxUses)
 	if !validItem || !validVertices || !validTickets {
 		form.Error = "Enter a valid item ID or whole currency amounts."
+	} else if !validMaxUses || (form.MaxUses != "" && maxUses == 0) {
+		form.Error = models.ErrPromoMaxUses.Error()
 	} else {
 		err = service.Shop.CreatePromoCode(c.Context(), admin.ID, models.PromoCode{
 			Code: form.Code, ItemID: itemID, Vertices: vertices, Tickets: tickets,
+			MaxUses: maxUses, EndDate: form.EndDate,
 		})
 		switch {
 		case err == nil:
-			return c.Redirect().Status(fiber.StatusSeeOther).To("/admin?tab=promocodes")
+			return c.Redirect().Status(fiber.StatusSeeOther).To(adminPromoURL)
 		case errors.Is(err, models.ErrPromoCodeFormat), errors.Is(err, models.ErrPromoCodeTaken),
+			errors.Is(err, models.ErrPromoMaxUses), errors.Is(err, models.ErrPromoEndDate),
 			errors.Is(err, models.ErrPromoItemUnavailable), errors.Is(err, models.ErrPromoReward):
 			form.Error = err.Error()
 		default:
@@ -109,6 +119,27 @@ func AdminPromoCodePost(c fiber.Ctx) error {
 	}
 	c.Status(fiber.StatusUnprocessableEntity)
 	return renderAdminIndex(c, &form)
+}
+
+func AdminPromoCodeDeletePost(c fiber.Ctx) error {
+	c.Set(fiber.HeaderCacheControl, "private, no-store")
+	if _, err := getAdminUser(c); err != nil {
+		return adminAuthError(c, err)
+	}
+	if !csrfValid(c) {
+		return serveErrorPage(c, fiber.StatusForbidden)
+	}
+	if database.DB == nil || service.Shop == nil {
+		return serveErrorPage(c, fiber.StatusServiceUnavailable)
+	}
+	id, valid := promoNumber(c.Params("id"))
+	if !valid || id == 0 {
+		return serveErrorPage(c, fiber.StatusNotFound)
+	}
+	if err := service.Shop.DeletePromoCode(c.Context(), id); err != nil {
+		return internalErrorPage(c, fmt.Errorf("delete promo code: %w", err))
+	}
+	return c.Redirect().Status(fiber.StatusSeeOther).To(adminPromoURL)
 }
 
 func promoNumber(raw string) (int, bool) {

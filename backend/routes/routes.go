@@ -267,6 +267,7 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	app.Get("/admin/content/:kind/:id", handlers.AdminContentScrubPage)
 	app.Post("/admin/content/:kind/:id", handlers.AdminContentScrubPost)
 	app.Post("/admin", handlers.AdminPromoCodePost)
+	app.Post("/admin/promocodes/:id/delete", handlers.AdminPromoCodeDeletePost)
 	app.Get("/admin/reports/:id/images/:image", handlers.AdminReportImageGet)
 	app.Post("/admin/reports/:id", handlers.AdminReportPost)
 	app.Get("/admin/feed-images/:id", handlers.AdminFeedImageGet)

@@ -2,8 +2,10 @@ package service
 
 import (
 	"context"
+	"math"
 	"regexp"
 	"strings"
+	"time"
 
 	"vertexia-frontend/backend/models"
 )
@@ -28,11 +30,24 @@ func (s *ShopService) CreatePromoCode(ctx context.Context, adminID int, promo mo
 		(promo.ItemID > 0) == (promo.Vertices > 0 || promo.Tickets > 0) {
 		return models.ErrPromoReward
 	}
+	if promo.MaxUses < 0 || promo.MaxUses > math.MaxInt32 {
+		return models.ErrPromoMaxUses
+	}
+	if promo.EndDate != "" {
+		endDate, err := time.Parse(time.DateOnly, promo.EndDate)
+		if err != nil || endDate.Year() < 1000 {
+			return models.ErrPromoEndDate
+		}
+	}
 	return s.shopRepo.CreatePromoCode(ctx, adminID, promo)
 }
 
-func (s *ShopService) RecentPromoCodes(ctx context.Context) ([]models.PromoCode, error) {
-	return s.shopRepo.RecentPromoCodes(ctx)
+func (s *ShopService) ListPromoCodes(ctx context.Context) ([]models.PromoCode, error) {
+	return s.shopRepo.ListPromoCodes(ctx)
+}
+
+func (s *ShopService) DeletePromoCode(ctx context.Context, id int) error {
+	return s.shopRepo.DeletePromoCode(ctx, id)
 }
 
 func (s *ShopService) RedeemPromoCode(ctx context.Context, userID int, raw string) (models.PromoCode, error) {

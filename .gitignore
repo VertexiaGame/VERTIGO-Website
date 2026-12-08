@@ -30,3 +30,4 @@ go.work.sum
 /static/renders/*
 /backend/database/migrations/*
 !/backend/database/migrations/017_shop_discord_announcements.sql
+!/backend/database/migrations/019_promo_code_limits.sql
