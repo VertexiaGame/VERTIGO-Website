@@ -43,7 +43,9 @@
             <form class="frmgrp" method="post" action="/admin/specials-vault/{{.ID}}/release" hx-boost="false">
                 <input type="hidden" name="csrf" value="{{$.CSRF}}">
                 <label for="vaultStock-{{.ID}}">New stock</label>
-                <input class="setin" id="vaultStock-{{.ID}}" type="number" name="stock" min="1" max="{{$.MaxStock}}" value="{{.OriginalSupply}}" required>
+                <div class="setinbox">
+                    <input class="setin" id="vaultStock-{{.ID}}" type="number" name="stock" min="1" max="{{$.MaxStock}}" value="{{.OriginalSupply}}" required>
+                </div>
                 <button class="primary hpysuc hpyinl hpysm" type="submit"><span>Re-release</span></button>
             </form>
             {{end}}
