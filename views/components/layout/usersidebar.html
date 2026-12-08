@@ -16,6 +16,11 @@
         <span class="navtxt" data-message-count>{{.UnreadMessageCount}}</span>
     </a>
 
+    <a href="/trades" hx-get="/trades" hx-target="body" hx-push-url="true" class="sbtn sbtntrd"{{if eq .CurrentPath "/trades"}} aria-current="page"{{end}}>
+        <img src="/static/useful/icons/trade.png" class="sico" alt="Trades">
+        <span class="navtxt" data-trade-count>{{.PendingTradeCount}}</span>
+    </a>
+
     <a href="/friends" hx-get="/friends" hx-target="body" hx-push-url="true" class="sbtn sbtnfrn">
         <img src="/static/useful/icons/friends.png" class="sico" alt="Friends">
         <span class="navtxt" data-friend-count>{{.PendingFriendRequestsCount}}</span>

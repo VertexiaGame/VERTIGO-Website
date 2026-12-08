@@ -189,7 +189,8 @@
 .sbtnvrt { animation-delay: 0.7s; }
 .sbtntix { animation-delay: 0.5s; }
 .sbardiv { animation-delay: 0.3s; }
-.sbtnmsg { animation-delay: 0.2s; }
+.sbtnmsg,
+.sbtntrd { animation-delay: 0.2s; }
 .sbtnfrn { animation-delay: 0.1s; }
 .sbtnpfp { animation-delay: 0s; }
 

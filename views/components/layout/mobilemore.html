@@ -11,12 +11,12 @@
         {{if .IsLoggedIn}}
         <div class="droplne" aria-hidden="true"></div>
         <a href="/messages" hx-get="/messages" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/messages.png" alt="" class="droptico">Messages <span data-message-count>{{.UnreadMessageCount}}</span></a>
+        <a href="/trades" hx-get="/trades" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/trade.png" alt="" class="droptico">Trades <span data-trade-count>{{.PendingTradeCount}}</span></a>
         <a href="/friends" hx-get="/friends" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/friends.png" alt="" class="droptico">Friends <span data-friend-count>{{.PendingFriendRequestsCount}}</span></a>
         {{if .ViewerClan}}
         <a href="/clans/{{.ViewerClan.SlugPath}}" hx-get="/clans/{{.ViewerClan.SlugPath}}" hx-target="body" hx-push-url="true" class="dropitm"><i class="fa-solid fa-tag droptico" aria-hidden="true"></i>{{.ViewerClan.TagLabel}} {{.ViewerClan.Name}}</a>
         {{end}}
         <a href="/avatar" hx-get="/avatar" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/avatar.svg" alt="" class="droptico">Avatar</a>
-        <a href="/trades" class="dropitm"><img src="/static/useful/icons/trade.png" alt="" class="droptico">Trades <span class="nav-trade-count" data-trade-count{{if not .PendingTradeCount}} hidden{{end}}>{{.PendingTradeCount}}</span></a>
         <a href="/create" hx-get="/create" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/hammer.svg" alt="" class="droptico">Create</a>
         <a href="/redeem" hx-get="/redeem" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/gift.svg" alt="" class="droptico">Redeem</a>
         <a href="/settings" hx-get="/settings" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/settings.svg" alt="" class="droptico">Settings</a>

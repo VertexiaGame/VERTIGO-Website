@@ -193,7 +193,7 @@
         if (Number.isInteger(counts.pendingTrades)) {
             for (const badge of document.querySelectorAll('[data-trade-count]')) {
                 badge.textContent = counts.pendingTrades;
-                badge.hidden = counts.pendingTrades === 0;
+                badge.hidden = badge.classList.contains('nav-trade-count') && counts.pendingTrades === 0;
             }
         }
     }
