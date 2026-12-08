@@ -92,7 +92,7 @@ func resolveActiveUser(c fiber.Ctx, sess *session.Middleware) activeUser {
 	if ban != nil {
 		return activeUser{ban: ban}
 	}
-	return activeUser{id: user.ID, username: user.Username}
+	return activeUser{id: user.ID, username: user.Username, user: user}
 }
 
 func setAuthenticatedSession(sess *session.Middleware, userID int, username string) {
@@ -181,6 +181,7 @@ func Render(c fiber.Ctx, view string, data fiber.Map, layouts ...string) error {
 	data["AssetV"] = assetVersion
 	data["RateLimitsDisabled"] = config.RateLimitsDisabled()
 	data["CanScrubContent"] = false
+	data["ShowEconomyResetIntro"] = false
 	if username != "" {
 		data["Username"] = username
 		data["IsLoggedIn"] = true
@@ -212,6 +213,13 @@ func Render(c fiber.Ctx, view string, data fiber.Map, layouts ...string) error {
 				reducedMotion = u.ReducedMotion
 				disableBgdim = u.DisableBgdim
 				enableOneko = u.EnableOneko
+				unwatched, resetErr := service.User.HasUnwatchedEconomyResetIntro(c.Context(), u.ID)
+				if resetErr != nil {
+					log.Printf("Check economy reset for user %d: %v", u.ID, resetErr)
+				} else if unwatched {
+					data["ShowEconomyResetIntro"] = true
+					c.Set(fiber.HeaderCacheControl, "private, no-store")
+				}
 				if u.CustomCSS.Valid {
 					customCSS = template.CSS(u.CustomCSS.String)
 				}

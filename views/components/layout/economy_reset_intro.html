@@ -1,0 +1,110 @@
+<dialog id="economyResetIntro" class="mcard site-dialog economy-reset-intro" aria-labelledby="economyResetTitle" aria-describedby="economyResetDescription" data-user-id="{{.UserID}}" hx-boost="false" hx-history="false">
+    <div class="economy-reset-viewport">
+        <form class="mbody" method="dialog">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <div class="economy-reset-burn" aria-hidden="true">
+                <div class="economy-reset-currency-art">
+                    <img class="economy-reset-vertex" src="/static/useful/icons/verticec.png" alt="">
+                    <img class="economy-reset-ticket" src="/static/useful/icons/ticketc.png" alt="">
+                </div>
+                <div class="economy-reset-special-items" hidden>
+                    <template>
+                        <div class="economy-reset-special-drop">
+                            <div class="shp-card economy-reset-special-card">
+                                <img class="economy-reset-card-thumbnail" src="/static/useful/icons/item.png" alt="">
+                                <div class="shp-ribbon shp-ribbon-special">
+                                    <img class="shp-ribicon" src="/static/useful/icons/special.png" alt="">
+                                    <span class="shp-ribtext">SPECIAL</span>
+                                </div>
+                                <div class="economy-reset-card-name">Special item</div>
+                                <div class="economy-reset-card-creator"></div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <i class="fa-solid fa-fire economy-reset-flame"></i>
+                <span class="economy-reset-ember"></span>
+                <span class="economy-reset-ember"></span>
+                <span class="economy-reset-ember"></span>
+            </div>
+            <div class="economy-reset-copy" data-economy-reset-step>
+                <h2 class="mtitle" id="economyResetTitle" tabindex="-1" autofocus>A new economy era</h2>
+                <p id="economyResetDescription" data-economy-reset-description>The community has voted, and VERTEXIA has <strong>BURNED in HELL</strong> all currency and specials. Continue to find out more ;)</p>
+            </div>
+            <div class="economy-reset-copy economy-reset-stats" data-economy-reset-step hidden>
+                <h2 class="mtitle" id="economyResetStatsTitle" tabindex="-1">Currency</h2>
+                <p class="economy-reset-counts-status" role="status">Loading reset totals…</p>
+                <div class="economy-reset-stats-details" id="economyResetStatsDescription" data-economy-reset-description hidden>
+                    <p>We have burned</p>
+                    <p class="economy-reset-totals">
+                        <span class="economy-reset-total economy-reset-vertices">
+                            <img class="shp-price-ico" src="/static/useful/icons/verticec.png" alt="">
+                            <span><strong class="economy-reset-amount" data-economy-reset-value="vertices"></strong> vertices</span>
+                        </span>
+                        <span class="economy-reset-total">
+                            &amp;
+                            <span class="economy-reset-total economy-reset-tickets">
+                                <img class="shp-price-ico" src="/static/useful/icons/ticketc.png" alt="">
+                                <span><strong class="economy-reset-amount" data-economy-reset-value="tickets"></strong> tickets</span>
+                            </span>
+                        </span>
+                    </p>
+                    <p>from all of you. Out of those, you made up <strong class="economy-reset-share" data-economy-reset-value="currencyShare"></strong>. That's quite a bit !!</p>
+                </div>
+            </div>
+            <div class="economy-reset-copy economy-reset-specials" data-economy-reset-step hidden>
+                <h2 class="mtitle" id="economyResetSpecialsTitle" tabindex="-1">Specials</h2>
+                <p class="economy-reset-counts-status" role="status">Loading reset totals…</p>
+                <div class="economy-reset-specials-details" id="economyResetSpecialsDescription" data-economy-reset-description hidden>
+                    <p>
+                        We have killed off
+                        <span class="economy-reset-specials-count">
+                            <span class="economy-reset-specials-icon" aria-hidden="true"></span>
+                            <strong class="economy-reset-amount" data-economy-reset-value="specials"></strong>
+                        </span>
+                        specials.
+                    </p>
+                    <p>Out of those specials, <strong class="economy-reset-share" data-economy-reset-value="ownedSpecials"></strong> were yours.</p>
+                    <p class="economy-reset-specials-note">Oopsies! :3</p>
+                </div>
+            </div>
+            <div class="economy-reset-copy economy-reset-leaderboard" data-economy-reset-step hidden>
+                <h2 class="mtitle" id="economyResetLeaderboardTitle" tabindex="-1">Leaderboard</h2>
+                <p class="economy-reset-leaderboard-status" role="status">Loading leaderboard…</p>
+                <ol class="economy-reset-podium" aria-label="Combined currency balance" hidden></ol>
+                <template>
+                    <li class="economy-reset-podium-place">
+                        <div class="economy-reset-podium-track">
+                            <div class="economy-reset-podium-bar">
+                                <a class="economy-reset-podium-profile ttpcnt">
+                                    <img alt="">
+                                    <span class="ttptxt" aria-hidden="true"></span>
+                                </a>
+                                <span class="economy-reset-podium-rank" aria-hidden="true"></span>
+                            </div>
+                        </div>
+                        <dl class="economy-reset-podium-balances">
+                            <div class="economy-reset-vertices">
+                                <dt><img src="/static/useful/icons/verticec.png" alt="Vertices" title="Vertices"></dt>
+                                <dd data-economy-reset-vertices></dd>
+                            </div>
+                            <div class="economy-reset-tickets">
+                                <dt><img src="/static/useful/icons/ticketc.png" alt="Tickets" title="Tickets"></dt>
+                                <dd data-economy-reset-tickets></dd>
+                            </div>
+                        </dl>
+                    </li>
+                </template>
+            </div>
+            <div class="economy-reset-copy economy-reset-thanks" data-economy-reset-step hidden>
+                <h2 class="mtitle" id="economyResetThanksTitle" tabindex="-1">Thank you!</h2>
+                <p id="economyResetThanksDescription" data-economy-reset-description>The disastrous economy we built was fun while it lasted; but now, we're ready for a new economy restart! Thank you for playing VERTEXIA.</p>
+                <p role="alert" hidden>Could not save your progress. Try Done again.</p>
+            </div>
+            <div class="economy-reset-actions">
+                <button type="button" class="primary hpyinl hpysm hpyprim" data-economy-reset-next disabled><span>Continue</span></button>
+                <button type="submit" class="primary hpyinl hpysm hpyprim" data-economy-reset-done hidden><span>Done</span></button>
+            </div>
+        </form>
+    </div>
+</dialog>

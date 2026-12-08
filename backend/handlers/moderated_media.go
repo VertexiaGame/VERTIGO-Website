@@ -121,9 +121,15 @@ func shopMediaForRequest(c fiber.Ctx, id int, preview bool) (shopMedia, error) {
 		recordInternalError(c, err)
 		return shopMedia{}, fiber.ErrInternalServerError
 	}
-	if err == nil && (item.Deleted != 0 || (item.ApprovalState != models.ShopApprovalApproved &&
-		!(preview && canPreviewPendingShopItem(c, &item)))) {
-		return shopMedia{}, fiber.ErrNotFound
+	if err == nil {
+		if item.Deleted == models.ShopItemVaulted {
+			if !preview || !canPreviewUnapprovedMedia(c, 0) {
+				return shopMedia{}, fiber.ErrNotFound
+			}
+		} else if item.Deleted != 0 || (item.ApprovalState != models.ShopApprovalApproved &&
+			!(preview && canPreviewPendingShopItem(c, &item))) {
+			return shopMedia{}, fiber.ErrNotFound
+		}
 	}
 	if args := c.Request().URI().QueryArgs(); args.Has("revision") && c.Query("revision") != media.revision {
 		return shopMedia{}, fiber.ErrConflict

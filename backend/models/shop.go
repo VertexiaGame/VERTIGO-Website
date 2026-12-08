@@ -14,6 +14,7 @@ const MaxShopTransformBytes = 2048
 const MaxShopItemPrice = 1000000
 const MaxShopSpecialStock = 2147483647
 const MaxShopResalePrice = 2147483647
+const ShopItemVaulted = 2
 
 func ValidateShopTransform(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)

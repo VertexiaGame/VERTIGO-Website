@@ -13,7 +13,7 @@
             <span class="title">Edit {{.Kind}}</span>
             <div class="barbtns">
                 {{if .ViewPath}}<a class="button barbtn" href="{{.ViewPath}}">View in Shop</a>{{end}}
-                {{if or (not .AdminItemEdit) .EditPrices}}<a class="button barbtn" href="{{.BackPath}}">My Assets</a>{{end}}
+                {{if or (not .AdminItemEdit) .EditPrices}}<a class="button barbtn" href="{{.BackPath}}">{{if .Vaulted}}Vaulted Specials{{else}}My Assets{{end}}</a>{{end}}
             </div>
         </header>
         <div class="pane">

@@ -4,6 +4,7 @@
 {{embed}}
 {{template "components/layout/footer"}}
 {{template "elements/modal"}}
+{{if .ShowEconomyResetIntro}}{{template "components/layout/economy_reset_intro" .}}{{end}}
 <div id="globalLoader" class="global-loader" aria-hidden="true" role="status" aria-label="Loading">
     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="global-spin-svg">
         <defs>

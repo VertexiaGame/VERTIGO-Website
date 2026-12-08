@@ -32,7 +32,7 @@ type creationEdit struct {
 	ID, NameLimit, DescriptionLimit, BucksMax, BitsMax int
 	IsSound, SoundUnavailable, Saved                   bool
 	HasTexture, FilesSubmitted                         bool
-	OffSale, AdminItemEdit, EditPrices                 bool
+	OffSale, AdminItemEdit, EditPrices, Vaulted        bool
 }
 
 func AssetEdit(c fiber.Ctx) error {
@@ -90,6 +90,12 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		}
 		if item == nil {
 			return serveErrorPage(c, fiber.StatusNotFound)
+		}
+		if item.Deleted == models.ShopItemVaulted {
+			page.BackPath = "/admin?tab=vault"
+			page.ViewPath = ""
+			page.EditPrices = true
+			page.Vaulted = true
 		}
 		page.Name, page.Description = item.Name, item.Description
 		page.OwnerID, page.OwnerType = strconv.Itoa(item.CID), item.CreatorType

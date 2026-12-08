@@ -31,6 +31,7 @@
                             {{if .CanScrubContent}}<a class="tabbtn adm-tab-link" href="/admin/content" hx-boost="false">Scrub Content</a>{{end}}
                             <button class="tabbtn{{if eq .ActiveTab "assets"}} active{{end}}" onclick="window.switchAdminTab('assets', event)">Assets</button>
                             <button class="tabbtn{{if eq .ActiveTab "shop"}} active{{end}}" onclick="window.switchAdminTab('shop', event)">Shop Items</button>
+                            <a class="tabbtn adm-tab-link{{if eq .ActiveTab "vault"}} active{{end}}" href="/admin?tab=vault" hx-boost="false"{{if eq .ActiveTab "vault"}} aria-current="page"{{end}}>Vaulted Specials</a>
                             <a class="tabbtn adm-tab-link{{if eq .ActiveTab "promocodes"}} active{{end}}" href="/admin?tab=promocodes" hx-boost="false"{{if eq .ActiveTab "promocodes"}} aria-current="page"{{end}}>Promo Codes</a>
                             <button class="tabbtn{{if eq .ActiveTab "banners"}} active{{end}}" onclick="window.switchAdminTab('banners', event)">Banners</button>
                             <button class="tabbtn{{if eq .ActiveTab "gamemedia"}} active{{end}}" onclick="window.switchAdminTab('gamemedia', event); window.fetchAdminGameMedia()">Game Media</button>
@@ -290,6 +291,11 @@
                             {{if eq .ActiveTab "promocodes"}}
                             <div id="tab-promocodes" class="settabcntnt active">
                                 {{template "components/admin/promo_codes" .}}
+                            </div>
+                            {{end}}
+                            {{if eq .ActiveTab "vault"}}
+                            <div id="tab-vault" class="settabcntnt active">
+                                {{template "components/admin/economy_vault" .EconomyVault}}
                             </div>
                             {{end}}
 

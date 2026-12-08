@@ -1,0 +1,63 @@
+<section class="setcrd" aria-labelledby="economyVaultTitle">
+    <h3 class="setttl" id="economyVaultTitle">Vaulted Specials</h3>
+    {{if .Released}}<p class="frminsuc visible" role="status">Special re-released. Items awaiting approval appear in Shop Item Approvals.</p>{{end}}
+    {{if .Item}}
+    <div class="adm-modbtns">
+        <a class="primary hpyinl hpysm hpyprim" href="/admin?tab=vault" hx-boost="false"><span>Back to vault</span></a>
+        {{if .Item.Vaulted}}<a class="primary hpyinl hpysm hpyprim" href="/create/items/{{.Item.ID}}/edit" hx-boost="false"><span>Edit item</span></a>{{end}}
+    </div>
+    <h4>{{.Item.Name}}</h4>
+    {{if .Copies}}
+    <table class="adm-usrtbl">
+        <thead><tr><th scope="col">Serial</th><th scope="col">Previous owner</th><th scope="col">Inventory ID</th></tr></thead>
+        <tbody>
+            {{range .Copies}}
+            <tr>
+                <td>{{if .Serial.Valid}}#{{.Serial.Int64}}{{else}}Unnumbered{{end}}</td>
+                <td>{{if .Username}}@{{.Username}}{{else}}User #{{.OwnerID}}{{end}}</td>
+                <td>{{.CrateID}}</td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+    {{else}}<p>No archived copies on this page.</p>{{end}}
+    {{else}}
+    <div class="adm-grid">
+        {{range .Items}}
+        <article class="adm-card">
+            <div class="adm-cardhdr">
+                <h4 class="adm-cardttl">{{.Name}}</h4>
+                <span class="adm-badge">{{if .Vaulted}}Vaulted{{else if .Released}}Released{{else}}Removed{{end}}</span>
+            </div>
+            {{if or .Vaulted .Released}}
+            <div class="adm-rendcrd">
+                <img class="adm-rendimg" src="/avatar/shop/{{.Type}}/{{.ID}}" alt="" loading="lazy">
+            </div>
+            {{end}}
+            <div class="adm-row"><span class="adm-lbl">Archived copies</span><span class="adm-val">{{.ArchivedCopies}}</span></div>
+            <div class="adm-modbtns">
+                <a class="primary hpyprim hpyinl hpysm" href="/admin?tab=vault&amp;vault_item={{.ID}}" hx-boost="false"><span>View serials</span></a>
+                {{if .Vaulted}}<a class="primary hpyinf hpyinl hpysm" href="/create/items/{{.ID}}/edit" hx-boost="false"><span>Edit item</span></a>{{end}}
+            </div>
+            {{if .Vaulted}}
+            <form class="frmgrp" method="post" action="/admin/specials-vault/{{.ID}}/release" hx-boost="false">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <label for="vaultStock-{{.ID}}">New stock</label>
+                <input class="setin" id="vaultStock-{{.ID}}" type="number" name="stock" min="1" max="{{$.MaxStock}}" value="{{.OriginalSupply}}" required>
+                <button class="primary hpysuc hpyinl hpysm" type="submit"><span>Re-release</span></button>
+            </form>
+            {{end}}
+        </article>
+        {{else}}
+        <p>No vaulted Specials on this page.</p>
+        {{end}}
+    </div>
+    {{end}}
+    {{if or .Previous .Next}}
+    <nav class="adm-pgncnt" aria-label="Vault pages">
+        {{if .Previous}}<a class="primary hpyprim hpyinl hpysm" href="/admin?tab=vault&amp;vault_page={{.Previous}}{{if .Item}}&amp;vault_item={{.ItemID}}{{end}}" hx-boost="false"><span>Previous</span></a>{{end}}
+        <span class="adm-pgntxt">Page {{.Page}}</span>
+        {{if .Next}}<a class="primary hpyprim hpyinl hpysm" href="/admin?tab=vault&amp;vault_page={{.Next}}{{if .Item}}&amp;vault_item={{.ItemID}}{{end}}" hx-boost="false"><span>Next</span></a>{{end}}
+    </nav>
+    {{end}}
+</section>

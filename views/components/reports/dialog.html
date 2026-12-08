@@ -1,6 +1,6 @@
 <template id="reportFlag">{{template "components/reports/flag" ""}}</template>
 {{if .CanScrubContent}}<template id="contentScrubLink">{{template "components/admin/scrub_link" ""}}</template>{{end}}
-<dialog id="reportDialog" class="mcard report-dialog" aria-labelledby="reportTitle" hx-boost="false">
+<dialog id="reportDialog" class="mcard site-dialog report-dialog" aria-labelledby="reportTitle" hx-boost="false">
     <div class="mhdr">
         <h2 class="mtitle" id="reportTitle">Report content</h2>
         <button type="button" class="mclose" data-report-close aria-label="Close">

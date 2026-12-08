@@ -498,7 +498,7 @@ func (r *ShopRepository) DeletePending(id, cid int, creatorType string) error {
 	}
 
 	_, err := r.db.Exec(
-		`DELETE FROM shopitem WHERE id = ? AND cid = ? AND creator_type = ? AND approval_state = 'pending'`,
+		`DELETE FROM shopitem WHERE id = ? AND cid = ? AND creator_type = ? AND approval_state = 'pending' AND deleted = 0`,
 		id, cid, creatorType,
 	)
 	return err
@@ -519,8 +519,11 @@ func (r *ShopRepository) GetItemByID(id int) (*models.ShopItem, error) {
 		return nil, errors.New("database connection is offline")
 	}
 
-	row := r.db.QueryRow(shopItemLookup, id)
+	row := r.db.QueryRow(shopItemSelect+` WHERE s.id = ? AND s.deleted IN (0, ?)`, id, models.ShopItemVaulted)
 	item, err := r.scanShopItem(row)
+	if item != nil && item.Deleted == models.ShopItemVaulted {
+		return nil, sql.ErrNoRows
+	}
 	if err != nil {
 		fallbackQuery := `
 			SELECT s.id, COALESCE(s.creator_id, 0) AS cid, 'user' AS creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
@@ -547,7 +550,10 @@ func (r *ShopRepository) GetEditableItem(id, userID int, admin bool) (*models.Sh
 	}
 
 	query, args := shopItemLookup, []any{id}
-	if !admin {
+	if admin {
+		query = shopItemSelect + ` WHERE s.id = ? AND (s.deleted = 0 OR (s.deleted = ? AND s.special = 'true'))`
+		args = append(args, models.ShopItemVaulted)
+	} else {
 		query += ` AND ` + shopItemEditAccess
 		args = append(args, userID, userID, userID, models.ClanPermissionManageItems)
 	}
@@ -602,9 +608,13 @@ func (r *ShopRepository) UpdateDetails(ctx context.Context, userID int, item, up
 		args = append(args, updated.CID, updated.CreatorType)
 		exec = tx.ExecContext
 	}
-	query += ` WHERE id = ? AND cid = ? AND creator_type = ? AND deleted = 0 AND media_revision = ?
+	deleted := 0
+	if admin && item.Deleted == models.ShopItemVaulted {
+		deleted = models.ShopItemVaulted
+	}
+	query += ` WHERE id = ? AND cid = ? AND creator_type = ? AND deleted = ? AND media_revision = ?
 		   AND BINARY name = BINARY ? AND BINARY COALESCE(description, '') = BINARY ? AND bucks = ? AND bits = ? AND offsale = ?`
-	args = append(args, item.ID, item.CID, item.CreatorType, item.MediaRevision, item.Name, item.Description, item.Bucks, item.Bits, item.OffSale)
+	args = append(args, item.ID, item.CID, item.CreatorType, deleted, item.MediaRevision, item.Name, item.Description, item.Bucks, item.Bits, item.OffSale)
 	if !admin {
 		query += ` AND ` + shopItemEditAccess
 		args = append(args, userID, userID, userID, models.ClanPermissionManageItems)

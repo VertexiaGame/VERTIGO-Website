@@ -355,9 +355,24 @@ func renderAdminIndex(c fiber.Ctx, promoForm *adminPromoForm) error {
 		return c.SendStatus(fiber.StatusNotFound)
 	}
 	switch activeTab {
-	case "status", "servers", "users", "reports", "assets", "shop", "promocodes", "banners", "clanmedia", "gamemedia", "forumimages", "feedimages", "logs", "filter":
+	case "status", "servers", "users", "reports", "assets", "shop", "vault", "promocodes", "banners", "clanmedia", "gamemedia", "forumimages", "feedimages", "logs", "filter":
 	default:
 		activeTab = "status"
+	}
+
+	var vault fiber.Map
+	if activeTab == "vault" {
+		vault, err = loadAdminEconomyVault(c)
+		if err == fiber.ErrNotFound {
+			return serveErrorPage(c, fiber.StatusNotFound)
+		}
+		if err == fiber.ErrServiceUnavailable {
+			return serveErrorPage(c, fiber.StatusServiceUnavailable)
+		}
+		if err != nil {
+			return internalErrorPage(c, fmt.Errorf("load specials vault: %w", err))
+		}
+		vault["CSRF"] = getCSRFToken(c)
 	}
 
 	var promoCodes []models.PromoCode
@@ -524,6 +539,7 @@ func renderAdminIndex(c fiber.Ctx, promoForm *adminPromoForm) error {
 		"RoleName":            user.RoleName(),
 		"RoleDisplayName":     user.RoleDisplayName(),
 		"ActiveTab":           activeTab,
+		"EconomyVault":        vault,
 		"Reports":             reports,
 		"PromoCodes":          promoCodes,
 		"PromoForm":           promoForm,

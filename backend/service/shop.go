@@ -89,6 +89,18 @@ func (s *ShopService) GetSpecialCopies(itemID, userID int) ([]models.SpecialCopy
 	return s.shopRepo.GetSpecialCopies(itemID, userID)
 }
 
+func (s *ShopService) VaultedSpecials(ctx context.Context, itemID, limit, offset int) ([]models.VaultedSpecial, error) {
+	return s.shopRepo.VaultedSpecials(ctx, itemID, limit, offset)
+}
+
+func (s *ShopService) VaultedCopies(ctx context.Context, itemID, limit, offset int) ([]models.VaultedCopy, error) {
+	return s.shopRepo.VaultedCopies(ctx, itemID, limit, offset)
+}
+
+func (s *ShopService) ReleaseVaultedSpecial(ctx context.Context, itemID, stock int) (bool, error) {
+	return s.shopRepo.ReleaseVaultedSpecial(ctx, itemID, stock)
+}
+
 func (s *ShopService) GetSpecialOwners(itemID, limit, offset int) ([]models.SpecialOwner, error) {
 	return s.shopRepo.GetSpecialOwners(itemID, limit, offset)
 }

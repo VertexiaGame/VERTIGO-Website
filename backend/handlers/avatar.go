@@ -30,9 +30,6 @@ func avatarNotModified(c fiber.Ctx, modified time.Time) bool {
 }
 
 func revisedRenderPath(path, dir string, avatar *models.Avatar) string {
-	if len(avatar.ShopMediaRevisions) == 0 {
-		return path
-	}
 	hash := sha256.Sum256(fmt.Appendf(nil, "%+v", *avatar))
 	base := strings.TrimSuffix(filepath.Base(path), ".png")
 	return filepath.Join(dir, fmt.Sprintf("%s-%x.png", base, hash[:16]))

@@ -20,6 +20,76 @@ type currencyForm struct {
 	Amount                               int64
 }
 
+func economyResetViewer(c fiber.Ctx) (int, error) {
+	c.Set(fiber.HeaderCacheControl, "private, no-store")
+	userID := activeUserID(c)
+	if userID == 0 || service.User == nil {
+		return 0, fiber.ErrForbidden
+	}
+	included, err := service.User.IncludedInEconomyReset(c.Context(), userID)
+	if err != nil {
+		return 0, err
+	}
+	if !included {
+		return 0, fiber.ErrForbidden
+	}
+	return userID, nil
+}
+
+func EconomyResetSummaryGet(c fiber.Ctx) error {
+	userID, err := economyResetViewer(c)
+	if err != nil {
+		return err
+	}
+	summary, err := service.User.EconomyResetSummary(c.Context(), userID)
+	if err != nil {
+		return err
+	}
+	return c.JSON(summary)
+}
+
+func EconomyResetIntroCompletePost(c fiber.Ctx) error {
+	userID, err := economyResetViewer(c)
+	if err != nil {
+		return err
+	}
+	if !csrfValid(c) {
+		return fiber.ErrForbidden
+	}
+	if err := service.User.CompleteEconomyResetIntro(c.Context(), userID); err != nil {
+		return err
+	}
+	return c.SendStatus(fiber.StatusNoContent)
+}
+
+func EconomyResetLeaderboardGet(c fiber.Ctx) error {
+	if _, err := economyResetViewer(c); err != nil {
+		return err
+	}
+	leaders, err := service.User.CurrencyLeaders(c.Context())
+	if err != nil {
+		return err
+	}
+
+	type entry struct {
+		UserID   int     `json:"userId"`
+		Username string  `json:"username"`
+		Vertices int64   `json:"vertices"`
+		Tickets  int64   `json:"tickets"`
+		Relative float64 `json:"relative"`
+	}
+
+	result := make([]entry, 0, len(leaders))
+	for _, leader := range leaders {
+		result = append(result, entry{
+			UserID: leader.UserID, Username: leader.Username,
+			Vertices: leader.Vertices, Tickets: leader.Tickets,
+			Relative: float64(leader.Balance) / float64(leaders[0].Balance),
+		})
+	}
+	return c.JSON(result)
+}
+
 func CurrencyGet(c fiber.Ctx) error {
 	c.Set(fiber.HeaderCacheControl, "private, no-store")
 	if activeUserID(c) == 0 {

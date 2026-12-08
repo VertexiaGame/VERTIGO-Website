@@ -61,6 +61,14 @@ type User struct {
 	BannerTextBgOpacity int
 }
 
+type CurrencyLeader struct {
+	UserID   int
+	Username string
+	Vertices int64
+	Tickets  int64
+	Balance  int64
+}
+
 func (u *User) RoleName() string {
 	switch {
 	case u.Power >= PowerOwner:

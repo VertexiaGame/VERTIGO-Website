@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
 	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
 )
@@ -80,6 +81,63 @@ func (r *UserRepository) GetByID(id int) (*models.User, error) {
 		return nil, errors.New("database connection is offline")
 	}
 	return scanUser(r.db.QueryRow("SELECT "+userSelectFields+" FROM users WHERE id = ?", id))
+}
+
+func (r *UserRepository) CurrencyLeaders(ctx context.Context, ticketsPerVertex int) ([]models.CurrencyLeader, error) {
+	if r.db == nil {
+		return nil, errors.New("database connection is offline")
+	}
+
+	err := r.db.QueryRowContext(ctx, `SELECT tickets_per_vertex FROM economy_reset_totals WHERE id = 1`).Scan(&ticketsPerVertex)
+	if err != nil && !missingTable(err) && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT u.id, u.username, b.vertices, b.tickets, b.vertices * ? + b.tickets AS balance
+		FROM economy_reset_balances b
+		JOIN users u ON u.id = b.user_id
+		JOIN economy_reset_run applied ON applied.id = 1
+		WHERE NOT EXISTS (SELECT 1 FROM account_closures c WHERE c.user_id = u.id)
+		  AND (b.vertices > 0 OR b.tickets > 0)
+		HAVING balance > 0
+		ORDER BY balance DESC, u.id ASC LIMIT 3`, ticketsPerVertex)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var leaders []models.CurrencyLeader
+	for rows.Next() {
+		var leader models.CurrencyLeader
+		if err := rows.Scan(&leader.UserID, &leader.Username, &leader.Vertices, &leader.Tickets, &leader.Balance); err != nil {
+			return nil, err
+		}
+		leaders = append(leaders, leader)
+	}
+	return leaders, rows.Err()
+}
+
+func (r *UserRepository) IncludedInEconomyReset(ctx context.Context, userID int) (bool, error) {
+	if r.db == nil || userID <= 0 {
+		return false, nil
+	}
+
+	var included bool
+	err := r.db.QueryRowContext(ctx, `SELECT EXISTS (
+		SELECT 1 FROM economy_reset_balances b
+		JOIN economy_reset_run applied ON applied.id = 1
+		WHERE b.user_id = ?
+	)`, userID).Scan(&included)
+	if missingTable(err) {
+		return false, nil
+	}
+	return included, err
+}
+
+func missingTable(err error) bool {
+	var mysqlErr *mysql.MySQLError
+	return errors.As(err, &mysqlErr) && mysqlErr.Number == 1146
 }
 
 func (r *UserRepository) GetByEmail(email string) (*models.User, error) {
