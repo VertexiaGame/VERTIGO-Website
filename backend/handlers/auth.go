@@ -4,32 +4,16 @@ import (
 	"errors"
 	"log"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"vertexia-frontend/backend/config"
+	"vertexia-frontend/backend/repository"
 	"vertexia-frontend/backend/service"
 )
-
-func registerErrorField(msg string) string {
-	lower := strings.ToLower(msg)
-	switch {
-	case strings.Contains(lower, "captcha"):
-		return "captcha"
-	case strings.Contains(lower, "username"):
-		return "username"
-	case strings.Contains(lower, "email"):
-		return "email"
-	case strings.Contains(lower, "match"):
-		return "passwordconfirm"
-	case strings.Contains(lower, "password"):
-		return "password"
-	default:
-		return "form"
-	}
-}
 
 func loginErrorField(msg string) string {
 	lower := strings.ToLower(msg)
@@ -188,6 +172,7 @@ func RegisterGet(c fiber.Ctx) error {
 }
 
 func RegisterPost(c fiber.Ctx) error {
+	c.Set(fiber.HeaderCacheControl, "no-store")
 	if username := GetActiveUser(c); username != "" {
 		if next := c.FormValue("next"); next != "" && isSafeNext(next) {
 			return c.Redirect().To(next)
@@ -198,53 +183,110 @@ func RegisterPost(c fiber.Ctx) error {
 		return c.Redirect().To("/")
 	}
 
-	userCount := 0
-	if service.User != nil {
-		userCount, _ = service.User.GetUserCount()
-	}
-	next := c.FormValue("next")
-	if next == "" {
-		next = c.Query("next")
-	}
-
-	ageConfirmed := c.FormValue("age_confirmed") == "1"
-	termsAccepted := c.FormValue("terms_accepted") == "1"
 	data := fiber.Map{
-		"Title":         "Register - VERTEXIA",
-		"UserCount":     userCount,
-		"Next":          next,
-		"AgeConfirmed":  ageConfirmed,
-		"TermsAccepted": termsAccepted,
+		"Title": "Register - VERTEXIA",
+		"Next":  c.Query("next"),
 	}
-	renderError := func(field, message string) error {
+	renderError := func(status int, field, message string) error {
+		c.Status(status)
 		data["ErrorField"] = field
 		data["Error"] = message
 		return Render(c, "pages/register", data, "layouts/main")
 	}
+	handleError := func(err error) error {
+		var limit *repository.RegistrationLimitError
+		var input *service.RegistrationInputError
+		switch {
+		case errors.As(err, &limit):
+			c.Set(fiber.HeaderRetryAfter, strconv.FormatInt(limit.RetryAfter, 10))
+			minutes := (limit.RetryAfter + 59) / 60
+			wait := "1 minute"
+			if minutes > 1 {
+				wait = strconv.FormatInt(minutes, 10) + " minutes"
+			}
+			if minutes >= 60 {
+				hours := (minutes + 59) / 60
+				wait = "1 hour"
+				if hours > 1 {
+					wait = strconv.FormatInt(hours, 10) + " hours"
+				}
+			}
+			return renderError(fiber.StatusTooManyRequests, "form", "Too many registration requests. Try again in about "+wait+".")
+		case errors.As(err, &input):
+			return renderError(fiber.StatusUnprocessableEntity, input.Field, input.Error())
+		case errors.Is(err, repository.ErrRegistrationEmailUsed):
+			return renderError(fiber.StatusUnprocessableEntity, "email", err.Error())
+		case errors.Is(err, repository.ErrRegistrationUsername):
+			return renderError(fiber.StatusUnprocessableEntity, "username", err.Error())
+		case errors.Is(err, service.ErrTextBlocked), errors.Is(err, service.ErrTextCheckUnavailable):
+			return renderError(submissionErrorStatus(err, fiber.StatusServiceUnavailable), "form", err.Error())
+		default:
+			if !errors.Is(err, repository.ErrRegistrationUnavailable) {
+				recordInternalError(c, err)
+				return renderError(fiber.StatusInternalServerError, "form", repository.ErrRegistrationUnavailable.Error())
+			}
+			return renderError(fiber.StatusServiceUnavailable, "form", err.Error())
+		}
+	}
+
+	ip := registrationClientIP(c)
+	if err := service.Auth.RecordRegistrationAttempt(c.Context(), ip); err != nil {
+		return handleError(err)
+	}
+
+	formValue := func(key string) string {
+		return string(c.Request().PostArgs().Peek(key))
+	}
+	if c.IsMultipart() {
+		form, err := c.MultipartForm()
+		if err != nil {
+			return renderError(fiber.StatusBadRequest, "form", "Invalid registration form.")
+		}
+		defer c.Request().RemoveMultipartFormFiles()
+		formValue = func(key string) string {
+			if values := form.Value[key]; len(values) > 0 {
+				return values[0]
+			}
+			return ""
+		}
+	}
+
+	next := formValue("next")
+	if next == "" {
+		next = c.Query("next")
+	}
+	if !isSafeNext(next) {
+		next = ""
+	}
+	data["Next"] = next
+	username := formValue("username")
+	email := formValue("email")
+	if len(username) <= 25 {
+		data["RegistrationUsername"] = username
+	}
+	if len(email) <= 254 {
+		data["Email"] = email
+	}
+	ageConfirmed := formValue("age_confirmed") == "1"
+	termsAccepted := formValue("terms_accepted") == "1"
+	data["AgeConfirmed"] = ageConfirmed
+	data["TermsAccepted"] = termsAccepted
 	if !ageConfirmed {
-		c.Status(fiber.StatusBadRequest)
-		return renderError("age_confirmed", "You must confirm that you are at least 14 years old.")
+		return renderError(fiber.StatusBadRequest, "age_confirmed", "You must confirm that you are at least 14 years old.")
 	}
 	if !termsAccepted {
-		c.Status(fiber.StatusBadRequest)
-		return renderError("terms_accepted", "You must accept the Terms of Service to create an account.")
+		return renderError(fiber.StatusBadRequest, "terms_accepted", "You must accept the Terms of Service to create an account.")
+	}
+	if formValue("contact_website") != "" {
+		return renderError(fiber.StatusUnprocessableEntity, "form", "Could not submit the registration form. Please try again.")
+	}
+	if err := service.Auth.VerifyRegistrationAltcha(c.Context(), formValue("altcha")); err != nil {
+		return handleError(err)
 	}
 
-	altchaPayload := c.FormValue("altcha")
-	if err := service.Auth.VerifyAltcha(altchaPayload); err != nil {
-		return renderError("captcha", err.Error())
-	}
-
-	username := c.FormValue("username")
-	displayname := c.FormValue("displayname")
-	email := c.FormValue("email")
-	password := c.FormValue("password")
-	passwordConfirm := c.FormValue("password_confirm")
-
-	user, err := service.Auth.RegisterUser(username, displayname, email, password, passwordConfirm, c.IP())
+	user, err := service.Auth.RegisterUser(username, formValue("displayname"), email, formValue("password"), formValue("password_confirm"), ip)
 	if err != nil {
-		c.Status(submissionErrorStatus(err, fiber.StatusOK))
-		return renderError(registerErrorField(err.Error()), err.Error())
+		return handleError(err)
 	}
 
 	sess := session.FromContext(c)

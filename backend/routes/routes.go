@@ -101,7 +101,7 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	app.Get("/login", handlers.LoginGet)
 	app.Post("/login", handlers.AuthAttemptLimiter(), handlers.LoginPost)
 	app.Get("/register", handlers.RegisterGet)
-	app.Post("/register", handlers.AuthAttemptLimiter(), handlers.RegisterPost)
+	app.Post("/register", handlers.RegisterPost)
 	app.Get("/logout", handlers.Logout)
 	app.Get("/altcha", handlers.AltchaLimiter(), handlers.AltchaGet)
 	app.Get("/auth/validate", handlers.ValidateUkey)

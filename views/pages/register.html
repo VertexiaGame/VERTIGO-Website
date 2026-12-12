@@ -17,34 +17,46 @@
             <div class="frmlay">
                 <div class="frmmain">
                     <h2 class="frmttl">Create Account</h2>
-                    <form action="/register{{if .Next}}?next={{.Next}}{{end}}" method="POST" hx-boost="false">
+                    <form action="/register" method="POST" hx-boost="false">
                         {{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
+                        <div hidden>
+                            <label>Leave this field blank<input type="text" name="contact_website" autocomplete="off" tabindex="-1"></label>
+                        </div>
+                        {{if eq .ErrorField "form"}}
+                        <div class="frmgrp">
+                            <span class="frminerr visible" role="alert">{{.Error}}</span>
+                        </div>
+                        {{end}}
                         <div class="frmgrp">
                             <div class="frmincnt">
-                                <input type="text" name="username" class="frmin" placeholder="Username" required minlength="3" maxlength="25" pattern="[A-Za-z0-9]{3,25}" title="3-25 alphanumeric characters">
+                                <input type="text" name="username" class="frmin{{if eq .ErrorField "username"}} inerr{{end}}" placeholder="Username" aria-label="Username" autocomplete="username" value="{{.RegistrationUsername}}" required minlength="3" maxlength="25" pattern="[A-Za-z0-9]{3,25}" title="3-25 alphanumeric characters"{{if eq .ErrorField "username"}} aria-invalid="true" aria-describedby="registrationUsernameError"{{end}}>
                                 <i class="fa-solid fa-user"></i>
                             </div>
                             <span class="frmhlp">3-25 alphanumeric characters</span>
+                            {{if eq .ErrorField "username"}}<span id="registrationUsernameError" class="frminerr visible" role="alert">{{.Error}}</span>{{end}}
                         </div>
                         <div class="frmgrp">
                             <div class="frmincnt">
-                                <input type="email" name="email" class="frmin" placeholder="Email" required>
+                                <input type="email" name="email" class="frmin{{if eq .ErrorField "email"}} inerr{{end}}" placeholder="Email" aria-label="Email" autocomplete="email" value="{{.Email}}" required maxlength="254"{{if eq .ErrorField "email"}} aria-invalid="true" aria-describedby="registrationEmailError"{{end}}>
                                 <i class="fa-solid fa-envelope"></i>
                             </div>
                             <span class="frmhlp">Used for account recovery</span>
+                            {{if eq .ErrorField "email"}}<span id="registrationEmailError" class="frminerr visible" role="alert">{{.Error}}</span>{{end}}
                         </div>
                         <div class="frmgrp">
                             <div class="frmincnt">
-                                <input type="password" name="password" class="frmin" placeholder="Password" required>
+                                <input type="password" name="password" class="frmin{{if eq .ErrorField "password"}} inerr{{end}}" placeholder="Password" aria-label="Password" autocomplete="new-password" required minlength="8" maxlength="1024"{{if eq .ErrorField "password"}} aria-invalid="true" aria-describedby="registrationPasswordError"{{end}}>
                                 <i class="fa-solid fa-key"></i>
                             </div>
                             <span class="frmhlp">Min 8 characters</span>
+                            {{if eq .ErrorField "password"}}<span id="registrationPasswordError" class="frminerr visible" role="alert">{{.Error}}</span>{{end}}
                         </div>
                         <div class="frmgrp">
                             <div class="frmincnt">
-                                <input type="password" name="password_confirm" class="frmin" placeholder="Confirm Password" required>
+                                <input type="password" name="password_confirm" class="frmin{{if eq .ErrorField "password_confirm"}} inerr{{end}}" placeholder="Confirm Password" aria-label="Confirm Password" autocomplete="new-password" required maxlength="1024"{{if eq .ErrorField "password_confirm"}} aria-invalid="true" aria-describedby="registrationPasswordConfirmError"{{end}}>
                                 <i class="fa-solid fa-key"></i>
                             </div>
+                            {{if eq .ErrorField "password_confirm"}}<span id="registrationPasswordConfirmError" class="frminerr visible" role="alert">{{.Error}}</span>{{end}}
                         </div>
                         <div class="frmgrp">
                             <label class="frmchkgrp">
@@ -61,11 +73,12 @@
                             {{if eq .ErrorField "terms_accepted"}}<span id="registrationTermsError" class="frminerr visible" role="alert">{{.Error}}</span>{{end}}
                             <a class="frmsbarlnk" href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
                         </div>
-                        <div style="margin-bottom: 20px;">
+                        <div class="frmgrp frmbotcheck">
                             <altcha-widget challengeurl="/api/v1/altcha" hidelogo="true"></altcha-widget>
+                            {{if eq .ErrorField "captcha"}}<span class="frminerr visible" role="alert">{{.Error}}</span>{{end}}
                         </div>
                         <div>
-                            <button type="submit" class="primary" style="position: relative; left: auto; top: auto; display: inline-flex;">
+                            <button type="submit" class="primary frmsubmit">
                                 <span>Sign Up</span>
                             </button>
                         </div>
@@ -74,7 +87,7 @@
                 <div class="frmsbar regsbar">
                     <div class="regartwrap">
                         <div class="ttpcnt regartbox">
-                            <div class="regarttxt">Join <strong>{{.UserCount}}+</strong> users creating</div>
+                            {{if .UserCount}}<div class="regarttxt">Join <strong>{{.UserCount}}+</strong> users creating</div>{{end}}
                             <img src="/static/useful/pages/auth/ohnoart.png" alt="Vertexia Art" class="regartimg">
                             <span class="ttptxt">Art by no0<br>Avatar by okAsk</span>
                         </div>
@@ -84,62 +97,5 @@
         </div>
     </div>
 </div>
-{{if and .Error (ne .ErrorField "age_confirmed") (ne .ErrorField "terms_accepted")}}
-<script>
-    (function() {
-        var err = "{{.Error}}";
-        var field = "{{.ErrorField}}";
-        if (!err) return;
-
-        function showErrorUnder(element, message) {
-            if (!element) return;
-            var group = element.closest('.frmgrp') || element.parentElement;
-            var errDiv = group.querySelector('.frminerr');
-            if (!errDiv) {
-                errDiv = document.createElement('span');
-                errDiv.className = 'frminerr';
-                group.appendChild(errDiv);
-            }
-            errDiv.textContent = message;
-            requestAnimationFrame(function() {
-                errDiv.classList.add('visible');
-            });
-        }
-
-        function markField(selector) {
-            var input = document.querySelector(selector);
-            if (input) input.classList.add('inerr');
-        }
-
-        if (field === 'username') {
-            markField('input[name="username"]');
-            showErrorUnder(document.querySelector('input[name="username"]'), err);
-        } else if (field === 'email') {
-            markField('input[name="email"]');
-            showErrorUnder(document.querySelector('input[name="email"]'), err);
-        } else if (field === 'password') {
-            markField('input[name="password"]');
-            showErrorUnder(document.querySelector('input[name="password"]'), err);
-        } else if (field === 'passwordconfirm') {
-            markField('input[name="password"]');
-            markField('input[name="password_confirm"]');
-            showErrorUnder(document.querySelector('input[name="password"]'), err);
-        } else if (field === 'captcha') {
-            var widget = document.querySelector('altcha-widget');
-            if (widget) {
-                widget.style.border = "1px solid var(--danger)";
-                widget.style.borderRadius = "8px";
-                widget.style.padding = "4px";
-                showErrorUnder(widget, err);
-            }
-        } else {
-            document.querySelectorAll('input[name="username"], input[name="email"], input[name="password"], input[name="password_confirm"]').forEach(function(input) {
-                input.classList.add('inerr');
-            });
-            showErrorUnder(document.querySelector('input[name="username"]'), err);
-        }
-    })();
-</script>
-{{end}}
 <script async defer src="https://cdn.jsdelivr.net/npm/altcha/dist/altcha.min.js" type="module"></script>
 

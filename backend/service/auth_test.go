@@ -55,3 +55,27 @@ func TestHashRegistrationIP(t *testing.T) {
 		t.Fatal("surrounding whitespace must be ignored")
 	}
 }
+
+func TestRegistrationEmail(t *testing.T) {
+	for _, test := range []struct {
+		raw   string
+		email string
+		gmail string
+	}{
+		{" First.Last+test@GOOGLEMAIL.COM ", "First.Last+test@googlemail.com", "firstlast"},
+		{"firstlast@gmail.com", "firstlast@gmail.com", "firstlast"},
+		{"First.Last+test@example.com", "First.Last+test@example.com", ""},
+		{"user@bücher.de", "user@xn--bcher-kva.de", ""},
+	} {
+		email, gmail, err := registrationEmail(test.raw)
+		if err != nil || email != test.email || gmail != test.gmail {
+			t.Errorf("registrationEmail(%q) = %q, %q, %v", test.raw, email, gmail, err)
+		}
+	}
+
+	for _, raw := range []string{"User <user@example.com>", "a..b@example.com", "user@localhost", "user@sub.mailinator.com", "user@yopmail.com"} {
+		if _, _, err := registrationEmail(raw); err == nil {
+			t.Errorf("registrationEmail(%q) accepted invalid or disposable address", raw)
+		}
+	}
+}

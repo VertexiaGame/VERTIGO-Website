@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -15,7 +16,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
@@ -37,13 +37,17 @@ func NewAuthService(userRepo *repository.UserRepository) *AuthService {
 }
 
 func (s *AuthService) VerifyAltcha(payloadStr string) error {
-	if payloadStr == "" {
-		return errors.New("CAPTCHA is required")
+	return s.verifyAltcha(payloadStr, nil)
+}
+
+func (s *AuthService) verifyAltcha(payloadStr string, consume func(string, time.Time) error) error {
+	if payloadStr == "" || len(payloadStr) > 2048 {
+		return registrationInputError("captcha", "A valid CAPTCHA is required.")
 	}
 
 	decoded, err := base64.StdEncoding.DecodeString(payloadStr)
 	if err != nil {
-		return errors.New("invalid CAPTCHA encoding")
+		return registrationInputError("captcha", "Invalid CAPTCHA encoding.")
 	}
 
 	var payload struct {
@@ -53,49 +57,61 @@ func (s *AuthService) VerifyAltcha(payloadStr string) error {
 		Salt      string `json:"salt"`
 		Signature string `json:"signature"`
 	}
-	if err := json.Unmarshal(decoded, &payload); err != nil {
-		return errors.New("invalid CAPTCHA format")
+	if err := json.Unmarshal(decoded, &payload); err != nil || payload.Algorithm != "SHA-256" || payload.Number < 1 || payload.Number > altchaMaxNumber {
+		return registrationInputError("captcha", "Invalid CAPTCHA format.")
 	}
 
 	parts := strings.Split(payload.Salt, "?expires=")
 	if len(parts) != 2 {
-		return errors.New("invalid CAPTCHA salt format")
+		return registrationInputError("captcha", "Invalid CAPTCHA salt format.")
 	}
 
 	expiresUnix, err := strconv.ParseInt(parts[1], 10, 64)
 	if err != nil {
-		return errors.New("invalid CAPTCHA expiration format")
+		return registrationInputError("captcha", "Invalid CAPTCHA expiration format.")
 	}
 
-	if time.Now().Unix() > expiresUnix {
-		return errors.New("CAPTCHA challenge has expired")
+	if time.Now().Unix() >= expiresUnix {
+		return registrationInputError("captcha", "CAPTCHA challenge has expired.")
 	}
 
 	secret := config.Global.AltchaHMACKey
+	if strings.TrimSpace(secret) == "" {
+		return repository.ErrRegistrationUnavailable
+	}
 
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write([]byte(payload.Challenge))
 	expectedSignature := hex.EncodeToString(mac.Sum(nil))
 	if !hmac.Equal([]byte(payload.Signature), []byte(expectedSignature)) {
-		return errors.New("CAPTCHA signature verification failed")
+		return registrationInputError("captcha", "CAPTCHA signature verification failed.")
 	}
 
 	h := sha256.New()
 	h.Write([]byte(payload.Salt + strconv.Itoa(payload.Number)))
 	expectchlng := hex.EncodeToString(h.Sum(nil))
 	if payload.Challenge != expectchlng {
-		return errors.New("CAPTCHA challenge verification failed")
+		return registrationInputError("captcha", "CAPTCHA challenge verification failed.")
 	}
 
-	if !s.replayCache.Add(payload.Signature, time.Unix(expiresUnix, 0)) {
-		return errors.New("CAPTCHA challenge has already been used")
+	expiresAt := time.Unix(expiresUnix, 0)
+	if !s.replayCache.Add(payload.Signature, expiresAt) {
+		return registrationInputError("captcha", "This CAPTCHA challenge has already been used. Please try a new one.")
+	}
+	if consume != nil {
+		return consume(payload.Signature, expiresAt)
 	}
 
 	return nil
 }
 
+const altchaMaxNumber = 50000
+
 func (s *AuthService) GenerateAltchaChallenge() (map[string]any, error) {
 	secret := config.Global.AltchaHMACKey
+	if strings.TrimSpace(secret) == "" {
+		return nil, errors.New("CAPTCHA is unavailable")
+	}
 	expat := time.Now().Add(15 * time.Minute).Unix()
 
 	saltBytes := make([]byte, 12)
@@ -104,12 +120,11 @@ func (s *AuthService) GenerateAltchaChallenge() (map[string]any, error) {
 	}
 	salt := hex.EncodeToString(saltBytes) + "?expires=" + strconv.FormatInt(expat, 10)
 
-	maxNumber := 50000
 	b := make([]byte, 8)
 	if _, err := rand.Read(b); err != nil {
 		return nil, errors.New("failed to generate number")
 	}
-	number := (int(binary.BigEndian.Uint64(b)) % maxNumber) + 1
+	number := int(binary.BigEndian.Uint64(b)%altchaMaxNumber) + 1
 
 	h := sha256.New()
 	h.Write([]byte(salt + strconv.Itoa(number)))
@@ -124,7 +139,7 @@ func (s *AuthService) GenerateAltchaChallenge() (map[string]any, error) {
 		"challenge": challenge,
 		"salt":      salt,
 		"signature": signature,
-		"maxnumber": maxNumber,
+		"maxnumber": altchaMaxNumber,
 	}, nil
 }
 
@@ -160,30 +175,45 @@ func (s *AuthService) AuthenticateUser(identifier, password string) (*models.Use
 
 func (s *AuthService) RegisterUser(username, displayname, email, password, passwordConfirm, ip string) (*models.User, error) {
 	if err := models.ValidateUsername(username); err != nil {
+		return nil, &RegistrationInputError{Field: "username", Err: err}
+	}
+	email, gmail, err := registrationEmail(email)
+	if err != nil {
 		return nil, err
-	}
-	if email == "" || password == "" {
-		return nil, errors.New("All required fields must be filled!")
-	}
-
-	if password != passwordConfirm {
-		return nil, errors.New("Passwords do not match")
 	}
 
 	if len(password) < 8 {
-		return nil, errors.New("Password must be at least 8 characters long")
+		return nil, registrationInputError("password", "Password must be at least 8 characters long.")
+	}
+	if len(password) > maxPasswordBytes {
+		return nil, registrationInputError("password", "Password is too long.")
+	}
+	if password != passwordConfirm {
+		return nil, registrationInputError("password_confirm", "Passwords do not match.")
 	}
 
-	if utf8.RuneCountInString(displayname) > 30 {
-		return nil, errors.New("display name cannot be longer than 30 characters")
+	if err := validateRegistrationDisplayName(displayname); err != nil {
+		return nil, err
+	}
+	displayname = strings.TrimSpace(displayname)
+
+	identity, err := registrationIdentity(ip, gmail)
+	if err != nil {
+		return nil, err
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	err = s.userRepo.CheckRegistration(ctx, email, identity)
+	cancel()
+	if err != nil {
+		return nil, err
+	}
 	existingUser, err := s.userRepo.GetByUsername(username)
 	if err != nil {
 		return nil, err
 	}
 	if existingUser != nil {
-		return nil, errors.New("username is already taken")
+		return nil, repository.ErrRegistrationUsername
 	}
 
 	isOld, err := s.userRepo.IsOldUsername(username)
@@ -191,15 +221,7 @@ func (s *AuthService) RegisterUser(username, displayname, email, password, passw
 		return nil, err
 	}
 	if isOld {
-		return nil, errors.New("username is already taken")
-	}
-
-	existingEmail, err := s.userRepo.GetByEmail(email)
-	if err != nil {
-		return nil, err
-	}
-	if existingEmail != nil {
-		return nil, errors.New("email is already registered")
+		return nil, repository.ErrRegistrationUsername
 	}
 
 	if err := moderateText(username, displayname); err != nil {
@@ -255,7 +277,9 @@ func (s *AuthService) RegisterUser(username, displayname, email, password, passw
 	}
 	legIdx := int(idxBytes[0]) % 4
 
-	if err := s.userRepo.CreateUser(user, torsoColors[torsoIdx], legColors[legIdx], hashRegistrationIP(ip, config.Global.RegistrationIPSalt)); err != nil {
+	ctx, cancel = context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := s.userRepo.CreateUser(ctx, user, torsoColors[torsoIdx], legColors[legIdx], identity); err != nil {
 		return nil, err
 	}
 

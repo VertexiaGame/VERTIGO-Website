@@ -210,8 +210,9 @@ func UsersCardsLimiter() fiber.Handler {
 }
 
 const (
-	smallBodyMax = 1 << 20
-	largeBodyMax = 40 << 20
+	smallBodyMax        = 1 << 20
+	largeBodyMax        = 40 << 20
+	registrationBodyMax = 16 << 10
 )
 
 var largeBodyPathPrefixes = []string{
@@ -247,7 +248,9 @@ func RequestBodyLimit() fiber.Handler {
 		}
 		limit := int64(smallBodyMax)
 		path := strings.ToLower(strings.TrimRight(c.Path(), "/"))
-		if c.Method() == fiber.MethodPost && ((strings.HasPrefix(path, "/forum/s/") && strings.HasSuffix(path, "/threads")) ||
+		if c.Method() == fiber.MethodPost && path == "/register" {
+			limit = registrationBodyMax
+		} else if c.Method() == fiber.MethodPost && ((strings.HasPrefix(path, "/forum/s/") && strings.HasSuffix(path, "/threads")) ||
 			(strings.HasPrefix(path, "/forum/t/") && strings.HasSuffix(path, "/replies")) || path == "/api/v1/feed" || path == "/feed") {
 			limit = forumImageRequestLimit
 		} else if largeBodyAllowed(c.Path()) {

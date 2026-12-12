@@ -8,6 +8,7 @@ import (
 	"html"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-sql-driver/mysql"
@@ -19,7 +20,8 @@ var ErrAdminPromotionForbidden = errors.New("you cannot grant this admin role")
 var ErrAdminPromotionLowerRole = errors.New("this user already has a higher role")
 
 type UserRepository struct {
-	db *sql.DB
+	db                  *sql.DB
+	registrationCleanup atomic.Int64
 }
 
 func NewUserRepository(db *sql.DB) *UserRepository {
@@ -415,46 +417,70 @@ func (r *UserRepository) GetUsernameChangesLeft(userID int) (int, error) {
 	return left, nil
 }
 
-func (r *UserRepository) CreateUser(u *models.User, torsoColor, legColor, ipHash string) error {
+func (r *UserRepository) CreateUser(ctx context.Context, u *models.User, torsoColor, legColor string, identity RegistrationIdentity) error {
 	if r.db == nil {
-		return nil
+		return ErrRegistrationUnavailable
 	}
 
-	tx, err := r.db.Begin()
+	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
+	if err := lockRegistrationScope(ctx, tx, "network:"+identity.NetworkHash, 60); err != nil {
+		return err
+	}
+	if identity.Gmail != "" {
+		if err := lockRegistrationScope(ctx, tx, "gmail:"+identity.MailboxHash, 60); err != nil {
+			return err
+		}
+	}
+	if err := checkRegistration(ctx, tx, u.Mail, identity); err != nil {
+		return err
+	}
+
 	query := "INSERT INTO users (username, displayname, mail, password, description, unikey, power, primary_clan, namecolor, custom_css, vermail, vermc, casom, bits, bucks, last_online, creation_date, views, feed_captchas, pronouns, socials) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-	res, err := tx.Exec(query,
+	res, err := tx.ExecContext(ctx, query,
 		u.Username, u.DisplayName, u.Mail, u.Password, u.Description,
 		u.Unikey, u.Power, u.PrimaryClan, u.NameColor, u.CustomCSS,
 		u.Vermail, u.Vermc, u.Casom, u.Bits, u.Bucks,
 		u.LastOnline, u.CreationDate, u.Views, u.FeedCaptchas, u.Pronouns, u.Socials,
 	)
 	if err != nil {
+		var duplicate *mysql.MySQLError
+		if errors.As(err, &duplicate) && duplicate.Number == 1062 {
+			if strings.Contains(duplicate.Message, "uniq_mail") {
+				return ErrRegistrationEmailUsed
+			}
+			if strings.Contains(duplicate.Message, "uniq_username") {
+				return ErrRegistrationUsername
+			}
+		}
 		return err
 	}
 	lastID, err := res.LastInsertId()
 	if err != nil {
 		return err
 	}
-	u.ID = int(lastID)
 
 	avatarQuery := "INSERT INTO avatar (id, head_color, larm_color, rarm_color, torso_color, lleg_color, rleg_color, hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face, head, larm, rarm, torso, lleg, rleg, light_color, light_intensity) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-	if _, err := tx.Exec(avatarQuery,
-		u.ID, models.DefaultHeadColor, models.DefaultHeadColor, models.DefaultHeadColor, torsoColor, legColor, legColor,
+	if _, err := tx.ExecContext(ctx, avatarQuery,
+		lastID, models.DefaultHeadColor, models.DefaultHeadColor, models.DefaultHeadColor, torsoColor, legColor, legColor,
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "ffffff", 100,
 	); err != nil {
 		return err
 	}
 
-	if _, err := tx.Exec("INSERT INTO registration_ips (ip_hash, user_id) VALUES (?, ?)", ipHash, u.ID); err != nil {
+	if _, err := tx.ExecContext(ctx, "INSERT INTO registration_ips (ip_hash, network_hash, user_id) VALUES (?, ?, ?)", identity.IPHash, identity.NetworkHash, lastID); err != nil {
 		return err
 	}
 
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	u.ID = int(lastID)
+	return nil
 }
 
 func (r *UserRepository) UpdateLastOnline(userID int) error {

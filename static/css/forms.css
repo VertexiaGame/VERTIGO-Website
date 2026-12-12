@@ -141,6 +141,17 @@
     align-items: flex-start;
 }
 
+.frmbotcheck {
+    margin-bottom: 20px;
+}
+
+.primary.frmsubmit {
+    position: relative;
+    left: auto;
+    top: auto;
+    display: inline-flex;
+}
+
 .frmincnt {
     position: relative;
     width: 100%;
