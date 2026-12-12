@@ -2,11 +2,37 @@ package handlers
 
 import (
 	"net/netip"
+	"slices"
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/config"
 )
+
+var cloudflareEdgeNetworks = []netip.Prefix{
+	netip.MustParsePrefix("173.245.48.0/20"),
+	netip.MustParsePrefix("103.21.244.0/22"),
+	netip.MustParsePrefix("103.22.200.0/22"),
+	netip.MustParsePrefix("103.31.4.0/22"),
+	netip.MustParsePrefix("141.101.64.0/18"),
+	netip.MustParsePrefix("108.162.192.0/18"),
+	netip.MustParsePrefix("190.93.240.0/20"),
+	netip.MustParsePrefix("188.114.96.0/20"),
+	netip.MustParsePrefix("197.234.240.0/22"),
+	netip.MustParsePrefix("198.41.128.0/17"),
+	netip.MustParsePrefix("162.158.0.0/15"),
+	netip.MustParsePrefix("104.16.0.0/13"),
+	netip.MustParsePrefix("104.24.0.0/14"),
+	netip.MustParsePrefix("172.64.0.0/13"),
+	netip.MustParsePrefix("131.0.72.0/22"),
+	netip.MustParsePrefix("2400:cb00::/32"),
+	netip.MustParsePrefix("2606:4700::/32"),
+	netip.MustParsePrefix("2803:f800::/32"),
+	netip.MustParsePrefix("2405:b500::/32"),
+	netip.MustParsePrefix("2405:8100::/32"),
+	netip.MustParsePrefix("2a06:98c0::/29"),
+	netip.MustParsePrefix("2c0f:f248::/32"),
+}
 
 func registrationClientIP(c fiber.Ctx) string {
 	peer, ok := netip.AddrFromSlice(c.RequestCtx().RemoteIP())
@@ -14,25 +40,40 @@ func registrationClientIP(c fiber.Ctx) string {
 		return ""
 	}
 	peer = peer.Unmap()
-	cfg := config.Global
-	if cfg == nil || !cfg.TrustProxy {
+	if !registrationProxyTrusted(peer) {
 		return peer.String()
 	}
-	for _, proxy := range cfg.TrustedProxies {
-		addr, ipErr := netip.ParseAddr(proxy)
-		prefix, prefixErr := netip.ParsePrefix(proxy)
-		if !(ipErr == nil && addr.Unmap() == peer) && !(prefixErr == nil && prefix.Contains(peer)) {
-			continue
-		}
-		headers := c.Request().Header.PeekAll("CF-Connecting-IP")
-		if len(headers) != 1 {
-			return ""
-		}
-		visitor, err := netip.ParseAddr(strings.TrimSpace(string(headers[0])))
-		if err != nil || visitor.Zone() != "" || visitor.IsUnspecified() || visitor.IsMulticast() {
-			return ""
-		}
-		return visitor.Unmap().String()
+
+	headers := c.Request().Header.PeekAll("CF-Connecting-IP")
+	if len(headers) != 1 {
+		return ""
 	}
-	return peer.String()
+	visitor, err := netip.ParseAddr(strings.TrimSpace(string(headers[0])))
+	visitor = visitor.Unmap()
+	if err != nil || visitor.Zone() != "" || visitor.IsUnspecified() || visitor.IsMulticast() {
+		return ""
+	}
+	return visitor.String()
+}
+
+func registrationProxyTrusted(peer netip.Addr) bool {
+	if slices.ContainsFunc(cloudflareEdgeNetworks, func(network netip.Prefix) bool {
+		return network.Contains(peer)
+	}) {
+		return true
+	}
+
+	cfg := config.Global
+	if cfg == nil || !cfg.TrustProxy {
+		return false
+	}
+	for _, proxy := range cfg.TrustedProxies {
+		if addr, err := netip.ParseAddr(proxy); err == nil && addr.Unmap() == peer {
+			return true
+		}
+		if prefix, err := netip.ParsePrefix(proxy); err == nil && prefix.Contains(peer) {
+			return true
+		}
+	}
+	return false
 }

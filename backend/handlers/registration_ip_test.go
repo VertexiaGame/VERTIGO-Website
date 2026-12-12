@@ -19,6 +19,12 @@ func TestRegistrationClientIP(t *testing.T) {
 		header     []string
 		expected   string
 	}{
+		{"Cloudflare first visitor", false, "172.64.10.20", []string{"198.51.100.10"}, "198.51.100.10"},
+		{"Cloudflare second visitor on same edge", false, "172.64.10.20", []string{"198.51.100.20"}, "198.51.100.20"},
+		{"Cloudflare IPv6 edge", false, "2606:4700::1", []string{"2001:db8::5"}, "2001:db8::5"},
+		{"Cloudflare missing header", false, "172.64.10.20", nil, ""},
+		{"Cloudflare malformed header", false, "172.64.10.20", []string{"unknown"}, ""},
+		{"Cloudflare outside published range", false, "172.72.0.1", []string{"198.51.100.10"}, "172.72.0.1"},
 		{"trusted CIDR", true, "192.0.2.10", []string{"2001:db8::5"}, "2001:db8::5"},
 		{"trusted address", true, "127.0.0.1", []string{"::ffff:198.51.100.10"}, "198.51.100.10"},
 		{"untrusted private peer", true, "10.0.0.5", []string{"198.51.100.10"}, "10.0.0.5"},
