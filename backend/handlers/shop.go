@@ -250,6 +250,14 @@ func ShopItemPage(c fiber.Ctx) error {
 		"CreatorCertified": creatorCertified,
 		"Sales":            sales,
 	}
+	tabsOnly := c.Get("HX-Request") == "true" && c.Get("HX-Target") == "shopItemTabs"
+	if !tabsOnly {
+		canGift, err := service.Shop.CanGiftItem(c.Context(), item, currentUserID)
+		if err != nil {
+			log.Printf("Shop item %d gift permission lookup failed: %v", item.ID, err)
+		}
+		data["CanGift"] = canGift
+	}
 	populateShopItemTabs(c, item, currentUserID, data)
 	switch data["ActiveTab"] {
 	case "comments":
@@ -268,7 +276,7 @@ func ShopItemPage(c fiber.Ctx) error {
 		}
 	}
 	c.Vary("HX-Request", "HX-Target")
-	if c.Get("HX-Request") == "true" && c.Get("HX-Target") == "shopItemTabs" {
+	if tabsOnly {
 		return Render(c, "components/shop/item_tabs", data, "")
 	}
 	return Render(c, "pages/item", data, "layouts/main")

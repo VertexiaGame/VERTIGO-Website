@@ -203,6 +203,24 @@ func (s *ShopService) HasItem(userID, itemID int) bool {
 	return s.shopRepo.HasItem(userID, itemID)
 }
 
+func (s *ShopService) CanGiftItem(ctx context.Context, item *models.ShopItem, userID int) (bool, error) {
+	if s.shopRepo == nil || userID <= 0 || !item.CanBeGifted() {
+		return false, nil
+	}
+	if item.CreatorType == "user" {
+		return item.CID == userID, nil
+	}
+	return s.shopRepo.CanManageShopItem(ctx, item.ID, userID)
+}
+
+func (s *ShopService) GiftItem(ctx context.Context, itemID, senderID int, username string) (string, error) {
+	return s.shopRepo.GiftItem(ctx, itemID, senderID, username)
+}
+
+func (s *ShopService) ReceivedGifts(ctx context.Context, userID int, before int64, limit int) ([]models.ShopGift, error) {
+	return s.shopRepo.ReceivedGifts(ctx, userID, before, limit)
+}
+
 func (s *ShopService) IsEquipped(userID, itemID int, itemType string) bool {
 	if s.shopRepo == nil {
 		return false

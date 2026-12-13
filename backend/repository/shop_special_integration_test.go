@@ -239,6 +239,7 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		"../database/migrations/015_trades.sql",
 		"../database/migrations/016_special_copy_ownership.sql",
 		"../database/migrations/017_shop_discord_announcements.sql",
+		"../database/migrations/021_shop_gifts.sql",
 	} {
 		migration, err := os.ReadFile(path)
 		if err != nil {
@@ -506,4 +507,5 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	if err != nil || len(returned) != 2 || returned[0].CrateID != tradable[0].CrateID || returned[1].CrateID != tradable[1].CrateID {
 		t.Fatalf("returned copies = %+v, %v", returned, err)
 	}
+	t.Run("gifts", func(t *testing.T) { testShopGifts(t, repo) })
 }

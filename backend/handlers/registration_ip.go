@@ -40,11 +40,14 @@ func registrationClientIP(c fiber.Ctx) string {
 		return ""
 	}
 	peer = peer.Unmap()
+	headers := c.Request().Header.PeekAll("CF-Connecting-IP")
 	if !registrationProxyTrusted(peer) {
+		if len(headers) != 0 || c.Get("CF-Ray") != "" {
+			return ""
+		}
 		return peer.String()
 	}
 
-	headers := c.Request().Header.PeekAll("CF-Connecting-IP")
 	if len(headers) != 1 {
 		return ""
 	}

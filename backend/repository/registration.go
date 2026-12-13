@@ -20,7 +20,7 @@ type RegistrationLimitError struct {
 }
 
 func (*RegistrationLimitError) Error() string {
-	return "too many registration requests"
+	return "network limit for new accounts reached"
 }
 
 type RegistrationIdentity struct {
@@ -30,62 +30,10 @@ type RegistrationIdentity struct {
 	MailboxHash string
 }
 
-func (r *UserRepository) RecordRegistrationAttempt(ctx context.Context, networkHash string) error {
-	if r.db == nil {
-		return ErrRegistrationUnavailable
-	}
-
-	now := time.Now().Unix()
-	lastCleanup := r.registrationCleanup.Load()
-	if now-lastCleanup >= 60 && r.registrationCleanup.CompareAndSwap(lastCleanup, now) {
-		if _, err := r.db.ExecContext(ctx, "DELETE FROM registration_throttles WHERE expires_at <= UNIX_TIMESTAMP() ORDER BY expires_at LIMIT 1000"); err != nil {
-			return err
-		}
-	}
-
-	tx, err := r.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	var retryAfter int64
-	for _, limit := range []struct {
-		scope   string
-		max     int
-		seconds int64
-	}{
-		{"attempt-short:", 12, 600},
-		{"attempt-day:", 30, 86400},
-	} {
-		scope := limit.scope + networkHash
-		if err := lockRegistrationScope(ctx, tx, scope, limit.seconds); err != nil {
-			return err
-		}
-		var attempts int
-		var remaining int64
-		if err := tx.QueryRowContext(ctx, "SELECT attempts, CAST(expires_at AS SIGNED) - UNIX_TIMESTAMP() FROM registration_throttles WHERE scope = ?", scope).Scan(&attempts, &remaining); err != nil {
-			return err
-		}
-		if attempts >= limit.max {
-			retryAfter = max(retryAfter, remaining, 1)
-		}
-		if _, err := tx.ExecContext(ctx, "UPDATE registration_throttles SET attempts = LEAST(attempts + 1, ?) WHERE scope = ?", limit.max, scope); err != nil {
-			return err
-		}
-	}
-
-	if retryAfter > 0 {
-		return &RegistrationLimitError{RetryAfter: retryAfter}
-	}
-	return tx.Commit()
-}
-
 func lockRegistrationScope(ctx context.Context, tx *sql.Tx, scope string, seconds int64) error {
 	_, err := tx.ExecContext(ctx, `INSERT INTO registration_throttles (scope, expires_at)
 		VALUES (?, UNIX_TIMESTAMP() + ?)
-		ON DUPLICATE KEY UPDATE attempts = IF(expires_at <= UNIX_TIMESTAMP(), 0, attempts),
-		expires_at = IF(expires_at <= UNIX_TIMESTAMP(), VALUES(expires_at), expires_at)`, scope, seconds)
+		ON DUPLICATE KEY UPDATE expires_at = GREATEST(expires_at, VALUES(expires_at))`, scope, seconds)
 	return err
 }
 
@@ -93,6 +41,15 @@ func (r *UserRepository) ConsumeRegistrationProof(ctx context.Context, signature
 	if r.db == nil {
 		return false, ErrRegistrationUnavailable
 	}
+
+	now := time.Now().Unix()
+	lastCleanup := r.registrationCleanup.Load()
+	if now-lastCleanup >= 60 && r.registrationCleanup.CompareAndSwap(lastCleanup, now) {
+		if _, err := r.db.ExecContext(ctx, "DELETE FROM registration_throttles WHERE expires_at <= UNIX_TIMESTAMP() ORDER BY expires_at LIMIT 1000"); err != nil {
+			return false, err
+		}
+	}
+
 	_, err := r.db.ExecContext(ctx, "INSERT INTO registration_throttles (scope, expires_at) VALUES (?, ?)", "proof:"+signature, expiresAt)
 	var duplicate *mysql.MySQLError
 	if errors.As(err, &duplicate) && duplicate.Number == 1062 {

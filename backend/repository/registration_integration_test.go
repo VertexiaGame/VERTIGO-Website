@@ -82,40 +82,30 @@ func TestRegistrationAbuseControlsMySQL(t *testing.T) {
 		}
 	}
 
-	var limit *RegistrationLimitError
-	for i := range 12 {
-		worker := []*UserRepository{repo, other}[i%2]
-		if err := worker.RecordRegistrationAttempt(ctx, network); err != nil {
-			t.Fatalf("attempt %d: %v", i+1, err)
-		}
-	}
-	if err := other.RecordRegistrationAttempt(ctx, network); !errors.As(err, &limit) || limit.RetryAfter < 1 || limit.RetryAfter > 600 {
-		t.Fatalf("short attempt limit: %v", err)
-	}
-	exec("UPDATE registration_throttles SET expires_at = UNIX_TIMESTAMP() - 1 WHERE scope = ?", "attempt-short:"+network)
-	exec("UPDATE registration_throttles SET attempts = 30 WHERE scope = ?", "attempt-day:"+network)
-	if err := repo.RecordRegistrationAttempt(ctx, network); !errors.As(err, &limit) || limit.RetryAfter <= 600 || limit.RetryAfter > 86400 {
-		t.Fatalf("daily attempt limit: %v", err)
-	}
-	exec("UPDATE registration_throttles SET expires_at = UNIX_TIMESTAMP() - 1 WHERE scope = ?", "attempt-day:"+network)
-	if err := other.RecordRegistrationAttempt(ctx, network); err != nil {
-		t.Fatalf("expired attempt limits: %v", err)
-	}
-
 	create := func(r *UserRepository, id int, email string, identity RegistrationIdentity) error {
 		name := "testuser" + strconv.Itoa(id)
 		user := &models.User{Username: name, DisplayName: name, Mail: email, Unikey: name, LastOnline: time.Now(), CreationDate: time.Now()}
 		return r.CreateUser(ctx, user, "ffffff", "ffffff", identity)
 	}
 
+	identity := RegistrationIdentity{IPHash: network, NetworkHash: network}
+	exec(`INSERT INTO registration_throttles (scope, attempts, expires_at) VALUES
+		(?, 12, UNIX_TIMESTAMP() + 600), (?, 30, UNIX_TIMESTAMP() + 86400)`, "attempt-short:"+network, "attempt-day:"+network)
+	for id := range 35 {
+		if err := create(repo, id, "First.Last+legacy@googlemail.com", identity); !errors.Is(err, ErrRegistrationEmailUsed) {
+			t.Fatalf("failed signup %d: %v", id+1, err)
+		}
+	}
+
 	results := make(chan error, 6)
 	for i := range cap(results) {
 		go func() {
 			email := fmt.Sprintf("user%d@example.com", i)
-			results <- create([]*UserRepository{repo, other}[i%2], i, email, RegistrationIdentity{IPHash: network, NetworkHash: network})
+			results <- create([]*UserRepository{repo, other}[i%2], i, email, identity)
 		}()
 	}
 	successes := 0
+	var limit *RegistrationLimitError
 	for range cap(results) {
 		err := <-results
 		if err == nil {

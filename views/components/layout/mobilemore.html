@@ -12,6 +12,7 @@
         <div class="droplne" aria-hidden="true"></div>
         <a href="/messages" hx-get="/messages" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/messages.png" alt="" class="droptico">Messages <span data-message-count>{{.UnreadMessageCount}}</span></a>
         <a href="/trades" hx-get="/trades" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/trade.png" alt="" class="droptico">Trades <span data-trade-count>{{.PendingTradeCount}}</span></a>
+        <button type="button" class="dropitm" data-gift-open="receivedGifts" aria-haspopup="dialog"><img src="/static/useful/icons/gift.svg" alt="" class="droptico">Gifts</button>
         <a href="/friends" hx-get="/friends" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/friends.png" alt="" class="droptico">Friends <span data-friend-count>{{.PendingFriendRequestsCount}}</span></a>
         {{if .ViewerClan}}
         <a href="/clans/{{.ViewerClan.SlugPath}}" hx-get="/clans/{{.ViewerClan.SlugPath}}" hx-target="body" hx-push-url="true" class="dropitm"><i class="fa-solid fa-tag droptico" aria-hidden="true"></i>{{.ViewerClan.TagLabel}} {{.ViewerClan.Name}}</a>

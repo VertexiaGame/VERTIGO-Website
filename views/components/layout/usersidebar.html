@@ -41,6 +41,7 @@
         <div class="droplne"></div>
         <a href="/avatar" hx-get="/avatar" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/avatar.svg" alt="" class="droptico"><span>Avatar</span></a>
         <a href="/trades" class="dropitm"><img src="/static/useful/icons/trade.png" alt="" class="droptico"><span>Trades</span><span class="nav-trade-count" data-trade-count{{if not .PendingTradeCount}} hidden{{end}}>{{.PendingTradeCount}}</span></a>
+        <button type="button" class="dropitm" data-gift-open="receivedGifts" aria-haspopup="dialog"><img src="/static/useful/icons/gift.svg" alt="" class="droptico"><span>Gifts</span></button>
         <a href="/create" hx-get="/create" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/hammer.svg" alt="" class="droptico"><span>Create</span></a>
         <a href="/redeem" hx-get="/redeem" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/gift.svg" alt="" class="droptico"><span>Redeem</span></a>
         <a href="/settings" hx-get="/settings" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/settings.svg" alt="" class="droptico"><span>Settings</span></a>

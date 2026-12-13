@@ -1,0 +1,23 @@
+<ul class="gift-page" data-gift-next="{{.NextGift}}" tabindex="-1"{{if .Gifts}} hx-history="false"{{end}}>
+    {{range .Gifts}}
+    <li class="gift-row">
+        {{if .ItemType}}
+        <span class="gift-thumb">
+            <img src="/api/v1/avatar/shop/{{.ItemType}}/{{.ItemID}}" width="48" height="48" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/icons/missing.png';">
+        </span>
+        {{else}}
+        <span class="gift-thumb" aria-hidden="true"><img src="/static/useful/icons/missing.png" width="48" height="48" alt=""></span>
+        {{end}}
+        <div class="gift-copy">
+            {{if .ItemType}}<a href="/shop/item/{{.ItemID}}" class="gift-name">{{.ItemName}}</a>{{else}}<span class="gift-name">Item unavailable</span>{{end}}
+            {{if .Serial}}<span class="shpitm-serial">#{{.Serial}}</span>{{end}}
+            <div class="gift-meta">From {{if .SenderID}}<a href="/user/{{.SenderID}}">{{.SenderName}}</a>{{else}}a closed account{{end}}
+                <span aria-hidden="true">·</span>
+                <time datetime="{{.ReceivedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.ReceivedAt.Format "Jan 2, 2006"}}</time>
+            </div>
+        </div>
+    </li>
+    {{else}}
+    <li class="gift-empty">You haven't received any gifts yet.</li>
+    {{end}}
+</ul>

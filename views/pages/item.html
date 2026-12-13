@@ -64,7 +64,7 @@ window.updateItemTabIndicator = function() {
                         <div class="adm-card shpitm-titlecard">
                             <div class="shpitm-titlehdr">
                                 <div class="shpitm-titleline">
-                                    <h1 class="shpitm-title">{{if not .CanViewFull}}{{.UnavailableLabel}}{{else}}{{.Item.Name}}{{end}}</h1>
+                                    <h1 class="shpitm-title"{{if .CanGift}} tabindex="-1"{{end}}>{{if not .CanViewFull}}{{.UnavailableLabel}}{{else}}{{.Item.Name}}{{end}}</h1>
                                     {{if and .IsLoggedIn (eq .Item.ApprovalState "approved") (or (ne .Item.CreatorType "user") (ne .Item.CID .UserID))}}
                                     {{template "components/reports/flag" (printf "item/%d" .Item.ID)}}
                                     {{end}}
@@ -104,7 +104,8 @@ window.updateItemTabIndicator = function() {
                                 {{if .OwnCopies}}
                                     <span class="shpitm-serial">{{if eq (len .OwnCopies) 1}}Your serial{{else}}Your serials{{end}} {{range $i, $copy := .OwnCopies}}{{if $i}}, {{end}}#{{$copy.Serial}}{{end}} of {{.Item.OriginalStock}}</span>
                                 {{end}}
-                                <div class="shpitm-actions" id="shpitmActions"
+                                <div class="shpitm-actions">
+                                    <div class="shpitm-actions" id="shpitmActions"
                                      data-vertices-price="{{.Item.Bucks}}" data-tickets-price="{{.Item.Bits}}"
                                     data-item-id="{{.Item.ID}}"
                                     data-item-type="{{.Item.Type}}"
@@ -140,6 +141,10 @@ window.updateItemTabIndicator = function() {
                                     {{end}}
                                     {{if .CanResell}}
                                         <a href="/shop/item/{{.Item.ID}}?tab=resellers" hx-get="/shop/item/{{.Item.ID}}?tab=resellers" hx-target="#shopItemTabs" hx-select="#shopItemTabs" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#shopItemTabs:replace" class="primary hpyinf hpyinl hpysm shpitm-resellers-link"><span>{{if .IsOwned}}Manage Copies{{else}}View Resellers{{end}}</span></a>
+                                    {{end}}
+                                    </div>
+                                    {{if .CanGift}}
+                                    <button type="button" class="primary hpyinf hpyinl hpysm" data-gift-open="shopGiftDialog" aria-haspopup="dialog"><span><i class="fa-solid fa-gift" aria-hidden="true"></i> Gift</span></button>
                                     {{end}}
                                 </div>
                                 <div id="shpitmWearMsg" class="shpitm-wearmsg"></div>
@@ -184,6 +189,7 @@ window.updateItemTabIndicator = function() {
         </div>
     </div>
 </div>
+{{if .CanGift}}{{template "components/shop/gift_send" .}}{{end}}
 <script src="/static/js/elements/modal.js?v={{.AssetV}}"></script>
 <script src="/static/js/item/item.js?v={{.AssetV}}"></script>
 

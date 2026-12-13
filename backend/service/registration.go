@@ -133,16 +133,6 @@ func registrationIdentity(ip, gmail string) (repository.RegistrationIdentity, er
 	return identity, nil
 }
 
-func (s *AuthService) RecordRegistrationAttempt(ctx context.Context, ip string) error {
-	identity, err := registrationIdentity(ip, "")
-	if err != nil {
-		return err
-	}
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-	defer cancel()
-	return s.userRepo.RecordRegistrationAttempt(ctx, identity.NetworkHash)
-}
-
 func (s *AuthService) VerifyRegistrationAltcha(ctx context.Context, payload string) error {
 	return s.verifyAltcha(payload, func(signature string, expiresAt time.Time) error {
 		ctx, cancel := context.WithTimeout(ctx, 3*time.Second)

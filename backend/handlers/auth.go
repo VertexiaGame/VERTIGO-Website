@@ -211,7 +211,7 @@ func RegisterPost(c fiber.Ctx) error {
 					wait = strconv.FormatInt(hours, 10) + " hours"
 				}
 			}
-			return renderError(fiber.StatusTooManyRequests, "form", "Too many registration requests. Try again in about "+wait+".")
+			return renderError(fiber.StatusTooManyRequests, "form", "This network has reached its limit for new accounts. Try again in about "+wait+".")
 		case errors.As(err, &input):
 			return renderError(fiber.StatusUnprocessableEntity, input.Field, input.Error())
 		case errors.Is(err, repository.ErrRegistrationEmailUsed):
@@ -227,11 +227,6 @@ func RegisterPost(c fiber.Ctx) error {
 			}
 			return renderError(fiber.StatusServiceUnavailable, "form", err.Error())
 		}
-	}
-
-	ip := registrationClientIP(c)
-	if err := service.Auth.RecordRegistrationAttempt(c.Context(), ip); err != nil {
-		return handleError(err)
 	}
 
 	formValue := func(key string) string {
@@ -279,6 +274,10 @@ func RegisterPost(c fiber.Ctx) error {
 	}
 	if formValue("contact_website") != "" {
 		return renderError(fiber.StatusUnprocessableEntity, "form", "Could not submit the registration form. Please try again.")
+	}
+	ip := registrationClientIP(c)
+	if ip == "" {
+		return renderError(fiber.StatusServiceUnavailable, "form", "We couldn't determine your network address. Please try again later.")
 	}
 	if err := service.Auth.VerifyRegistrationAltcha(c.Context(), formValue("altcha")); err != nil {
 		return handleError(err)

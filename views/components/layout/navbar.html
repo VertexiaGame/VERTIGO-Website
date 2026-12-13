@@ -56,4 +56,5 @@
     {{template "components/layout/mobilemore" .}}
 </nav>
 {{if .IsLoggedIn}}{{template "components/layout/notifications"}}{{end}}
+{{if .IsLoggedIn}}{{template "components/shop/gift_inbox"}}{{end}}
 {{end}}

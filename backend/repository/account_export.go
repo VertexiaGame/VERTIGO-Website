@@ -119,6 +119,8 @@ var accountExportQueries = []accountExportQuery{
 	{"shop-items", "SELECT * FROM shopitem WHERE cid = ? AND creator_type = 'user'"},
 	{"inventory", "SELECT * FROM inventory WHERE user_id = ?"},
 	{"crate", "SELECT * FROM crate WHERE uid = ?"},
+	{"gifts-received", "SELECT * FROM shop_gifts WHERE recipient_id = ? ORDER BY id"},
+	{"gifts-sent", "SELECT * FROM shop_gifts WHERE sender_id = ? ORDER BY id"},
 	{"limited-items", "SELECT s.* FROM shop_special_copies s JOIN crate c ON c.id = s.crate_id WHERE c.uid = ?"},
 	{"moderation", "SELECT id, action_type, reason, status, creation_date, expires_at FROM modhist WHERE uid = ?"},
 	{"registrations", "SELECT ip_hash, created_at FROM registration_ips WHERE user_id = ?"},

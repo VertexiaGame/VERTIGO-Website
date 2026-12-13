@@ -56,6 +56,7 @@ func TestAccountPrivacyMySQL(t *testing.T) {
 		"../database/migrations/007_messages.sql",
 		"../database/migrations/008_group_messages.sql",
 		"../database/migrations/009_archived_messages.sql",
+		"../database/migrations/021_shop_gifts.sql",
 	} {
 		source, err := os.ReadFile(path)
 		if err != nil {

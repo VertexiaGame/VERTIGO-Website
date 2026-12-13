@@ -1168,3 +1168,125 @@
 .shpcmt-login {
     margin-top: 4px;
 }
+
+.gift-dialog .mhdr {
+    flex: none;
+    padding-inline-end: 56px !important;
+    overflow-wrap: anywhere;
+}
+
+#receivedGifts {
+    max-height: min(540px, 76dvh);
+    overflow: hidden !important;
+}
+
+#receivedGifts .mbody {
+    min-height: 0;
+}
+
+.gift-field {
+    display: grid;
+    gap: 6px;
+    font-size: 14px;
+}
+
+.gift-field .setinbox:focus-within {
+    border-color: var(--accent) !important;
+}
+
+.gift-actions {
+    flex: none;
+    justify-content: flex-end;
+}
+
+.gift-actions:has(> [hidden]:only-child),
+.gift-actions > [hidden] {
+    display: none;
+}
+
+.gift-pages {
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+}
+
+.gift-pages:empty {
+    display: none;
+}
+
+.gift-status,
+.gift-empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.gift-status:empty {
+    position: absolute;
+}
+
+.gift-status.err {
+    color: var(--danger-ink);
+}
+
+.gift-page {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gift-page + .gift-page {
+    margin-top: 6px;
+}
+
+.gift-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px;
+    border: var(--bd-hair);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+}
+
+.gift-thumb {
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+}
+
+.gift-thumb img {
+    display: block;
+    object-fit: contain;
+}
+
+.gift-copy {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.gift-name {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.gift-meta {
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.gift-meta a {
+    color: var(--accent-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.reduced-motion) .gift-page {
+        animation: glbDropItemIn var(--dur-base) var(--ease-out) backwards;
+    }
+}

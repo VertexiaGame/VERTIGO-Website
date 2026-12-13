@@ -380,6 +380,12 @@ html.reduced-motion .udrop.active > * {
     transition: background var(--dur-slow) ease, transform var(--dur-slow) var(--ease-smooth), opacity var(--dur-fast) ease;
 }
 
+button.dropitm {
+    box-sizing: content-box;
+    border: 0;
+    background: transparent;
+}
+
 .droptico {
     width: 16px;
     height: 16px;

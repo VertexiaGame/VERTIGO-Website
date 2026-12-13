@@ -53,6 +53,44 @@
         return updatedPriceBlock.querySelector('#shpitmWearMsg');
     }
 
+    async function sendShopGift(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const submit = form.querySelector('[type="submit"]');
+        if (submit.disabled) return;
+        const recipient = form.elements.username;
+        const status = form.querySelector('[role="status"]');
+        const actions = document.getElementById('shpitmActions');
+        submit.disabled = true;
+        recipient.readOnly = true;
+        status.classList.remove('err');
+        status.textContent = 'Sending…';
+
+        let canSendAgain = true;
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { Accept: 'application/json' }
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.recipient) throw new Error(result.error || 'Could not send the gift. Try again.');
+
+            recipient.value = '';
+            status.textContent = 'Gift sent to ' + result.recipient + '.';
+            if (actions?.isConnected && actions.dataset.isSpecial === 'true') {
+                await updateSpecialItemDetails(actions).catch(() => {});
+                canSendAgain = !!document.querySelector('[data-gift-open="shopGiftDialog"]');
+            }
+        } catch (error) {
+            status.textContent = error.message || 'Could not send the gift. Try again.';
+            status.classList.add('err');
+        } finally {
+            submit.disabled = !canSendAgain;
+            recipient.readOnly = !canSendAgain;
+        }
+    }
+
     window.purchaseItem = function(currency) {
         var box = document.getElementById('shpitmActions');
         var msg = document.getElementById('shpitmWearMsg');
@@ -596,6 +634,8 @@
 
     function initItem() {
         refreshTabIndicator();
+        const gift = document.querySelector('#shopGiftDialog form');
+        if (gift) gift.onsubmit = sendShopGift;
         var bar = document.getElementById('shpitmBarSearch');
         if (bar && !bar._itemBound) {
             bar._itemBound = true;

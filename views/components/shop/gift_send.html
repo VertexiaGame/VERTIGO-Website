@@ -1,0 +1,21 @@
+<dialog id="shopGiftDialog" class="mcard site-dialog gift-dialog" aria-labelledby="shopGiftTitle" hx-boost="false">
+    <div class="mhdr">
+        <h2 class="mtitle" id="shopGiftTitle">Send a gift</h2>
+        <p class="msub">{{.Item.Name}}</p>
+        <button type="button" class="mclose" data-gift-close aria-label="Close">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+    </div>
+    <form class="mbody" method="post" action="/shop/item/{{.Item.ID}}/gift">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label class="gift-field" for="shopGiftRecipient">
+            <span>Username</span>
+            <span class="setinbox"><input class="setin" id="shopGiftRecipient" name="username" type="text" maxlength="25" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus></span>
+        </label>
+        <p class="gift-status" role="status"></p>
+        <div class="gift-actions shpitm-actions">
+            <button type="button" class="primary hpyinf hpyinl hpysm" data-gift-close><span>Cancel</span></button>
+            <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Send gift</span></button>
+        </div>
+    </form>
+</dialog>
