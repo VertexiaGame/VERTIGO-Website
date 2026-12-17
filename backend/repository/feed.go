@@ -19,7 +19,7 @@ func NewFeedRepository(db *sql.DB) *FeedRepository {
 func scanFeedPost(row scannable) (*models.FeedPost, error) {
 	var p models.FeedPost
 	var imageIDs string
-	if err := row.Scan(&p.ID, &p.UserID, &p.Username, &p.Content, &p.Removed, &p.Edited, &p.EditDate, &p.CreationDate, &p.Reactions, &p.HasReacted, &imageIDs); err != nil {
+	if err := row.Scan(&p.ID, &p.UserID, &p.Username, (*escapedText)(&p.DisplayName), &p.Content, &p.Removed, &p.Edited, &p.EditDate, &p.CreationDate, &p.Reactions, &p.HasReacted, &imageIDs); err != nil {
 		return nil, err
 	}
 	if imageIDs != "" {
@@ -86,7 +86,7 @@ func (r *FeedRepository) GetRecentFeedPosts(limit, currentUserID int) ([]*models
 }
 
 func (r *FeedRepository) GetRecentFeedPostsPaginated(limit, offset, currentUserID int, before ...models.FeedCursor) ([]*models.FeedPost, error) {
-	query := `SELECT f.id, f.user_id, u.username, f.status, f.removed, f.edited, f.edit_date, f.creation_date,
+	query := `SELECT f.id, f.user_id, u.username, COALESCE(u.displayname, ''), f.status, f.removed, f.edited, f.edit_date, f.creation_date,
 	                 (SELECT COUNT(*) FROM freact r WHERE r.fid = f.id) AS reactions,
 	                 EXISTS(SELECT 1 FROM freact r WHERE r.fid = f.id AND r.uid = ?) AS has_reacted,
 	                 COALESCE((SELECT GROUP_CONCAT(i.id ORDER BY i.id) FROM feed_images i JOIN community_images a ON a.id = i.image_id
@@ -113,7 +113,7 @@ func (r *FeedRepository) GetFeedPostByID(id, currentUserID int) (*models.FeedPos
 	if r.db == nil {
 		return nil, nil
 	}
-	query := `SELECT f.id, f.user_id, u.username, f.status, f.removed, f.edited, f.edit_date, f.creation_date,
+	query := `SELECT f.id, f.user_id, u.username, COALESCE(u.displayname, ''), f.status, f.removed, f.edited, f.edit_date, f.creation_date,
 	                 (SELECT COUNT(*) FROM freact r WHERE r.fid = f.id) AS reactions,
 	                 EXISTS(SELECT 1 FROM freact r WHERE r.fid = f.id AND r.uid = ?) AS has_reacted,
 	                 COALESCE((SELECT GROUP_CONCAT(i.id ORDER BY i.id) FROM feed_images i JOIN community_images a ON a.id = i.image_id
@@ -149,7 +149,7 @@ func (r *FeedRepository) GetFriendsFeedPostByID(id, currentUserID int) (*models.
 	if r.db == nil {
 		return nil, nil
 	}
-	query := `SELECT f.id, f.userid, u.username, f.status, f.removed, f.edited, f.editdate, f.creationdate,
+	query := `SELECT f.id, f.userid, u.username, COALESCE(u.displayname, ''), f.status, f.removed, f.edited, f.editdate, f.creationdate,
 	                 (SELECT COUNT(*) FROM ffreact r WHERE r.fid = f.id) AS reactions,
 	                 EXISTS(SELECT 1 FROM ffreact r WHERE r.fid = f.id AND r.uid = ?) AS has_reacted,
 	                 COALESCE((SELECT GROUP_CONCAT(i.id ORDER BY i.id) FROM feed_images i JOIN community_images a ON a.id = i.image_id
@@ -191,7 +191,7 @@ func (r *FeedRepository) GetRecentFriendsFeedPosts(limit, currentUserID int) ([]
 }
 
 func (r *FeedRepository) GetRecentFriendsFeedPostsPaginated(limit, offset, currentUserID int, before ...models.FeedCursor) ([]*models.FeedPost, error) {
-	query := `SELECT f.id, f.userid, u.username, f.status, f.removed, f.edited, f.editdate, f.creationdate,
+	query := `SELECT f.id, f.userid, u.username, COALESCE(u.displayname, ''), f.status, f.removed, f.edited, f.editdate, f.creationdate,
 	                 (SELECT COUNT(*) FROM ffreact r WHERE r.fid = f.id) AS reactions,
 	                 EXISTS(SELECT 1 FROM ffreact r WHERE r.fid = f.id AND r.uid = ?) AS has_reacted,
 	                 COALESCE((SELECT GROUP_CONCAT(i.id ORDER BY i.id) FROM feed_images i JOIN community_images a ON a.id = i.image_id
@@ -247,7 +247,7 @@ func (r *FeedRepository) GetCommentsByFeedID(feedID int, feedType string, curren
 	if r.db == nil {
 		return nil, nil
 	}
-	query := `SELECT c.id, c.feed_id, c.user_id, c.parent_id, c.feed_type, u.username, c.comment, c.removed, c.edited, c.creation_date,
+	query := `SELECT c.id, c.feed_id, c.user_id, c.parent_id, c.feed_type, u.username, COALESCE(u.displayname, ''), c.comment, c.removed, c.edited, c.creation_date,
 	                 (SELECT COUNT(*) FROM creact r WHERE r.cid = c.id) AS reactions,
 	                 EXISTS(SELECT 1 FROM creact r WHERE r.cid = c.id AND r.uid = ?) AS has_reacted
               FROM feed_comments c
@@ -263,7 +263,7 @@ func (r *FeedRepository) GetCommentsByFeedID(feedID int, feedType string, curren
 	var comments []*models.FeedComment
 	for rows.Next() {
 		var c models.FeedComment
-		if err := rows.Scan(&c.ID, &c.FeedID, &c.UserID, &c.ParentID, &c.FeedType, &c.Username, &c.Comment, &c.Removed, &c.Edited, &c.CreationDate, &c.Reactions, &c.HasReacted); err != nil {
+		if err := rows.Scan(&c.ID, &c.FeedID, &c.UserID, &c.ParentID, &c.FeedType, &c.Username, (*escapedText)(&c.DisplayName), &c.Comment, &c.Removed, &c.Edited, &c.CreationDate, &c.Reactions, &c.HasReacted); err != nil {
 			return nil, err
 		}
 		comments = append(comments, &c)

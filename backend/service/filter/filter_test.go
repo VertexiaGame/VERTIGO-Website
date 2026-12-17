@@ -2,6 +2,7 @@ package filter
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"net"
@@ -323,6 +324,12 @@ func TestCheckCachesResults(t *testing.T) {
 	t.Cleanup(typeSafe.Close)
 
 	cache := newMemoryResultCache()
+	legacyKey := sha256.Sum256([]byte("jev-cache-v1\x00jev-latest\x00send nudes"))
+	legacyResult, err := buildResult(&systemOneResponse{Model: "jev-test", Answers: answersFor("hello there")}, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cache.entries[string(legacyKey[:])] = encodeCachedResult(legacyResult)
 	service, err := Start(Config{
 		APIKey:  "test-key",
 		BaseURL: typeSafe.URL,
@@ -340,6 +347,9 @@ func TestCheckCachesResults(t *testing.T) {
 	first, err := service.Check(context.Background(), "send nudes")
 	if err != nil {
 		t.Fatalf("first Check: %v", err)
+	}
+	if !first.Blocked {
+		t.Fatal("expected a fresh decision after the rules changed")
 	}
 	second, err := service.Check(context.Background(), "send nudes")
 	if err != nil {

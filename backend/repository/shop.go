@@ -952,6 +952,15 @@ func (r *ShopRepository) PurchaseItem(userID, itemID int, currency string, expec
 	if err != nil {
 		return nil, err
 	}
+	if price > 0 {
+		err := recordEconomyTransaction(context.Background(), tx, models.EconomyTransaction{
+			Kind: models.EconomyPurchase, Actor: models.EconomyParty{ID: userID},
+			ItemID: itemID, Serial: crate.Serial, Vertices: int64(deductBucks), Tickets: int64(deductBits),
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
 
 	if err = tx.Commit(); err != nil {
 		return nil, err

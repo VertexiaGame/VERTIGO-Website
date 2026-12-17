@@ -119,6 +119,7 @@ var accountExportQueries = []accountExportQuery{
 	{"shop-items", "SELECT * FROM shopitem WHERE cid = ? AND creator_type = 'user'"},
 	{"inventory", "SELECT * FROM inventory WHERE user_id = ?"},
 	{"crate", "SELECT * FROM crate WHERE uid = ?"},
+	{"economy-transactions", "SELECT * FROM economy_transactions WHERE actor_id = ? OR counterparty_id = ? ORDER BY id"},
 	{"gifts-received", "SELECT * FROM shop_gifts WHERE recipient_id = ? ORDER BY id"},
 	{"gifts-sent", "SELECT * FROM shop_gifts WHERE sender_id = ? ORDER BY id"},
 	{"limited-items", "SELECT s.* FROM shop_special_copies s JOIN crate c ON c.id = s.crate_id WHERE c.uid = ?"},
@@ -145,17 +146,21 @@ func (r *AccountRepository) ExportAccount(ctx context.Context, id int, archive *
 	}
 
 	for _, entry := range accountExportQueries {
-		writer, err := archive.Create(entry.name + ".json")
-		if err != nil {
-			return err
-		}
 		args := make([]any, strings.Count(entry.sql, "?"))
 		for i := range args {
 			args[i] = id
 		}
 		rows, err := tx.QueryContext(ctx, entry.sql, args...)
+		if entry.name == "economy-transactions" && missingTable(err) {
+			continue
+		}
 		if err != nil {
 			return fmt.Errorf("export %s: %w", entry.name, err)
+		}
+		writer, err := archive.Create(entry.name + ".json")
+		if err != nil {
+			rows.Close()
+			return err
 		}
 		if err := writeAccountRows(writer, rows); err != nil {
 			return fmt.Errorf("export %s: %w", entry.name, err)

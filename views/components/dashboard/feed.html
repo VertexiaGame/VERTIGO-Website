@@ -28,13 +28,14 @@
     </form>
     <div class="pstlst">
         {{range $post := .Feed}}
+        {{$name := or $post.DisplayName $post.Username}}
         <div class="pstitm" data-id="{{$post.ID}}" data-created="{{$post.Created}}" data-username="{{$post.Username}}" data-feed-type="{{$post.FeedType}}"{{if $post.FocusOnly}} data-focus-only{{end}}>
             <div class="pstcrd">
                 <div class="pstavt">
-                    <img src="/api/v1/avatar/headshot/{{$post.UserID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="{{$post.Username}}">
+                    <img src="/api/v1/avatar/headshot/{{$post.UserID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="{{$name}}">
                 </div>
                 <div class="psthdr">
-                    <span class="pstaut-wrap">{{template "components/clan/tag" $post.Tag}}<a href="/user/{{$post.UserID}}" hx-get="/user/{{$post.UserID}}" hx-target="body" hx-push-url="true" class="pstaut">{{$post.Username}}</a></span>
+                    <span class="pstaut-wrap">{{template "components/clan/tag" $post.Tag}}<a href="/user/{{$post.UserID}}" hx-get="/user/{{$post.UserID}}" hx-target="body" hx-push-url="true" class="pstaut">{{$name}}</a></span>
                     <div class="ttpcnt">
                         <span class="psttme">{{$post.TimeAgo}}</span>
                         <span class="ttptxt">{{$post.FullDate}}</span>

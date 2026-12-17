@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"math"
+
+	"vertexia-frontend/backend/models"
 )
 
 var (
@@ -30,6 +32,11 @@ func (r *UserRepository) ExchangeCurrency(ctx context.Context, userID int, verti
 		return ErrCurrencyBalanceLimit
 	}
 	if _, err := tx.ExecContext(ctx, "UPDATE users SET bucks = bucks + ?, bits = bits + ? WHERE id = ?", vertices, tickets, userID); err != nil {
+		return err
+	}
+	if err := recordEconomyTransaction(ctx, tx, models.EconomyTransaction{
+		Kind: models.EconomyExchange, Actor: models.EconomyParty{ID: userID}, Vertices: vertices, Tickets: tickets,
+	}); err != nil {
 		return err
 	}
 	return tx.Commit()

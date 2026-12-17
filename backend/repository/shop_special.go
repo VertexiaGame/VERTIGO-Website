@@ -256,6 +256,12 @@ func (r *ShopRepository) BuySpecialListing(buyerID, itemID, serial int, version 
 	if _, err := unequipTransferredItem(context.Background(), tx, sellerID, item.Type, itemID); err != nil {
 		return 0, err
 	}
+	if err := recordEconomyTransaction(context.Background(), tx, models.EconomyTransaction{
+		Kind: models.EconomyResale, Actor: models.EconomyParty{ID: buyerID}, Counterparty: models.EconomyParty{ID: sellerID},
+		ItemID: itemID, Serial: serial, Vertices: int64(price),
+	}); err != nil {
+		return 0, err
+	}
 	if err := tx.Commit(); err != nil {
 		return 0, err
 	}

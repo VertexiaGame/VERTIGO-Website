@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#09080e">
+    <title>VERTEXIA — Motion</title>
+    <link rel="icon" href="/static/branding/favicon.ico">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap">
+    <link rel="stylesheet" href="/static/css/gen.css?v={{.AssetV}}">
+    <link rel="stylesheet" href="/static/css/motion.css?v={{.AssetV}}">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.185.1/three.module.min.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/",
+            "film": "/static/js/motion/film.js?v={{.AssetV}}",
+            "models": "/static/js/motion/models.js?v={{.AssetV}}"
+        }
+    }
+    </script>
+    <script type="module" src="/static/js/motion/player.js?v={{.AssetV}}"></script>
+</head>
+<body>
+    <main>
+        <div id="frame" role="img" aria-label="VERTEXIA. A player flies through a world of bricks that assemble, scatter and rebuild into a floating island.">
+            <canvas id="sky" width="1080" height="1920"></canvas>
+            <canvas id="world" width="1080" height="1920"></canvas>
+            <canvas id="type" width="1080" height="1920"></canvas>
+            <p id="status" role="status">Loading VERTEXIA…</p>
+        </div>
+    </main>
+    <div id="controls" role="group" aria-label="Playback" inert>
+        <button id="play" aria-label="Play" title="Play (Space)">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                <path id="playIcon" d="M6 4Q6 2 8 3L21 11Q23 12 21 13L8 21Q6 22 6 20Z"/>
+                <path id="pauseIcon" d="M5 4H10V20H5ZM14 4H19V20H14Z"/>
+            </svg>
+        </button>
+        <button id="restart" aria-label="Restart" title="Restart (R)">
+            <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
+        </button>
+        <span id="time">00:00</span>
+        <input type="range" min="0" step="any" value="0" aria-label="Timeline">
+        <span id="duration"></span>
+        <button id="clean" aria-label="Hide controls" title="Hide controls (H). Tap the film or press H to restore.">
+            <svg viewBox="0 0 24 24"><path d="M3 3l18 18M9 5a11 11 0 0 1 13 7l-3 4M6 6a16 16 0 0 0-4 6q6 10 16 6M10 10a3 3 0 0 0 4 4"/></svg>
+        </button>
+        <button id="fullscreen" aria-label="Fullscreen" title="Fullscreen (F)">
+            <svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg>
+        </button>
+    </div>
+</body>
+</html>

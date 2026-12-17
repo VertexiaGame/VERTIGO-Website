@@ -96,6 +96,7 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 
 	app.Get("/", handlers.Home)
 	app.Get("/home", handlers.Home)
+	app.Get("/motion", handlers.MotionGet)
 	app.Get("/tos", termsPage)
 	app.Get("/privacy", privacyPage)
 	app.Get("/login", handlers.LoginGet)

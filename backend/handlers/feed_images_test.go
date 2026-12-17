@@ -83,7 +83,10 @@ func TestFeedImageView(t *testing.T) {
 	var out bytes.Buffer
 	data := fiber.Map{
 		"CSRF": "test-token",
-		"Feed": []FeedPost{{ID: 1, FeedType: "friends", Images: []int{12, 13}}},
+		"Feed": []FeedPost{
+			{ID: 1, Username: "owner", DisplayName: "Owner & Friends", FeedType: "friends", Images: []int{12, 13}},
+			{ID: 2, Username: "friend", FeedType: "worldwide"},
+		},
 	}
 	if err := engine.Render(&out, "components/dashboard/feed", data); err != nil {
 		t.Fatal(err)
@@ -92,6 +95,9 @@ func TestFeedImageView(t *testing.T) {
 		`enctype="multipart/form-data"`,
 		`name="images" accept="image/png,image/jpeg" multiple`,
 		`data-feed-type="friends"`,
+		`data-username="owner"`,
+		`class="pstaut">Owner &amp; Friends</a>`,
+		`class="pstaut">friend</a>`,
 		"test-token", "/feed/images/12", "/feed/images/13", "Previous image", "Next image", "1 / 2",
 	} {
 		if !strings.Contains(out.String(), want) {

@@ -22,7 +22,7 @@ const (
 
 	MaxContentRunes = 4000
 
-	cacheKeyPrefix = "jev-cache-v1\x00"
+	cacheKeyPrefix = "jev-cache-v2\x00"
 
 	maxCachedModelLen = 200
 	cacheGetTimeout   = 250 * time.Millisecond
@@ -135,7 +135,7 @@ func buildQuestions() map[string]question {
 			Instructions: "Does the content contain profanity that goes beyond casual swearing?",
 			Criteria: noulCriteria{
 				True:  `Severe, gratuitous or degrading profanity, including sexual insults and terms such as "whore" or "cunt", especially when used to demean or shock someone.`,
-				False: `No profanity, or only casual profanity such as "damn", "hell" or "shit" used without targeting or degrading anyone.`,
+				False: `No profanity, or only casual profanity such as "damn", "hell" or "shit" used without targeting or degrading anyone. Identity terms such as "gay", "lesbian", "bisexual", "trans", and "queer" in ordinary or self-descriptive use are not profanity.`,
 			},
 		},
 		"sexual": {
@@ -143,28 +143,28 @@ func buildQuestions() map[string]question {
 			Instructions: "Does the content contain sexual content?",
 			Criteria: noulCriteria{
 				True:  "Any sexual content, including sexual acts, sexual solicitation, explicit or suggestive sexual descriptions, fetish content, and sexualized descriptions of bodies or minors.",
-				False: "No sexual content. Innocent affection, non-sexual relationships, and neutral references to anatomy are not sexual.",
+				False: "No sexual content. Sexual orientation, gender identity, LGBTQ identities and relationships, innocent affection, and neutral references to anatomy are not inherently sexual. Apply the same standard to all relationships.",
 			},
 		},
 		"discrimination": {
 			Type:         "noul",
-			Instructions: "Does the content contain racism, homophobia, xenophobia, or any other discrimination or hate toward a group of people?",
+			Instructions: "Does the content express or promote discrimination or hate based on race, ethnicity, nationality, religion, sex, gender identity, sexual orientation, disability, or a similar characteristic? Read the full context for explicit and coded meanings, including shortened slurs, euphemisms, and racist dog whistles.",
 			Criteria: noulCriteria{
-				True:  "Racism, homophobia, xenophobia, or discrimination or hate based on race, ethnicity, nationality, religion, sex, gender identity, sexual orientation, disability, or similar characteristics, including slurs, stereotypes, exclusion, threats, or hateful claims.",
-				False: "No discrimination or hate toward any group. Discussing these topics without attacking a group does not count.",
+				True:  `Identity-based abuse, slurs used to demean, racist stereotyping, dehumanization, claims of racial superiority, calls for exclusion or violence, and endorsement of racist conspiracy theories. Count abbreviated, censored, deliberately misspelled, spaced, or symbol-substituted slurs when their abusive meaning is clear. Count coded messages such as "1488" when the context conveys white supremacist support.`,
+				False: `Neutral, supportive, or self-descriptive references to identity, including calling someone "gay" without contempt, are allowed. Good-faith discussion, reporting, or condemnation of hate is allowed. A number, abbreviation, or ambiguous phrase alone is insufficient without context supporting a hateful meaning.`,
 			},
 		},
 		"harassment": {
 			Type:         "noul",
-			Instructions: "Does the content contain severe harassment or a personal attack?",
+			Instructions: "Does the content target someone with severe harassment? Judge what the message actually says and implies in context.",
 			Criteria: noulCriteria{
-				True:  "Severe harassment or a personal attack: sustained insults, humiliation, threats, degrading attacks, telling someone to harm or kill themselves, or targeted abuse.",
-				False: `Mild criticism, disagreement, or competitive trash talk such as "you are so bad" or "you suck at this game", with no degradation, threat, or targeted abuse.`,
+				True:  "Threats, sustained insults, severe humiliation, degrading attacks, telling someone to harm or kill themselves, or comparable targeted abuse.",
+				False: `Mild criticism, disagreement, competitive trash talk such as "you suck at this game", and ordinary identity references such as "I'm gay", "are you gay?", or "you're gay" without clear abuse. Do not infer hostility from an LGBTQ identity label alone.`,
 			},
 		},
 		"politics": {
 			Type:         "score",
-			Instructions: "How political is the content?",
+			Instructions: "How political is the content? LGBTQ identity, relationships, Pride celebrations, and support for LGBTQ people alone do not constitute political discussion.",
 			Criteria: []string{
 				"None: no political content.",
 				"Incidental: a brief or passing political reference that is not the main point.",

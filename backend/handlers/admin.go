@@ -355,9 +355,24 @@ func renderAdminIndex(c fiber.Ctx, promoForm *adminPromoForm) error {
 		return c.SendStatus(fiber.StatusNotFound)
 	}
 	switch activeTab {
-	case "status", "servers", "users", "reports", "assets", "shop", "vault", "promocodes", "banners", "clanmedia", "gamemedia", "forumimages", "feedimages", "logs", "filter":
+	case "status", "servers", "users", "reports", "assets", "shop", "economy", "vault", "promocodes", "banners", "clanmedia", "gamemedia", "forumimages", "feedimages", "logs", "filter":
 	default:
 		activeTab = "status"
+	}
+
+	canViewEconomy := user.HasPower(models.PowerModerator)
+	var economy adminEconomyPage
+	if activeTab == "economy" {
+		if !canViewEconomy {
+			return serveErrorPage(c, fiber.StatusForbidden)
+		}
+		if database.DB == nil {
+			return serveErrorPage(c, fiber.StatusServiceUnavailable)
+		}
+		economy, err = loadAdminEconomy(c)
+		if err != nil {
+			return internalErrorPage(c, fmt.Errorf("load economy: %w", err))
+		}
 	}
 
 	var vault fiber.Map
@@ -539,6 +554,8 @@ func renderAdminIndex(c fiber.Ctx, promoForm *adminPromoForm) error {
 		"RoleName":            user.RoleName(),
 		"RoleDisplayName":     user.RoleDisplayName(),
 		"ActiveTab":           activeTab,
+		"CanViewEconomy":      canViewEconomy,
+		"Economy":             economy,
 		"EconomyVault":        vault,
 		"Reports":             reports,
 		"PromoCodes":          promoCodes,

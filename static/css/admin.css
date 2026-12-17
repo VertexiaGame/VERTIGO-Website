@@ -250,22 +250,6 @@
     width: 100% !important;
 }
 
-.adm-cat-tabs {
-    flex: 0 1 auto !important;
-}
-
-.adm-cat-tabs .tablst {
-    position: static !important;
-}
-
-.adm-shopcat-tabs {
-    flex: 0 1 auto !important;
-}
-
-.adm-shopcat-tabs .tablst {
-    position: static !important;
-}
-
 .adm-searchbox {
     flex: 1 1 240px !important;
     min-width: 200px !important;
@@ -490,23 +474,121 @@
     object-fit: cover !important;
 }
 
-.adm-main-tab-list {
-    right: 0;
+.adm-main {
+    min-width: 0;
+    padding-top: 24px !important;
+}
+
+.adm-main-tabs {
+    container: admin-sections / inline-size;
+}
+
+.adm-tab-list.tablst {
+    position: relative !important;
+    inset: auto !important;
+    box-sizing: border-box;
+    flex-wrap: wrap;
     gap: 4px !important;
-    overflow-x: auto;
-    scrollbar-width: none;
+    min-width: 0;
+    padding: 4px !important;
+    border: var(--bd-hair);
+    border-radius: var(--radius-lg);
+    background: var(--surface-hover) !important;
 }
 
-.adm-main-tab-list .tabbtn {
-    flex-shrink: 0;
-    padding-inline: 11px !important;
+.adm-main-tab-list.tablst {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    margin-bottom: 16px;
+}
+
+@container admin-sections (min-width: 420px) {
+    .adm-main-tab-list.tablst {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+@container admin-sections (min-width: 640px) {
+    .adm-main-tab-list.tablst {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+@container admin-sections (min-width: 840px) {
+    .adm-main-tab-list.tablst {
+        grid-template-columns: repeat(9, minmax(0, 1fr));
+    }
+}
+
+.adm-category-tabs.tablst {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(58px, 100%), 1fr));
+    grid-auto-rows: 1fr;
+    width: min(100%, 260px);
+}
+
+.adm-shop-categories.tablst {
+    width: min(100%, 454px);
+}
+
+.adm-tab-list .tabbtn {
+    min-height: 36px;
+    height: auto !important;
+    min-width: 0;
+    max-width: 100%;
+    padding: 5px 9px !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: var(--radius-md) !important;
+    color: var(--ink) !important;
     font-size: 13px;
-    white-space: nowrap;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-wrap: balance;
+    transition: none !important;
 }
 
-.adm-main-tab-list .tabbtn:focus-visible {
-    outline: 2px solid var(--white) !important;
+.adm-main-tab-list .tabbtn,
+.adm-category-tabs .tabbtn {
+    padding-inline: 5px !important;
+}
+
+.adm-tab-list .tabbtn:hover {
+    background: var(--surface-raised) !important;
+}
+
+.adm-tab-list .tabbtn.active {
+    background: var(--accent-dark) !important;
+    color: var(--on-accent) !important;
+}
+
+.adm-tab-list .tabbtn:focus-visible {
+    outline: 2px solid var(--accent-ink) !important;
     outline-offset: -3px;
+}
+
+.adm-tab-list .tabbtn.active:focus-visible {
+    outline-color: var(--on-accent) !important;
+}
+
+.adm-main-tabs .settabcntnt > .setcrd {
+    border-radius: var(--radius-lg) !important;
+}
+
+.adm-main-tabs .settabcntnt {
+    transition: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.reduced-motion) .adm-tab-list .tabbtn {
+        transition: background-color var(--dur-fast) var(--ease-out) !important;
+    }
+
+    html:not(.reduced-motion) .adm-main-tabs .settabcntnt.active {
+        transition: opacity var(--dur-fast) var(--ease-out) !important;
+    }
 }
 
 .adm-tab-link {
@@ -744,7 +826,49 @@
     color: var(--muted) !important;
 }
 
+.adm-economy-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.adm-economy-heading .adm-tab-list {
+    display: grid !important;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    max-width: 100%;
+}
+
+.adm-economy .adm-rowlst,
+.adm-economy dd {
+    margin: 0;
+}
+
+.adm-economy .adm-lbl {
+    flex-shrink: 1 !important;
+}
+
+.adm-economy .adm-economy-number {
+    text-align: right !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.adm-economy time,
+.adm-economy-amount span {
+    white-space: nowrap;
+}
+
+.adm-economy-amount span {
+    display: block;
+    font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 768px) {
+    .adm-tab-list .tabbtn {
+        min-height: 44px;
+    }
     .adm-grid {
         grid-template-columns: 1fr !important;
     }

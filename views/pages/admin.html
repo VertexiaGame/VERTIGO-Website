@@ -20,27 +20,27 @@
         </div>
         <div class="pane">
             <div class="frmlay">
-                <div class="frmmain" style="padding-top: 24px !important;">
-                    <div class="tabcnt settabcnt" style="max-width: 100% !important;">
-                        <div class="tablst adm-main-tab-list">
-                            <div class="tabind"></div>
-                            <button class="tabbtn{{if eq .ActiveTab "status"}} active{{end}}" onclick="window.switchAdminTab('status', event)">Status</button>
-                            <button class="tabbtn{{if eq .ActiveTab "servers"}} active{{end}}" onclick="window.switchAdminTab('servers', event)">Servers</button>
-                            <button class="tabbtn{{if eq .ActiveTab "users"}} active{{end}}" onclick="window.switchAdminTab('users', event)">Users</button>
+                <div class="frmmain adm-main">
+                    <div class="adm-main-tabs">
+                        <nav class="tablst adm-tab-list adm-main-tab-list" aria-label="Admin sections">
+                            <button type="button" class="tabbtn{{if eq .ActiveTab "status"}} active{{end}}" aria-controls="tab-status"{{if eq .ActiveTab "status"}} aria-current="page"{{end}} onclick="window.switchAdminTab('status', event)">Status</button>
+                            <button type="button" class="tabbtn{{if eq .ActiveTab "servers"}} active{{end}}" aria-controls="tab-servers"{{if eq .ActiveTab "servers"}} aria-current="page"{{end}} onclick="window.switchAdminTab('servers', event)">Servers</button>
+                            <button type="button" class="tabbtn{{if eq .ActiveTab "users"}} active{{end}}" aria-controls="tab-users"{{if eq .ActiveTab "users"}} aria-current="page"{{end}} onclick="window.switchAdminTab('users', event)">Users</button>
                             <a class="tabbtn adm-tab-link{{if eq .ActiveTab "reports"}} active{{end}}" href="/admin?tab=reports" hx-boost="false"{{if eq .ActiveTab "reports"}} aria-current="page"{{end}}>Reports</a>
                             {{if .CanScrubContent}}<a class="tabbtn adm-tab-link" href="/admin/content" hx-boost="false">Scrub Content</a>{{end}}
-                            <button class="tabbtn{{if eq .ActiveTab "assets"}} active{{end}}" onclick="window.switchAdminTab('assets', event)">Assets</button>
-                            <button class="tabbtn{{if eq .ActiveTab "shop"}} active{{end}}" onclick="window.switchAdminTab('shop', event)">Shop Items</button>
+                            <button type="button" class="tabbtn{{if eq .ActiveTab "assets"}} active{{end}}" aria-controls="tab-assets"{{if eq .ActiveTab "assets"}} aria-current="page"{{end}} onclick="window.switchAdminTab('assets', event)">Assets</button>
+                            <button type="button" class="tabbtn{{if eq .ActiveTab "shop"}} active{{end}}" aria-controls="tab-shop"{{if eq .ActiveTab "shop"}} aria-current="page"{{end}} onclick="window.switchAdminTab('shop', event)">Shop Items</button>
+                            {{if .CanViewEconomy}}<a class="tabbtn adm-tab-link{{if eq .ActiveTab "economy"}} active{{end}}" href="/admin?tab=economy" hx-boost="false"{{if eq .ActiveTab "economy"}} aria-current="page"{{end}}>Economy</a>{{end}}
                             <a class="tabbtn adm-tab-link{{if eq .ActiveTab "vault"}} active{{end}}" href="/admin?tab=vault" hx-boost="false"{{if eq .ActiveTab "vault"}} aria-current="page"{{end}}>Vaulted Specials</a>
                             <a class="tabbtn adm-tab-link{{if eq .ActiveTab "promocodes"}} active{{end}}" href="/admin?tab=promocodes" hx-boost="false"{{if eq .ActiveTab "promocodes"}} aria-current="page"{{end}}>Promo Codes</a>
-                            <button class="tabbtn{{if eq .ActiveTab "banners"}} active{{end}}" onclick="window.switchAdminTab('banners', event)">Banners</button>
-                            <button class="tabbtn{{if eq .ActiveTab "gamemedia"}} active{{end}}" onclick="window.switchAdminTab('gamemedia', event); window.fetchAdminGameMedia()">Game Media</button>
-                            <button class="tabbtn{{if eq .ActiveTab "clanmedia"}} active{{end}}" onclick="window.switchAdminTab('clanmedia', event)">Clan Media</button>
+                            <button type="button" class="tabbtn{{if eq .ActiveTab "banners"}} active{{end}}" aria-controls="tab-banners"{{if eq .ActiveTab "banners"}} aria-current="page"{{end}} onclick="window.switchAdminTab('banners', event)">Banners</button>
+                            <button type="button" class="tabbtn{{if eq .ActiveTab "gamemedia"}} active{{end}}" aria-controls="tab-gamemedia"{{if eq .ActiveTab "gamemedia"}} aria-current="page"{{end}} onclick="window.switchAdminTab('gamemedia', event); window.fetchAdminGameMedia()">Game Media</button>
+                            <button type="button" class="tabbtn{{if eq .ActiveTab "clanmedia"}} active{{end}}" aria-controls="tab-clanmedia"{{if eq .ActiveTab "clanmedia"}} aria-current="page"{{end}} onclick="window.switchAdminTab('clanmedia', event)">Clan Media</button>
                             <a class="tabbtn adm-tab-link{{if eq .ActiveTab "forumimages"}} active{{end}}" href="/admin?tab=forumimages" hx-boost="false" onclick="window.switchAdminTab('forumimages', event)"{{if eq .ActiveTab "forumimages"}} aria-current="page"{{end}}>Forum Images</a>
                             <a class="tabbtn adm-tab-link{{if eq .ActiveTab "feedimages"}} active{{end}}" href="/admin?tab=feedimages" hx-boost="false" onclick="window.switchAdminTab('feedimages', event)"{{if eq .ActiveTab "feedimages"}} aria-current="page"{{end}}>Feed Images</a>
-                            <button class="tabbtn{{if eq .ActiveTab "logs"}} active{{end}}" onclick="window.switchAdminTab('logs', event)">Logs</button>
-                            <button class="tabbtn{{if eq .ActiveTab "filter"}} active{{end}}" onclick="window.switchAdminTab('filter', event)">Filter</button>
-                        </div>
+                            <button type="button" class="tabbtn{{if eq .ActiveTab "logs"}} active{{end}}" aria-controls="tab-logs"{{if eq .ActiveTab "logs"}} aria-current="page"{{end}} onclick="window.switchAdminTab('logs', event)">Logs</button>
+                            <button type="button" class="tabbtn{{if eq .ActiveTab "filter"}} active{{end}}" aria-controls="tab-filter"{{if eq .ActiveTab "filter"}} aria-current="page"{{end}} onclick="window.switchAdminTab('filter', event)">Filter</button>
+                        </nav>
 
                         <div class="settabvwp">
                             <div id="tab-status" class="settabcntnt{{if eq .ActiveTab "status"}} active{{end}}">
@@ -288,6 +288,11 @@
                             <div id="tab-reports" class="settabcntnt{{if eq .ActiveTab "reports"}} active{{end}}">
                                 {{if eq .ActiveTab "reports"}}{{template "components/admin/reports" .Reports}}{{end}}
                             </div>
+                            {{if eq .ActiveTab "economy"}}
+                            <div id="tab-economy" class="settabcntnt active">
+                                {{template "components/admin/economy" .Economy}}
+                            </div>
+                            {{end}}
                             {{if eq .ActiveTab "promocodes"}}
                             <div id="tab-promocodes" class="settabcntnt active">
                                 {{template "components/admin/promo_codes" .}}
@@ -304,14 +309,11 @@
                                     <h3 class="setttl">Asset Approvals</h3>
 
                                     <div class="adm-fltrbar">
-                                        <div class="tabcnt settabcnt adm-cat-tabs" style="margin: 0 !important; max-width: 100% !important;">
-                                            <div class="tablst">
-                                                <div class="tabind"></div>
-                                                <button type="button" class="tabbtn active" data-category="" onclick="window.filterAdminAssetCategory('', event)">All</button>
-                                                <button type="button" class="tabbtn" data-category="image" onclick="window.filterAdminAssetCategory('image', event)">Images</button>
-                                                <button type="button" class="tabbtn" data-category="mesh" onclick="window.filterAdminAssetCategory('mesh', event)">Meshes</button>
-                                                <button type="button" class="tabbtn" data-category="sound" onclick="window.filterAdminAssetCategory('sound', event)">Sounds</button>
-                                            </div>
+                                        <div class="tablst adm-tab-list adm-category-tabs" role="group" aria-label="Asset categories">
+                                            <button type="button" class="tabbtn active" data-category="" aria-pressed="true" onclick="window.filterAdminAssetCategory('', event)">All</button>
+                                            <button type="button" class="tabbtn" data-category="image" aria-pressed="false" onclick="window.filterAdminAssetCategory('image', event)">Images</button>
+                                            <button type="button" class="tabbtn" data-category="mesh" aria-pressed="false" onclick="window.filterAdminAssetCategory('mesh', event)">Meshes</button>
+                                            <button type="button" class="tabbtn" data-category="sound" aria-pressed="false" onclick="window.filterAdminAssetCategory('sound', event)">Sounds</button>
                                         </div>
                                         <input type="hidden" id="admAssetFilter" value="">
                                         <input type="hidden" name="csrf" value="{{.CSRF}}" id="admAssetsCsrf">
@@ -389,17 +391,14 @@
                                     <h3 class="setttl">Shop Item Approvals</h3>
 
                                     <div class="adm-fltrbar">
-                                        <div class="tabcnt settabcnt adm-shopcat-tabs" style="margin: 0 !important; max-width: 100% !important;">
-                                            <div class="tablst">
-                                                <div class="tabind"></div>
-                                                <button type="button" class="tabbtn active" data-category="" onclick="window.filterAdminShopItemCategory('', event)">All</button>
-                                                <button type="button" class="tabbtn" data-category="hat" onclick="window.filterAdminShopItemCategory('hat', event)">Hats</button>
-                                                <button type="button" class="tabbtn" data-category="faces" onclick="window.filterAdminShopItemCategory('faces', event)">Faces</button>
-                                                <button type="button" class="tabbtn" data-category="shirts" onclick="window.filterAdminShopItemCategory('shirts', event)">Shirts</button>
-                                                <button type="button" class="tabbtn" data-category="tshirts" onclick="window.filterAdminShopItemCategory('tshirts', event)">T-Shirts</button>
-                                                <button type="button" class="tabbtn" data-category="pants" onclick="window.filterAdminShopItemCategory('pants', event)">Pants</button>
-                                                <button type="button" class="tabbtn" data-category="gear" onclick="window.filterAdminShopItemCategory('gear', event)">Gear</button>
-                                            </div>
+                                        <div class="tablst adm-tab-list adm-category-tabs adm-shop-categories" role="group" aria-label="Shop item categories">
+                                            <button type="button" class="tabbtn active" data-category="" aria-pressed="true" onclick="window.filterAdminShopItemCategory('', event)">All</button>
+                                            <button type="button" class="tabbtn" data-category="hat" aria-pressed="false" onclick="window.filterAdminShopItemCategory('hat', event)">Hats</button>
+                                            <button type="button" class="tabbtn" data-category="faces" aria-pressed="false" onclick="window.filterAdminShopItemCategory('faces', event)">Faces</button>
+                                            <button type="button" class="tabbtn" data-category="shirts" aria-pressed="false" onclick="window.filterAdminShopItemCategory('shirts', event)">Shirts</button>
+                                            <button type="button" class="tabbtn" data-category="tshirts" aria-pressed="false" onclick="window.filterAdminShopItemCategory('tshirts', event)">T-Shirts</button>
+                                            <button type="button" class="tabbtn" data-category="pants" aria-pressed="false" onclick="window.filterAdminShopItemCategory('pants', event)">Pants</button>
+                                            <button type="button" class="tabbtn" data-category="gear" aria-pressed="false" onclick="window.filterAdminShopItemCategory('gear', event)">Gear</button>
                                         </div>
                                         <input type="hidden" id="admShopItemFilter" value="">
                                         <input type="hidden" name="csrf" value="{{.CSRF}}" id="admShopCsrf">

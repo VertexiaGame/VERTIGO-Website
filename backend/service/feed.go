@@ -135,6 +135,7 @@ func (s *FeedService) PostToFeed(username, content, feedType string, images ...m
 	}
 
 	post.Username = user.Username
+	post.DisplayName = user.DisplayName
 	return post, nil
 }
 
@@ -287,6 +288,7 @@ func (s *FeedService) PostComment(username string, feedID int, parentID *int, fe
 		UserID:       user.ID,
 		FeedType:     feedType,
 		Username:     user.Username,
+		DisplayName:  user.DisplayName,
 		Comment:      comment,
 		Removed:      "false",
 		Edited:       "false",

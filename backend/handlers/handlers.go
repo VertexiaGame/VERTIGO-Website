@@ -19,34 +19,36 @@ import (
 )
 
 type FeedPost struct {
-	ID         int
-	Username   string
-	UserID     int
-	Content    string
-	FeedType   string
-	TimeAgo    string
-	FullDate   string
-	Created    string `json:"created"`
-	Reactions  int
-	HasReacted bool
-	FocusOnly  bool            `json:"-"`
-	Images     []int           `json:"images,omitempty"`
-	Tag        *models.ClanTag `json:"tag,omitempty"`
+	ID          int
+	Username    string
+	DisplayName string `json:"display_name"`
+	UserID      int
+	Content     string
+	FeedType    string
+	TimeAgo     string
+	FullDate    string
+	Created     string `json:"created"`
+	Reactions   int
+	HasReacted  bool
+	FocusOnly   bool            `json:"-"`
+	Images      []int           `json:"images,omitempty"`
+	Tag         *models.ClanTag `json:"tag,omitempty"`
 }
 
 type wsMessage struct {
-	Type      string          `json:"type"`
-	ID        int             `json:"id"`
-	Username  string          `json:"username"`
-	UserID    int             `json:"user_id"`
-	Content   string          `json:"content"`
-	TimeAgo   string          `json:"time_ago"`
-	FullDate  string          `json:"full_date"`
-	Created   string          `json:"created,omitempty"`
-	Reactions int             `json:"reactions"`
-	FeedType  string          `json:"feed_type"`
-	Images    []int           `json:"images,omitempty"`
-	Tag       *models.ClanTag `json:"tag,omitempty"`
+	Type        string          `json:"type"`
+	ID          int             `json:"id"`
+	Username    string          `json:"username"`
+	DisplayName string          `json:"display_name,omitempty"`
+	UserID      int             `json:"user_id"`
+	Content     string          `json:"content"`
+	TimeAgo     string          `json:"time_ago"`
+	FullDate    string          `json:"full_date"`
+	Created     string          `json:"created,omitempty"`
+	Reactions   int             `json:"reactions"`
+	FeedType    string          `json:"feed_type"`
+	Images      []int           `json:"images,omitempty"`
+	Tag         *models.ClanTag `json:"tag,omitempty"`
 }
 
 type WSClient struct {
@@ -101,18 +103,19 @@ func toFeedPosts(dbPosts []*models.FeedPost, feedType string) []FeedPost {
 	posts := make([]FeedPost, 0, len(dbPosts))
 	for _, dbP := range dbPosts {
 		posts = append(posts, FeedPost{
-			ID:         dbP.ID,
-			Username:   dbP.Username,
-			UserID:     dbP.UserID,
-			Content:    dbP.Content,
-			FeedType:   feedType,
-			Images:     dbP.Images,
-			TimeAgo:    service.FormatTimeAgo(dbP.CreationDate),
-			FullDate:   dbP.CreationDate.Format("January 02, 2006 at 03:04 PM"),
-			Created:    dbP.CreationDate.Format(feedCursorDate),
-			Reactions:  dbP.Reactions,
-			HasReacted: dbP.HasReacted,
-			Tag:        wornClanTag(dbP.UserID),
+			ID:          dbP.ID,
+			Username:    dbP.Username,
+			DisplayName: strings.TrimSpace(dbP.DisplayName),
+			UserID:      dbP.UserID,
+			Content:     dbP.Content,
+			FeedType:    feedType,
+			Images:      dbP.Images,
+			TimeAgo:     service.FormatTimeAgo(dbP.CreationDate),
+			FullDate:    dbP.CreationDate.Format("January 02, 2006 at 03:04 PM"),
+			Created:     dbP.CreationDate.Format(feedCursorDate),
+			Reactions:   dbP.Reactions,
+			HasReacted:  dbP.HasReacted,
+			Tag:         wornClanTag(dbP.UserID),
 		})
 	}
 	return posts
@@ -308,17 +311,18 @@ func GetFeedSingle(c fiber.Ctx) error {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Post not found"})
 	}
 	return c.JSON(fiber.Map{
-		"id":          single[0].ID,
-		"username":    single[0].Username,
-		"user_id":     single[0].UserID,
-		"content":     single[0].Content,
-		"images":      single[0].Images,
-		"time_ago":    single[0].TimeAgo,
-		"full_date":   single[0].FullDate,
-		"reactions":   single[0].Reactions,
-		"has_reacted": single[0].HasReacted,
-		"tag":         single[0].Tag,
-		"feed_type":   resolvedType,
+		"id":           single[0].ID,
+		"username":     single[0].Username,
+		"display_name": single[0].DisplayName,
+		"user_id":      single[0].UserID,
+		"content":      single[0].Content,
+		"images":       single[0].Images,
+		"time_ago":     single[0].TimeAgo,
+		"full_date":    single[0].FullDate,
+		"reactions":    single[0].Reactions,
+		"has_reacted":  single[0].HasReacted,
+		"tag":          single[0].Tag,
+		"feed_type":    resolvedType,
 	})
 }
 
@@ -413,8 +417,12 @@ func FeedSinglePage(c fiber.Ctx) error {
 		currentFeed = append(focused, currentFeed...)
 	}
 
+	author := strings.TrimSpace(post.DisplayName)
+	if author == "" {
+		author = "@" + post.Username
+	}
 	return Render(c, "pages/home", fiber.Map{
-		"Title":           fmt.Sprintf("@%s - VERTEXIA", post.Username),
+		"Title":           author + " - VERTEXIA",
 		"UserCount":       count,
 		"Games":           games,
 		"Greeting":        greeting,
@@ -691,18 +699,19 @@ func (ws *WSClient) Write(messageType int, data []byte) error {
 
 func BroadcastFeedPost(post *models.FeedPost, feedType string) wsMessage {
 	msg := wsMessage{
-		Type:      "new_post",
-		ID:        post.ID,
-		Username:  post.Username,
-		UserID:    post.UserID,
-		Content:   post.Content,
-		TimeAgo:   "Just now",
-		FullDate:  post.CreationDate.Format("January 02, 2006 at 03:04 PM"),
-		Created:   post.CreationDate.Format(feedCursorDate),
-		Reactions: 0,
-		FeedType:  feedType,
-		Images:    post.Images,
-		Tag:       wornClanTag(post.UserID),
+		Type:        "new_post",
+		ID:          post.ID,
+		Username:    post.Username,
+		DisplayName: post.DisplayName,
+		UserID:      post.UserID,
+		Content:     post.Content,
+		TimeAgo:     "Just now",
+		FullDate:    post.CreationDate.Format("January 02, 2006 at 03:04 PM"),
+		Created:     post.CreationDate.Format(feedCursorDate),
+		Reactions:   0,
+		FeedType:    feedType,
+		Images:      post.Images,
+		Tag:         wornClanTag(post.UserID),
 	}
 	if post.Content == "" && len(post.Images) == 0 {
 		return msg

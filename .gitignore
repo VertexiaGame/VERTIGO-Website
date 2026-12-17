@@ -33,3 +33,4 @@ go.work.sum
 !/backend/database/migrations/019_promo_code_limits.sql
 !/backend/database/migrations/020_registration_abuse.sql
 !/backend/database/migrations/021_shop_gifts.sql
+!/backend/database/migrations/022_economy_transactions.sql

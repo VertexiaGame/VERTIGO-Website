@@ -236,10 +236,12 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		"../database/migrations/legacy/000_new_schema.sql",
 		"../database/migrations/005_account_closures.sql",
 		"../database/migrations/006_account_closure_moderation.sql",
+		"../database/migrations/014_promo_codes.sql",
 		"../database/migrations/015_trades.sql",
 		"../database/migrations/016_special_copy_ownership.sql",
 		"../database/migrations/017_shop_discord_announcements.sql",
 		"../database/migrations/021_shop_gifts.sql",
+		"../database/migrations/022_economy_transactions.sql",
 	} {
 		migration, err := os.ReadFile(path)
 		if err != nil {
@@ -508,4 +510,5 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		t.Fatalf("returned copies = %+v, %v", returned, err)
 	}
 	t.Run("gifts", func(t *testing.T) { testShopGifts(t, repo) })
+	t.Run("admin economy", func(t *testing.T) { testAdminEconomy(t, repo) })
 }

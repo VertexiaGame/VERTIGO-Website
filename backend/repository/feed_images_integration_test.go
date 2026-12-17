@@ -190,7 +190,7 @@ func TestFeedCursorMySQL(t *testing.T) {
 	for _, stmt := range []string{
 		"ALTER TABLE feed_images ADD COLUMN image_id INT",
 		"CREATE TABLE community_images (id INT PRIMARY KEY, approved BOOLEAN)",
-		"INSERT INTO users (id, username) VALUES (1, 'owner'), (2, 'friend'), (3, 'other')",
+		"INSERT INTO users (id, username, displayname) VALUES (1, 'owner', 'Owner &amp; Friends'), (2, 'friend', NULL), (3, 'other', '')",
 		"INSERT INTO friends VALUES (2, 1, 'accepted')",
 		"INSERT INTO feed (user_id, status, creation_date) VALUES (1, 'First', '2000-01-01 10:00:00'), (1, 'Second', '2000-01-01 10:00:00')",
 		"INSERT INTO ffeed (userid, status, creationdate) VALUES (1, 'First', '2000-01-01 10:00:00'), (1, 'Second', '2000-01-01 10:00:00'), (3, 'Private', '2000-01-01 10:00:00')",
@@ -213,6 +213,9 @@ func TestFeedCursorMySQL(t *testing.T) {
 			initial, err := tc.page(1, 0, 2)
 			if err != nil || len(initial) != 1 || initial[0].ID != 2 {
 				t.Fatalf("initial page: %+v, %v", initial, err)
+			}
+			if post := initial[0]; post.Username != "owner" || post.DisplayName != "Owner & Friends" {
+				t.Fatalf("post author: %q, %q", post.Username, post.DisplayName)
 			}
 			cursor := models.FeedCursor{ID: initial[0].ID, Created: initial[0].CreationDate.Format("2006-01-02 15:04:05.000000")}
 			if _, err := db.Exec("DELETE FROM "+tc.table+" WHERE id = ?", cursor.ID); err != nil {

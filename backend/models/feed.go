@@ -9,6 +9,7 @@ type FeedPost struct {
 	ID           int
 	UserID       int
 	Username     string
+	DisplayName  string
 	Images       []int
 	Content      string
 	Removed      string
@@ -31,6 +32,7 @@ type FeedComment struct {
 	ParentID     sql.NullInt64  `json:"parent_id"`
 	FeedType     string         `json:"feed_type"`
 	Username     string         `json:"username"`
+	DisplayName  string         `json:"display_name"`
 	Comment      string         `json:"comment"`
 	Removed      string         `json:"removed"`
 	Edited       string         `json:"edited"`

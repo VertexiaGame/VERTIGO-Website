@@ -274,6 +274,7 @@ const countTotalComments = commentsList => {
 };
 
 const createCommentElement = (comment, parentUser, depth = 0, includeReplies = true) => {
+    const name = comment.display_name?.trim() || comment.username;
     const wrapper = document.createElement('div');
     wrapper.className = 'cmtitm';
     wrapper.dataset.commentId = comment.id;
@@ -282,7 +283,7 @@ const createCommentElement = (comment, parentUser, depth = 0, includeReplies = t
     const card = document.createElement('div');
     card.className = 'cmtcrd';
 
-    card.appendChild(buildAvatar(comment.user_id, comment.username, 'cmtavt'));
+    card.appendChild(buildAvatar(comment.user_id, name, 'cmtavt'));
 
     const header = document.createElement('div');
     header.className = 'cmthdr';
@@ -293,7 +294,7 @@ const createCommentElement = (comment, parentUser, depth = 0, includeReplies = t
     author.setAttribute('hx-get', `/user/${comment.user_id}`);
     author.setAttribute('hx-target', 'body');
     author.setAttribute('hx-push-url', 'true');
-    author.textContent = comment.username;
+    author.textContent = name;
 
     header.appendChild(buildAuthorLine(comment.tag, author, 'cmtaut-wrap'));
     header.appendChild(buildTimeTooltip(comment.time_ago || 'Just now', comment.full_date || '', 'cmttme'));
@@ -311,7 +312,7 @@ const createCommentElement = (comment, parentUser, depth = 0, includeReplies = t
         link.setAttribute('hx-get', `/user/${parentUser.id}`);
         link.setAttribute('hx-target', 'body');
         link.setAttribute('hx-push-url', 'true');
-        link.textContent = `@${parentUser.username}`;
+        link.textContent = parentUser.name;
         rep.appendChild(arrow);
         rep.appendChild(lbl);
         rep.appendChild(link);
@@ -344,7 +345,7 @@ const createCommentElement = (comment, parentUser, depth = 0, includeReplies = t
         const childDepth = depth + 1;
         const nested = document.createElement('div');
         nested.className = childDepth > MAX_THREAD_DEPTH ? 'cmtnest cmtnest-max' : 'cmtnest';
-        const childParent = { id: comment.user_id, username: comment.username };
+        const childParent = { id: comment.user_id, name };
         comment.replies.forEach(r => {
             nested.appendChild(createCommentElement(r, childParent, childDepth, true));
         });
@@ -441,7 +442,7 @@ const toggleInlineReplyInput = targetEl => {
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'feedin';
-    input.placeholder = commentItem ? `Reply to @${commentItem.querySelector('.cmtaut').textContent}...` : 'Write a reply...';
+    input.placeholder = commentItem ? `Reply to ${commentItem.querySelector('.cmtaut').textContent}...` : 'Write a reply...';
     input.required = true;
     input.autocomplete = 'off';
 
@@ -591,6 +592,7 @@ const resetFeedView = opts => {
 const createPost = post => {
     const id = post.id ?? post.ID;
     const username = post.username ?? post.Username;
+    const name = post.display_name?.trim() || username;
     const userId = post.user_id ?? post.UserID;
     const content = post.content ?? post.Content;
     const timeAgo = post.time_ago ?? post.TimeAgo;
@@ -609,7 +611,7 @@ const createPost = post => {
     const postCard = document.createElement('div');
     postCard.className = 'pstcrd';
 
-    postCard.appendChild(buildAvatar(userId, username, 'pstavt'));
+    postCard.appendChild(buildAvatar(userId, name, 'pstavt'));
 
     const postHeader = document.createElement('div');
     postHeader.className = 'psthdr';
@@ -620,7 +622,7 @@ const createPost = post => {
     postAuthor.setAttribute('hx-get', `/user/${userId}`);
     postAuthor.setAttribute('hx-target', 'body');
     postAuthor.setAttribute('hx-push-url', 'true');
-    postAuthor.textContent = username;
+    postAuthor.textContent = name;
 
     postHeader.appendChild(buildAuthorLine(post.tag, postAuthor, 'pstaut-wrap'));
     postHeader.appendChild(buildTimeTooltip(timeAgo, fullDate, 'psttme'));

@@ -411,39 +411,9 @@ window.destroyAllAdmin3DViewers = function() {
     activeAdmin3DViewers.clear();
 };
 
-window.updateAdminTabIndicator = function() {
-    const indicator = document.querySelector('.tabcnt:not(.adm-cat-tabs) .tabind');
-    const activeTab = document.querySelector('.tabcnt:not(.adm-cat-tabs) .tabbtn.active');
-    if (indicator && activeTab) {
-        indicator.style.left = activeTab.offsetLeft + 'px';
-        indicator.style.width = activeTab.offsetWidth + 'px';
-        indicator.style.height = activeTab.offsetHeight + 'px';
-        indicator.style.top = activeTab.offsetTop + 'px';
-        const list = indicator.parentElement;
-        const left = activeTab.offsetLeft;
-        const right = left + activeTab.offsetWidth;
-        if (left < list.scrollLeft) {
-            list.scrollLeft = left;
-        } else if (right > list.scrollLeft + list.clientWidth) {
-            list.scrollLeft = right - list.clientWidth;
-        }
-    }
-};
-
-window.updateAssetTabIndicator = function() {
-    const indicator = document.querySelector('.adm-cat-tabs .tabind');
-    const activeTab = document.querySelector('.adm-cat-tabs .tabbtn.active');
-    if (indicator && activeTab) {
-        indicator.style.left = activeTab.offsetLeft + 'px';
-        indicator.style.width = activeTab.offsetWidth + 'px';
-        indicator.style.height = activeTab.offsetHeight + 'px';
-        indicator.style.top = activeTab.offsetTop + 'px';
-    }
-};
-
 window.updateAdminViewportHeight = function() {
-    const activeContent = document.querySelector('.settabcntnt.active');
-    const viewport = document.querySelector('.settabvwp');
+    const viewport = document.querySelector('.adm-main-tabs > .settabvwp');
+    const activeContent = viewport?.querySelector('.settabcntnt.active');
     if (activeContent && viewport) {
         viewport.style.height = activeContent.offsetHeight + 'px';
         if (window.adminHeightTimeout) {
@@ -542,11 +512,12 @@ document.addEventListener('submit', async event => {
 });
 
 window.switchAdminTab = function(tabName, event) {
-    const tabs = Array.from(document.querySelectorAll('.tabcnt:not(.adm-cat-tabs) .tabbtn'));
+    const tabs = document.querySelectorAll('.adm-main-tab-list .tabbtn');
     const clickedTab = event ? event.currentTarget : null;
     if (!clickedTab) return;
 
-    const currentContent = document.querySelector('.settabcntnt.active');
+    const viewport = document.querySelector('.adm-main-tabs > .settabvwp');
+    const currentContent = viewport?.querySelector('.settabcntnt.active');
     const targetContent = document.getElementById('tab-' + tabName);
     if (!targetContent) return;
 
@@ -569,16 +540,14 @@ window.switchAdminTab = function(tabName, event) {
         tab.removeAttribute('aria-current');
     });
     clickedTab.classList.add('active');
-    if (imageQueue) clickedTab.setAttribute('aria-current', 'page');
+    clickedTab.setAttribute('aria-current', 'page');
 
-    window.updateAdminTabIndicator();
     window.updateAdminUrl(tabName);
 
     if (tabName === 'servers' && window.fetchAdminGServers) {
         window.fetchAdminGServers();
     }
 
-    const viewport = document.querySelector('.settabvwp');
     const currentHeight = currentContent ? currentContent.offsetHeight : 0;
 
     if (viewport) {
@@ -822,19 +791,19 @@ window.renderAdminLogsTable = function(data) {
     window.updateAdminViewportHeight();
 };
 
+const selectAdminCategory = event => {
+    const selected = event?.currentTarget;
+    selected?.closest('.adm-tab-list').querySelectorAll('button').forEach(button => {
+        const active = button === selected;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+    });
+};
+
 window.filterAdminAssetCategory = function(category, event) {
     const filterInput = document.getElementById('admAssetFilter');
     if (filterInput) filterInput.value = category;
-
-    const clickedBtn = event ? event.currentTarget : null;
-    if (clickedBtn) {
-        document.querySelectorAll('.adm-cat-tabs .tabbtn').forEach(btn => {
-            btn.classList.remove('active');
-        });
-        clickedBtn.classList.add('active');
-        window.updateAssetTabIndicator();
-    }
-
+    selectAdminCategory(event);
     window.fetchAdminAssets(1);
 };
 
@@ -994,30 +963,10 @@ window.confirmRejectAsset = function(id, revision, event) {
     window.reviewAdminAsset(id, revision, 'reject', note);
 };
 
-window.updateShopItemTabIndicator = function() {
-    const indicator = document.querySelector('.adm-shopcat-tabs .tabind');
-    const activeTab = document.querySelector('.adm-shopcat-tabs .tabbtn.active');
-    if (indicator && activeTab) {
-        indicator.style.left = activeTab.offsetLeft + 'px';
-        indicator.style.width = activeTab.offsetWidth + 'px';
-        indicator.style.height = activeTab.offsetHeight + 'px';
-        indicator.style.top = activeTab.offsetTop + 'px';
-    }
-};
-
 window.filterAdminShopItemCategory = function(category, event) {
     const filterInput = document.getElementById('admShopItemFilter');
     if (filterInput) filterInput.value = category;
-
-    const clickedBtn = event ? event.currentTarget : null;
-    if (clickedBtn) {
-        document.querySelectorAll('.adm-shopcat-tabs .tabbtn').forEach(btn => {
-            btn.classList.remove('active');
-        });
-        clickedBtn.classList.add('active');
-        window.updateShopItemTabIndicator();
-    }
-
+    selectAdminCategory(event);
     window.fetchAdminShopItems(1);
 };
 
@@ -1830,18 +1779,7 @@ const initAdminPage = () => {
     if (adminPollTimer) clearInterval(adminPollTimer);
     initAdminFilter();
 
-    setTimeout(() => {
-        window.updateAdminTabIndicator();
-        window.updateAssetTabIndicator();
-        window.updateShopItemTabIndicator();
-        window.updateAdminViewportHeight();
-    }, 50);
-    setTimeout(() => {
-        window.updateAdminTabIndicator();
-        window.updateAssetTabIndicator();
-        window.updateShopItemTabIndicator();
-        window.updateAdminViewportHeight();
-    }, 150);
+    window.updateAdminViewportHeight();
 
     updateLiveUptime();
     adminUptimeTimer = setInterval(updateLiveUptime, 1000);
@@ -1861,12 +1799,7 @@ document.addEventListener('htmx:beforeTransition', () => {
     if (adminPollTimer) clearInterval(adminPollTimer);
 });
 
-window.addEventListener('resize', () => {
-    window.updateAdminTabIndicator();
-    window.updateAssetTabIndicator();
-    window.updateShopItemTabIndicator();
-    window.updateAdminViewportHeight();
-});
+window.addEventListener('resize', window.updateAdminViewportHeight);
 window.fetchAdminGameMedia = async function() {
     const grid = document.getElementById('admGameMediaGrid');
     if (!grid) return;

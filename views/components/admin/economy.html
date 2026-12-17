@@ -1,0 +1,127 @@
+<section class="setcrd adm-economy" aria-labelledby="adminEconomyTitle" hx-boost="false">
+    <div class="adm-economy-heading">
+        <h3 class="setttl" id="adminEconomyTitle">Economy</h3>
+        <nav class="tablst adm-tab-list" aria-label="Activity period">
+            <a class="tabbtn adm-tab-link{{if eq .Days 7}} active{{end}}" href="/admin?tab=economy&amp;days=7"{{if eq .Days 7}} aria-current="page"{{end}}>Last 7 days</a>
+            <a class="tabbtn adm-tab-link{{if eq .Days 30}} active{{end}}" href="/admin?tab=economy&amp;days=30"{{if eq .Days 30}} aria-current="page"{{end}}>Last 30 days</a>
+        </nav>
+    </div>
+    <div class="adm-grid">
+        <section class="adm-card" aria-labelledby="economyWallets">
+            <div class="adm-cardhdr"><h4 class="adm-cardttl" id="economyWallets">Current balances</h4></div>
+            <dl class="adm-rowlst">
+                <div class="adm-row"><dt class="adm-lbl">Vertices in wallets</dt><dd class="adm-val">{{.Vertices}}</dd></div>
+                <div class="adm-row"><dt class="adm-lbl">Tickets in wallets</dt><dd class="adm-val">{{.Tickets}}</dd></div>
+                <div class="adm-row"><dt class="adm-lbl">Wallets with funds</dt><dd class="adm-val">{{.FundedWallets}}</dd></div>
+            </dl>
+        </section>
+        <section class="adm-card" aria-labelledby="economyMarket">
+            <div class="adm-cardhdr"><h4 class="adm-cardttl" id="economyMarket">Market activity</h4></div>
+            {{if .MarketTracking}}
+            {{$purchase := index .Activity "purchase"}}
+            {{$resale := index .Activity "resale"}}
+            <dl class="adm-rowlst">
+                <div class="adm-row"><dt class="adm-lbl">Shop purchases</dt><dd class="adm-val">{{$purchase.Count}}</dd></div>
+                <div class="adm-row"><dt class="adm-lbl">Special resales</dt><dd class="adm-val">{{$resale.Count}}</dd></div>
+                <div class="adm-row"><dt class="adm-lbl">Currency exchanges</dt><dd class="adm-val">{{(index .Activity "exchange").Count}}</dd></div>
+                <div class="adm-row">
+                    <dt class="adm-lbl">Shop spend</dt>
+                    <dd class="adm-val adm-economy-amount">
+                        {{if $purchase.Vertices}}<span>{{$purchase.Vertices}} Vertices</span>{{end}}
+                        {{if $purchase.Tickets}}<span>{{$purchase.Tickets}} Tickets</span>{{end}}
+                        {{if not (or $purchase.Vertices $purchase.Tickets)}}–{{end}}
+                    </dd>
+                </div>
+                <div class="adm-row"><dt class="adm-lbl">Spent on resales</dt><dd class="adm-val">{{$resale.Vertices}} Vertices</dd></div>
+            </dl>
+            {{else}}
+            <p class="setinf">Apply the economy migration to track shop purchases, Special resales, and currency exchanges.</p>
+            {{end}}
+        </section>
+        <section class="adm-card" aria-labelledby="economyCommunity">
+            <div class="adm-cardhdr"><h4 class="adm-cardttl" id="economyCommunity">Trades and rewards</h4></div>
+            <dl class="adm-rowlst">
+                <div class="adm-row"><dt class="adm-lbl">Completed trades</dt><dd class="adm-val">{{(index .Activity "trade").Count}}</dd></div>
+                <div class="adm-row"><dt class="adm-lbl">Gifts sent</dt><dd class="adm-val">{{(index .Activity "gift").Count}}</dd></div>
+                <div class="adm-row"><dt class="adm-lbl">Promo redemptions</dt><dd class="adm-val">{{(index .Activity "redemption").Count}}</dd></div>
+            </dl>
+        </section>
+    </div>
+</section>
+
+<section class="setcrd adm-economy" aria-labelledby="economyLeaders" hx-boost="false">
+    <h3 class="setttl" id="economyLeaders">Richest users</h3>
+    <p class="setinf">Top 10 current balances at {{.TicketsPerVertex}} Tickets per Vertex.</p>
+    <div class="adm-tblcnt" role="region" aria-labelledby="economyLeaders" tabindex="0">
+        <table class="adm-usrtbl">
+            <thead>
+                <tr><th scope="col">User</th><th scope="col" class="adm-economy-number">Vertices</th><th scope="col" class="adm-economy-number">Tickets</th><th scope="col" class="adm-economy-number">Total in Tickets</th></tr>
+            </thead>
+            <tbody>
+                {{range .Leaders}}
+                <tr>
+                    <td><a class="adm-owner-link" href="/admin/users/{{.UserID}}">@{{.Username}}</a></td>
+                    <td class="adm-economy-number">{{.Vertices}}</td>
+                    <td class="adm-economy-number">{{.Tickets}}</td>
+                    <td class="adm-economy-number">{{.Balance}}</td>
+                </tr>
+                {{else}}
+                <tr><td class="adm-tblemt" colspan="4">No funded wallets.</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="setcrd adm-economy" aria-labelledby="economyTransactions" hx-boost="false">
+    <h3 class="setttl" id="economyTransactions">Transactions</h3>
+    <p class="setinf">{{if .MarketTracking}}Shop purchases, Special resales, and currency exchanges appear from the start of tracking. {{end}}Trades, gifts, and promo redemptions include earlier records that are still available.</p>
+    <div class="adm-tblcnt" role="region" aria-labelledby="economyTransactions" tabindex="0">
+        <table class="adm-usrtbl">
+            <thead>
+                <tr><th scope="col">Date (UTC)</th><th scope="col">Type</th><th scope="col">Users</th><th scope="col">Item</th><th scope="col">Amount</th></tr>
+            </thead>
+            <tbody>
+                {{range .Transactions}}
+                <tr>
+                    <td><time datetime="{{.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.CreatedAt.UTC.Format "Jan 2, 15:04"}}</time></td>
+                    <td>{{.Label}}</td>
+                    <td>
+                        {{template "components/admin/economy_user" .Actor}}
+                        {{if or (eq .Kind "resale") (eq .Kind "trade") (eq .Kind "gift")}}
+                        {{if eq .Kind "trade"}} with {{else}} to {{end}}{{template "components/admin/economy_user" .Counterparty}}
+                        {{end}}
+                    </td>
+                    <td>
+                        {{if .ItemName}}<a class="adm-owner-link" href="/shop/item/{{.ItemID}}">{{.ItemName}}</a>{{else if .ItemID}}Item #{{.ItemID}}{{else}}–{{end}}
+                        {{if .Serial}} #{{.Serial}}{{end}}
+                    </td>
+                    <td class="adm-economy-amount">
+                        {{if eq .Kind "exchange"}}
+                        <span>{{printf "%+d" .Vertices}} Vertices</span><span>{{printf "%+d" .Tickets}} Tickets</span>
+                        {{else if eq .Kind "trade"}}
+                        {{if .Vertices}}<span>{{.Vertices}} Vertices sent</span>{{end}}
+                        {{if .CounterpartyVertices}}<span>{{.CounterpartyVertices}} Vertices returned</span>{{end}}
+                        {{if not (or .Vertices .CounterpartyVertices)}}Items only{{end}}
+                        {{else if or .Vertices .Tickets}}
+                        {{if .Vertices}}<span>{{.Vertices}} Vertices</span>{{end}}
+                        {{if .Tickets}}<span>{{.Tickets}} Tickets</span>{{end}}
+                        {{else}}–{{end}}
+                    </td>
+                </tr>
+                {{else}}
+                <tr><td class="adm-tblemt" colspan="5">No transactions in the last {{.Days}} days.</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{if gt .Pages 1}}
+    <nav class="adm-pgncnt" aria-label="Transaction pages">
+        <span class="adm-pgntxt">Page {{.Page}} of {{.Pages}}</span>
+        <div class="adm-pgnbtns">
+            {{if .Previous}}<a class="primary hpyprim hpyinl hpysm" href="/admin?tab=economy&amp;days={{.Days}}&amp;economy_page={{.Previous}}"><span>Previous</span></a>{{end}}
+            {{if .Next}}<a class="primary hpyprim hpyinl hpysm" href="/admin?tab=economy&amp;days={{.Days}}&amp;economy_page={{.Next}}"><span>Next</span></a>{{end}}
+        </div>
+    </nav>
+    {{end}}
+</section>

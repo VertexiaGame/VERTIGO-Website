@@ -56,7 +56,10 @@ func TestAccountPrivacyMySQL(t *testing.T) {
 		"../database/migrations/007_messages.sql",
 		"../database/migrations/008_group_messages.sql",
 		"../database/migrations/009_archived_messages.sql",
+		"../database/migrations/014_promo_codes.sql",
+		"../database/migrations/015_trades.sql",
 		"../database/migrations/021_shop_gifts.sql",
+		"../database/migrations/022_economy_transactions.sql",
 	} {
 		source, err := os.ReadFile(path)
 		if err != nil {
@@ -76,6 +79,8 @@ func TestAccountPrivacyMySQL(t *testing.T) {
 	exec(`INSERT INTO users (id, username, displayname, mail, password, description, unikey, last_online, creation_date)
 		VALUES (1, 'closed', 'Closed', 'owner@example.test', 'secret-hash', '', 'private-studio-key', NOW(), NOW()),
 		       (2, 'other', 'Other', 'other@example.test', 'other-hash', '', 'other-key', NOW(), NOW())`)
+	exec(`INSERT INTO economy_transactions (kind, actor_id, counterparty_id, vertices, tickets)
+		VALUES ('exchange', 1, NULL, -2, 20), ('resale', 2, 1, 200, 0), ('purchase', 2, NULL, 400, 0)`)
 	exec("INSERT INTO community_images (owner_id, name, content_type, content) VALUES (1, 'own', 'image/png', X'FF00'), (2, 'other', 'image/png', X'01')")
 	exec("INSERT INTO games (id, name, creatorid) VALUES (1, 'Owned', 1), (2, 'Other game', 2)")
 	exec("INSERT INTO comments (id, target_type, target_id, user_id, body) VALUES (1, 'game', 2, 1, 'own comment')")
@@ -160,6 +165,11 @@ func TestAccountPrivacyMySQL(t *testing.T) {
 	if !bytes.Contains(entries["account.json"], []byte("owner@example.test")) || !bytes.Contains(entries["community-images.json"], []byte("/wA=")) {
 		t.Fatal("account or image missing from export")
 	}
+	economy := entries["economy-transactions.json"]
+	if !bytes.Contains(economy, []byte(`"exchange"`)) || !bytes.Contains(economy, []byte(`"resale"`)) ||
+		bytes.Contains(economy, []byte(`"purchase"`)) {
+		t.Fatalf("incorrect economy export: %s", economy)
+	}
 	if !bytes.Contains(entries["messages-sent.json"], []byte("sent message")) {
 		t.Fatal("sent message missing from export")
 	}
@@ -218,6 +228,8 @@ func TestAccountPrivacyMySQL(t *testing.T) {
 	}
 	count("SELECT COUNT(*) FROM users WHERE id = 1", 0)
 	count("SELECT COUNT(*) FROM account_closures", 0)
+	count("SELECT COUNT(*) FROM economy_transactions WHERE kind = 'exchange' AND actor_id IS NULL", 1)
+	count("SELECT COUNT(*) FROM economy_transactions WHERE kind = 'resale' AND counterparty_id IS NULL", 1)
 	count("SELECT COUNT(*) FROM message_threads", 0)
 	count("SELECT COUNT(*) FROM direct_messages", 0)
 	count("SELECT COUNT(*) FROM message_groups WHERE id = 1 AND created_by IS NULL", 1)
