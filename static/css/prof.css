@@ -399,6 +399,18 @@
     }
 }
 
+.prf-avatar-preview {
+    position: relative;
+    width: 100%;
+}
+
+.primary.prf-avatar-toggle {
+    top: 12px;
+    right: 12px;
+    left: auto;
+    z-index: 1;
+}
+
 .prfchrcrd {
     width: 100% !important;
     max-width: 100% !important;
@@ -409,15 +421,22 @@
     background: transparent;
     border-radius: 0;
     overflow: hidden;
+    position: relative !important;
+}
+
+.prfchrcrd[hidden] {
+    display: none !important;
+}
+
+#avatar3d {
     cursor: grab;
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
     overscroll-behavior: contain;
-    position: relative !important;
 }
 
-.prfchrcrd:active {
+#avatar3d:active {
     cursor: grabbing;
 }
 

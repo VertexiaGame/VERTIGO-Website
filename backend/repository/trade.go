@@ -136,7 +136,9 @@ const tradePartyJoins = ` FROM users u LEFT JOIN trade_preferences p ON p.user_i
 const tradePartyAllowed = `u.hide_inventory = 0 AND COALESCE(p.enabled, 1) = 1 AND ac.user_id IS NULL
 	AND NOT EXISTS (SELECT 1 FROM modhist m WHERE m.uid = u.id AND ` + activeBanCondition + `)`
 
-const tradePartyQuery = `SELECT u.username, u.displayname, u.bucks, ` + tradePartyAllowed + tradePartyJoins + ` WHERE u.id = ?`
+const tradePartyOldEnough = `COALESCE(u.creation_date <= NOW() - INTERVAL 7 DAY, 0)`
+
+const tradePartyQuery = `SELECT u.username, u.displayname, u.bucks, ` + tradePartyAllowed + `, ` + tradePartyOldEnough + tradePartyJoins + ` WHERE u.id = ?`
 
 type tradeReader interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
@@ -144,15 +146,21 @@ type tradeReader interface {
 
 func readTradeParty(ctx context.Context, reader tradeReader, id int) (models.TradeParty, error) {
 	party := models.TradeParty{ID: id}
-	var allowed bool
-	err := reader.QueryRowContext(ctx, tradePartyQuery, id).Scan(&party.Username, (*escapedText)(&party.DisplayName), &party.Vertices, &allowed)
+	var allowed, oldEnough bool
+	err := reader.QueryRowContext(ctx, tradePartyQuery, id).Scan(&party.Username, (*escapedText)(&party.DisplayName), &party.Vertices, &allowed, &oldEnough)
 	if errors.Is(err, sql.ErrNoRows) {
 		return party, models.ErrTradeNotFound
 	}
-	if err == nil && !allowed {
-		err = models.ErrTradePrivate
+	if err != nil {
+		return party, err
 	}
-	return party, err
+	if !allowed {
+		return party, models.ErrTradePrivate
+	}
+	if !oldEnough {
+		return party, models.ErrTradeAccountAge
+	}
+	return party, nil
 }
 
 func (r *TradeRepository) CanTrade(ctx context.Context, viewer, other int) bool {
@@ -161,7 +169,7 @@ func (r *TradeRepository) CanTrade(ctx context.Context, viewer, other int) bool 
 	}
 	var count int
 	err := r.shop.db.QueryRowContext(ctx, `SELECT COUNT(*)`+tradePartyJoins+
-		` WHERE u.id IN (?, ?) AND `+tradePartyAllowed,
+		` WHERE u.id IN (?, ?) AND `+tradePartyAllowed+` AND `+tradePartyOldEnough,
 		viewer, other).Scan(&count)
 	return err == nil && count == 2
 }

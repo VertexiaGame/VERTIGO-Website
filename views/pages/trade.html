@@ -44,16 +44,21 @@
                     <input type="hidden" name="csrf" value="{{.CSRF}}">
                     {{if .Incoming}}
                     <button class="primary hpydng hpyinl hpysm" type="submit" name="action" value="decline"><span>Decline</span></button>
-                    {{if .CanAccept}}
+                    {{if .CanCounter}}
                     <a class="primary hpywrn hpyinl hpysm trade-link" href="/trades/{{.Offer.ID}}/counter"><span>Counter</span></a>
+                    {{if not .ContentsError}}
                     <button class="primary hpysuc hpyinl hpysm" type="submit" name="action" value="accept"><span>Accept</span></button>
+                    {{end}}
                     {{end}}
                     {{else}}
                     <button class="primary hpydng hpyinl hpysm" type="submit" name="action" value="cancel"><span>Cancel Offer</span></button>
                     {{end}}
                 </form>
             </div>
-            {{if and .Incoming (not .CanAccept)}}<p class="trade-muted">Trading is unavailable between these accounts.</p>{{end}}
+            {{if .Incoming}}
+            {{if not .CanCounter}}<p class="trade-muted">Trading is unavailable between these accounts.</p>
+            {{else if and .ContentsError (not .TradeError)}}<p class="trade-muted">{{.ContentsError}}</p>{{end}}
+            {{end}}
             {{end}}
             {{if or .Offer.CounterOf .Offer.CounterID}}
             <nav class="trade-actions" aria-label="Related offers">

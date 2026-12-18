@@ -636,16 +636,6 @@
         refreshTabIndicator();
         const gift = document.querySelector('#shopGiftDialog form');
         if (gift) gift.onsubmit = sendShopGift;
-        var bar = document.getElementById('shpitmBarSearch');
-        if (bar && !bar._itemBound) {
-            bar._itemBound = true;
-            bar.addEventListener('keydown', function(e){
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    window.location.href = '/shop?q=' + encodeURIComponent(bar.value.trim());
-                }
-            });
-        }
         document.querySelectorAll('.avtldimg').forEach(function(img){
             if (img.complete) img.classList.add('ld');
             else {

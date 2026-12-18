@@ -690,6 +690,7 @@ export class AvatarViewer {
 
     animate() {
         this.animationId = requestAnimationFrame(() => this.animate());
+        if (this.container.hidden) return;
         this.updateCameraPosition();
         if (this.renderer && this.scene && this.camera) {
             this.renderer.render(this.scene, this.camera);

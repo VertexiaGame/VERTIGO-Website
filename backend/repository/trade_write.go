@@ -49,10 +49,7 @@ func validateTradeTerms(terms models.TradeTerms) error {
 			seen[id] = true
 		}
 	}
-	if len(seen) == 0 && terms.GiveVertices == 0 && terms.ReceiveVertices == 0 {
-		return models.ErrTradeEmpty
-	}
-	return nil
+	return models.ValidateTradeContents(len(terms.Give), len(terms.Receive), terms.GiveVertices > 0 || terms.ReceiveVertices > 0)
 }
 
 func lockTradeCopies(ctx context.Context, tx *sql.Tx, sender, receiver int, terms models.TradeTerms) ([]tradeCopy, error) {

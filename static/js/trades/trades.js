@@ -46,8 +46,14 @@
         }
         event.preventDefault();
         const terms = sides.map(readSide);
-        if (terms.every(side => !side.items.length && !side.vertices)) {
-            feedback.textContent = 'Choose a Special or add Vertices to the offer.';
+        let error = '';
+        if (terms.some(side => side.vertices > 0) && terms.some(side => !side.items.length)) {
+            error = 'Both sides must include at least one Special when trading Vertices.';
+        } else if (terms.every(side => !side.items.length)) {
+            error = 'Choose at least one Special to include in the offer.';
+        }
+        if (error) {
+            feedback.textContent = error;
             feedback.hidden = false;
             return;
         }

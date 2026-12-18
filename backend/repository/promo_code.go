@@ -107,8 +107,13 @@ func (r *ShopRepository) RedeemPromoCode(ctx context.Context, userID int, code s
 	}
 
 	var bucks, bits int64
-	if err := tx.QueryRowContext(ctx, `SELECT bucks, bits FROM users WHERE id = ? FOR UPDATE`, userID).Scan(&bucks, &bits); err != nil {
+	var oldEnough bool
+	if err := tx.QueryRowContext(ctx, `SELECT bucks, bits, COALESCE(creation_date <= NOW() - INTERVAL 3 DAY, 0)
+		FROM users WHERE id = ? FOR UPDATE`, userID).Scan(&bucks, &bits, &oldEnough); err != nil {
 		return promo, err
+	}
+	if !oldEnough {
+		return promo, models.ErrPromoAccountAge
 	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO promo_code_redemptions (promo_code_id, user_id) VALUES (?, ?)`, promo.ID, userID)
 	if duplicateKey(err) {

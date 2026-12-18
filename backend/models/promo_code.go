@@ -7,6 +7,7 @@ var (
 	ErrPromoCodeTaken       = errors.New("That promo code already exists.")
 	ErrPromoCodeNotFound    = errors.New("Invalid promo code.")
 	ErrPromoCodeRedeemed    = errors.New("You already redeemed this code.")
+	ErrPromoAccountAge      = errors.New("Your account must be at least 3 days old to redeem promo codes.")
 	ErrPromoCodeExpired     = errors.New("This promo code has expired.")
 	ErrPromoCodeExhausted   = errors.New("This promo code has reached its redemption limit.")
 	ErrPromoMaxUses         = errors.New("Enter a positive whole number for maximum redemptions.")

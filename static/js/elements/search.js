@@ -1,248 +1,165 @@
-let globalSearchTimer = null;
-let globalSearchCache = new Map();
-let currentSelectedIndex = -1;
+(function () {
+    const searchInputSelector = '.pill .input, .fbd-search input[name="q"]';
+    const scopes = {
+        shop: {
+            path: '/shop', label: 'Shop search', icon: 'cart-shopping', key: 'shop_items',
+            result: item => ({ name: `${item.name} - ${item.type_name || item.type}`, path: `/shop/item/${item.id}` })
+        },
+        users: {
+            path: '/users', label: 'User search', icon: 'user', key: 'users',
+            result: user => ({ name: user.username, path: `/user/${user.id}` })
+        },
+        clans: { path: '/clans', label: 'Clan search', icon: 'users', key: 'clans' },
+        forum: { path: '/forum', label: 'Search all threads', icon: 'comments', key: 'threads' },
+        play: { path: '/play', label: 'Game search', icon: 'gamepad', key: 'games' }
+    };
 
-const escapeSearchHTML = str => {
-    if (!str) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-};
+    let searchInput;
+    let dropdown;
+    let searchTimer;
+    let pendingSearch;
+    let selectedIndex = -1;
 
-const isUserContextPage = () => {
-    const p = window.location.pathname.toLowerCase();
-    return p.startsWith('/user') || p.startsWith('/u/') || p.startsWith('/friends') || p.startsWith('/users');
-};
-
-const getSearchDropdown = pillEl => {
-    let dropdown = pillEl.querySelector('.srch-dropdown');
-    if (!dropdown) {
-        dropdown = document.createElement('div');
-        dropdown.className = 'srch-dropdown';
-        pillEl.appendChild(dropdown);
-    }
-    return dropdown;
-};
-
-const renderSearchDropdown = (dropdown, data, query, isShopPrimary) => {
-    const shopItems = data.shop_items || [];
-    const users = data.users || [];
-
-    let html = '';
-
-    if (isShopPrimary) {
-        html += `
-            <div class="srch-sec">
-                <div class="srch-hdr srch-action-item" data-action="shop-search" data-query="${escapeSearchHTML(query)}">
-                    <i class="fa-solid fa-cart-shopping"></i>
-                    <span>Shop search<span class="srch-cat-cur">(current category)</span></span>
-                </div>
-                ${shopItems.map(item => `
-                    <div class="srch-item" data-type="shop" data-id="${item.id}" data-name="${escapeSearchHTML(item.name)}">
-                        <span>${escapeSearchHTML(item.name)} - ${escapeSearchHTML(item.type_name || item.type)}</span>
-                    </div>
-                `).join('')}
-            </div>
-        `;
-
-        if (users.length > 0) {
-            html += `
-                <div class="srch-sec">
-                    <div class="srch-oth-hdr">Other results</div>
-                    ${users.map(user => `
-                        <div class="srch-item" data-type="user" data-id="${user.id}" data-username="${escapeSearchHTML(user.username)}">
-                            <span>${escapeSearchHTML(user.username)} - User</span>
-                        </div>
-                    `).join('')}
-                </div>
-            `;
-        }
-    } else {
-        html += `
-            <div class="srch-sec">
-                <div class="srch-hdr srch-action-item" data-action="user-search" data-query="${escapeSearchHTML(query)}">
-                    <i class="fa-solid fa-user"></i>
-                    <span>User search<span class="srch-cat-cur">(current category)</span></span>
-                </div>
-                ${users.map(user => `
-                    <div class="srch-item" data-type="user" data-id="${user.id}" data-username="${escapeSearchHTML(user.username)}">
-                        <span>${escapeSearchHTML(user.username)} - User</span>
-                    </div>
-                `).join('')}
-            </div>
-        `;
-
-        if (shopItems.length > 0) {
-            html += `
-                <div class="srch-sec">
-                    <div class="srch-oth-hdr">Other results</div>
-                    ${shopItems.map(item => `
-                        <div class="srch-item" data-type="shop" data-id="${item.id}" data-name="${escapeSearchHTML(item.name)}">
-                            <span>${escapeSearchHTML(item.name)} - ${escapeSearchHTML(item.type_name || item.type)}</span>
-                        </div>
-                    `).join('')}
-                </div>
-            `;
+    function getScope(input) {
+        const section = window.location.pathname.split('/')[1].toLowerCase();
+        if (input.closest('#assetSearch, #itemSearch, #myGamesSearch, #myClansSearch')) return null;
+        switch (section) {
+            case 'shop':
+            case 'clans':
+            case 'forum':
+            case 'play':
+                return scopes[section];
+            default:
+                return scopes.users;
         }
     }
 
-    dropdown.innerHTML = html;
-    dropdown.classList.add('active');
-    currentSelectedIndex = -1;
-};
-
-const performSearch = (input, query) => {
-    const pill = input.closest('.pill');
-    if (!pill) return;
-    const dropdown = getSearchDropdown(pill);
-
-    if (!query) {
-        dropdown.classList.remove('active');
-        dropdown.innerHTML = '';
-        currentSelectedIndex = -1;
-        return;
+    function searchURL(scope, query) {
+        return `${scope.path}?q=${encodeURIComponent(query)}`;
     }
 
-    if (globalSearchCache.has(query)) {
-        renderSearchDropdown(dropdown, globalSearchCache.get(query), query, !isUserContextPage());
-        return;
+    function closeSearch() {
+        clearTimeout(searchTimer);
+        pendingSearch?.abort();
+        dropdown?.classList.remove('active');
+        searchInput = null;
+        selectedIndex = -1;
     }
 
-    fetch(`/api/v1/search?q=${encodeURIComponent(query)}&limit=5`)
-        .then(res => res.json())
-        .then(data => {
-            if (input.value.trim() !== query) return;
-            globalSearchCache.set(query, data);
-            renderSearchDropdown(dropdown, data, query, !isUserContextPage());
-        })
-        .catch(() => {
-            renderSearchDropdown(dropdown, { shop_items: [], users: [] }, query, !isUserContextPage());
+    function searchLink(path, name, className) {
+        const link = document.createElement('a');
+        link.className = className;
+        link.href = path;
+        const label = document.createElement('span');
+        label.textContent = name;
+        link.append(label);
+        return link;
+    }
+
+    function renderResults(container, scope, query, results) {
+        dropdown = container.querySelector('.srch-dropdown');
+        if (!dropdown) {
+            dropdown = document.createElement('div');
+            dropdown.className = 'srch-dropdown';
+            container.append(dropdown);
+        }
+        const action = searchLink(searchURL(scope, query), scope.label, 'srch-hdr srch-action-item');
+        const icon = document.createElement('i');
+        icon.className = `fa-solid fa-${scope.icon}`;
+        icon.setAttribute('aria-hidden', 'true');
+        action.prepend(icon);
+
+        const links = results.map(result => {
+            const { name, path } = scope.result ? scope.result(result) : result;
+            return searchLink(path, name, 'srch-item');
         });
-};
-
-const navigateToSearchResult = itemEl => {
-    if (!itemEl) return;
-    const type = itemEl.dataset.type;
-    const id = itemEl.dataset.id;
-    const name = itemEl.dataset.name;
-    const action = itemEl.dataset.action;
-    const query = itemEl.dataset.query;
-
-    let targetUrl = '/';
-    if (action === 'shop-search') {
-        targetUrl = `/shop?q=${encodeURIComponent(query || '')}`;
-    } else if (action === 'user-search') {
-        targetUrl = `/users?q=${encodeURIComponent(query || '')}`;
-    } else if (type === 'shop') {
-        targetUrl = `/shop?q=${encodeURIComponent(name || '')}`;
-    } else if (type === 'user') {
-        targetUrl = `/user/${id}`;
+        dropdown.replaceChildren(action, ...links);
+        dropdown.classList.add('active');
     }
 
-    const dropdown = itemEl.closest('.srch-dropdown');
-    if (dropdown) dropdown.classList.remove('active');
+    function queueSearch(input, delay) {
+        closeSearch();
+        const scope = getScope(input);
+        const query = input.value.trim();
+        if (!scope || !query) return;
 
-    if (window.navigateWithHistory) {
-        window.navigateWithHistory(targetUrl);
-    } else if (window.htmx) {
-        window.htmx.ajax('GET', targetUrl, { target: 'body' });
-    } else {
-        window.location.href = targetUrl;
-    }
-};
-
-const handleSearchKeyDown = (e, input) => {
-    const pill = input.closest('.pill');
-    if (!pill) return;
-    const dropdown = getSearchDropdown(pill);
-    if (!dropdown.classList.contains('active')) return;
-
-    const items = Array.from(dropdown.querySelectorAll('.srch-item, .srch-action-item'));
-    if (items.length === 0) return;
-
-    if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        currentSelectedIndex = (currentSelectedIndex + 1) % items.length;
-        items.forEach((item, i) => item.classList.toggle('selected', i === currentSelectedIndex));
-        items[currentSelectedIndex].scrollIntoView({ block: 'nearest' });
-    } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        currentSelectedIndex = (currentSelectedIndex - 1 + items.length) % items.length;
-        items.forEach((item, i) => item.classList.toggle('selected', i === currentSelectedIndex));
-        items[currentSelectedIndex].scrollIntoView({ block: 'nearest' });
-    } else if (e.key === 'Enter') {
-        e.preventDefault();
-        if (currentSelectedIndex >= 0 && items[currentSelectedIndex]) {
-            navigateToSearchResult(items[currentSelectedIndex]);
-        } else {
-            const q = input.value.trim();
-            if (q) {
-                dropdown.classList.remove('active');
-                const targetUrl = isUserContextPage() ? `/users?q=${encodeURIComponent(q)}` : `/shop?q=${encodeURIComponent(q)}`;
-                if (window.navigateWithHistory) {
-                    window.navigateWithHistory(targetUrl);
-                } else if (window.htmx) {
-                    window.htmx.ajax('GET', targetUrl, { target: 'body' });
-                } else {
-                    window.location.href = targetUrl;
+        searchInput = input;
+        const controller = new AbortController();
+        pendingSearch = controller;
+        searchTimer = setTimeout(async () => {
+            const category = scope === scopes.play ? 'games' : scope.path.slice(1);
+            const params = new URLSearchParams({ q: query, category });
+            let results = [];
+            try {
+                const response = await fetch(`/api/v1/search?${params}`, { signal: controller.signal });
+                if (response.ok) {
+                    const data = await response.json();
+                    results = data[scope.key] || [];
                 }
+            } catch {
+                // Keep the full search link available if suggestions fail.
             }
+            if (controller.signal.aborted || !input.isConnected || input.value.trim() !== query) return;
+            renderResults(input.closest('.pill, .fbd-search'), scope, query, results);
+        }, delay);
+    }
+
+    function navigate(path) {
+        closeSearch();
+        if (window.navigateWithHistory) {
+            window.navigateWithHistory(path);
+        } else {
+            window.location.href = path;
         }
-    } else if (e.key === 'Escape') {
-        dropdown.classList.remove('active');
-        currentSelectedIndex = -1;
     }
-};
 
-document.addEventListener('input', e => {
-    const input = e.target.closest('.pill .input');
-    if (!input) return;
-    const query = input.value.trim();
-    if (globalSearchTimer) clearTimeout(globalSearchTimer);
-    if (!query) {
-        const pill = input.closest('.pill');
-        if (pill) {
-            const dropdown = pill.querySelector('.srch-dropdown');
-            if (dropdown) dropdown.classList.remove('active');
+    document.addEventListener('input', event => {
+        if (event.target.matches(searchInputSelector)) queueSearch(event.target, 120);
+    });
+
+    document.addEventListener('focusin', event => {
+        if (event.target.matches(searchInputSelector)) {
+            event.target.setAttribute('autocomplete', 'off');
+            queueSearch(event.target, 0);
+        } else if (searchInput && !event.target.closest('.pill, .fbd-search')?.contains(searchInput)) {
+            closeSearch();
         }
-        return;
-    }
-    globalSearchTimer = setTimeout(() => performSearch(input, query), 120);
-});
+    });
 
-document.addEventListener('focusin', e => {
-    const input = e.target.closest('.pill .input');
-    if (!input) return;
-    input.setAttribute('autocomplete', 'off');
-    const query = input.value.trim();
-    if (query) {
-        performSearch(input, query);
-    }
-});
+    document.addEventListener('keydown', event => {
+        const input = event.target;
+        if (!input.matches(searchInputSelector) || event.defaultPrevented || event.isComposing) return;
+        const scope = getScope(input);
+        if (!scope) return;
 
-document.addEventListener('keydown', e => {
-    const input = e.target.closest('.pill .input');
-    if (!input) return;
-    handleSearchKeyDown(e, input);
-});
+        const links = input === searchInput && dropdown?.classList.contains('active') ? dropdown.children : [];
+        if (event.key === 'Enter' && input.value.trim()) {
+            event.preventDefault();
+            navigate(links[selectedIndex]?.getAttribute('href') || searchURL(scope, input.value.trim()));
+        } else if (event.key === 'Escape') {
+            closeSearch();
+        } else if (links.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+            event.preventDefault();
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            const start = selectedIndex < 0 && step === -1 ? 0 : selectedIndex;
+            selectedIndex = (start + step + links.length) % links.length;
+            Array.from(links).forEach((link, index) => link.classList.toggle('selected', index === selectedIndex));
+            links[selectedIndex].scrollIntoView({ block: 'nearest' });
+        }
+    });
 
-document.addEventListener('click', e => {
-    const item = e.target.closest('.srch-item, .srch-action-item');
-    if (item) {
-        navigateToSearchResult(item);
-        return;
-    }
+    document.addEventListener('click', event => {
+        const link = event.target.closest('.srch-dropdown a');
+        if (link && !event.defaultPrevented && event.button === 0 &&
+            !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+            event.preventDefault();
+            navigate(link.getAttribute('href'));
+        } else if (searchInput && !event.target.closest('.pill, .fbd-search')?.contains(searchInput)) {
+            closeSearch();
+        }
+    });
 
-    if (!e.target.closest('.pill')) {
-        document.querySelectorAll('.srch-dropdown.active').forEach(d => d.classList.remove('active'));
-        currentSelectedIndex = -1;
-    }
-});
-
-document.addEventListener('htmx:beforeTransition', () => {
-    document.querySelectorAll('.srch-dropdown.active').forEach(d => d.classList.remove('active'));
-    currentSelectedIndex = -1;
-});
+    document.addEventListener('htmx:beforeSwap', event => {
+        if (event.detail.target === document.body) closeSearch();
+    });
+})();

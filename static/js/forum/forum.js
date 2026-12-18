@@ -1,70 +1,6 @@
 import { initImageGalleries, initImageUploads } from '../image-attachments.js';
 
 (function () {
-    var filterForumBoards = function (rawQuery) {
-        var input = document.getElementById('fbdSearchInput');
-        var list = document.getElementById('fbdList');
-        if (!list) return;
-
-        var q = (rawQuery !== undefined ? rawQuery : (input ? input.value : '')).trim().toLowerCase();
-        var shown = 0;
-        var cards = list.querySelectorAll('.fbd-card');
-
-        cards.forEach(function (card) {
-            var name = (card.getAttribute('data-board-name') || '').toLowerCase();
-            var desc = (card.getAttribute('data-board-desc') || '').toLowerCase();
-            var match = !q || name.indexOf(q) !== -1 || desc.indexOf(q) !== -1;
-            var wasHidden = card.hidden;
-            card.hidden = !match;
-            if (match) {
-                shown++;
-                if (wasHidden) {
-                    card.classList.remove('is-filtered-in');
-                    void card.offsetWidth;
-                    card.classList.add('is-filtered-in');
-                }
-            } else {
-                card.classList.remove('is-filtered-in');
-            }
-        });
-
-        var empty = document.getElementById('fbdSearchEmpty');
-        if (empty) empty.hidden = !(q && shown === 0);
-    };
-
-    var filterForumThreads = function (rawQuery) {
-        var input = document.getElementById('fthSearchInput');
-        var list = document.getElementById('fthList');
-        if (!list) return;
-
-        var q = (rawQuery !== undefined ? rawQuery : (input ? input.value : '')).trim().toLowerCase();
-        var shown = 0;
-        var rows = list.querySelectorAll('.forum-thread-item');
-
-        rows.forEach(function (row) {
-            var title = (row.getAttribute('data-thread-title') || '').toLowerCase();
-            var author = (row.getAttribute('data-thread-author') || '').toLowerCase();
-            var match = !q || title.indexOf(q) !== -1 || author.indexOf(q) !== -1;
-            var wasHidden = row.hidden;
-            row.hidden = !match;
-            if (match) {
-                shown++;
-                if (wasHidden) {
-                    row.style.animation = 'none';
-                    row.classList.add('is-filtered-in');
-                    void row.offsetWidth;
-                    row.style.animation = '';
-                }
-            }
-        });
-
-        var table = document.getElementById('fthTable');
-        var empty = document.getElementById('fthSearchEmpty');
-        var noneFound = !!(q && shown === 0);
-        if (table) table.hidden = noneFound;
-        if (empty) empty.hidden = !noneFound;
-    };
-
     var sortForumThreads = async function (link) {
         var results = document.getElementById('fthResults');
         var error = document.getElementById('fthSortError');
@@ -88,8 +24,6 @@ import { initImageGalleries, initImageUploads } from '../image-attachments.js';
             if (!results.isConnected || controller.signal.aborted) return;
             results.innerHTML = replacement.innerHTML;
             if (window.htmx) window.htmx.process(results);
-            var input = document.getElementById('fthSearchInput');
-            if (input && input.value) filterForumThreads(input.value);
             document.querySelectorAll('#forumBoardPane .fbd-sort-btn').forEach(function (item) {
                 var active = item === link;
                 item.classList.toggle('is-active', active);
@@ -293,37 +227,6 @@ import { initImageGalleries, initImageUploads } from '../image-attachments.js';
             replyForm.addEventListener('submit', function (event) {
                 event.preventDefault();
                 submitForumReply(replyForm);
-            });
-        }
-        var boardInput = document.getElementById('fbdSearchInput');
-        if (boardInput && boardInput.dataset.fbdBound !== '1') {
-            boardInput.dataset.fbdBound = '1';
-            boardInput.addEventListener('input', function () {
-                filterForumBoards(boardInput.value);
-            });
-        }
-        if (boardInput && boardInput.value) filterForumBoards(boardInput.value);
-
-        var threadInput = document.getElementById('fthSearchInput');
-        if (threadInput && threadInput.dataset.fbdBound !== '1') {
-            threadInput.dataset.fbdBound = '1';
-            threadInput.addEventListener('input', function () {
-                filterForumThreads(threadInput.value);
-            });
-        }
-        if (threadInput && threadInput.value) filterForumThreads(threadInput.value);
-
-        var barInput = document.getElementById('forumBarSearch');
-        if (barInput && barInput.dataset.fbdBound !== '1') {
-            barInput.dataset.fbdBound = '1';
-            barInput.addEventListener('input', function () {
-                if (document.getElementById('fthList')) {
-                    if (threadInput) threadInput.value = barInput.value;
-                    filterForumThreads(barInput.value);
-                } else if (document.getElementById('fbdList')) {
-                    if (boardInput) boardInput.value = barInput.value;
-                    filterForumBoards(barInput.value);
-                }
             });
         }
     };

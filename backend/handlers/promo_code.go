@@ -46,7 +46,7 @@ func RedeemPost(c fiber.Ctx) error {
 	switch {
 	case err == nil:
 		return renderRedeem(c, "", "", &reward)
-	case errors.Is(err, models.ErrPromoCodeNotFound), errors.Is(err, models.ErrPromoCodeRedeemed),
+	case errors.Is(err, models.ErrPromoCodeNotFound), errors.Is(err, models.ErrPromoCodeRedeemed), errors.Is(err, models.ErrPromoAccountAge),
 		errors.Is(err, models.ErrPromoCodeExpired), errors.Is(err, models.ErrPromoCodeExhausted),
 		errors.Is(err, models.ErrPromoItemUnavailable), errors.Is(err, models.ErrPromoItemOwned), errors.Is(err, models.ErrPromoBalanceLimit):
 		c.Status(fiber.StatusUnprocessableEntity)

@@ -25,7 +25,7 @@ window.updateItemTabIndicator = function() {
             <span class="title">Shop</span>
             <div class="pill">
                 <img src="/static/useful/icons/search.png" class="icon" alt="Search">
-                <input type="text" class="input" placeholder="search" id="shpitmBarSearch" autocomplete="off" onkeydown="if(event.key==='Enter'){window.location.href='/shop?q='+encodeURIComponent(this.value)}">
+                <input type="text" class="input" placeholder="search items" aria-label="Search items" autocomplete="off">
             </div>
             <div class="barbtns">
                 {{if .IsAdmin}}<a href="/create/items/{{.Item.ID}}/edit" class="button barbtn">Edit Item</a>{{end}}

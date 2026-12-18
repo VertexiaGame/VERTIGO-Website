@@ -48,6 +48,23 @@ func ForumIndexGet(c fiber.Ctx) error {
 		return internalErrorPage(c, errors.New("Forum service unavailable"))
 	}
 
+	if q := searchQuery(c); q != "" {
+		total, err := service.Forum.CountSearchThreads(q)
+		if err != nil {
+			return internalErrorPage(c, fmt.Errorf("forum search count failed: %w", err))
+		}
+		page, pages := forumPage(c.Query("page"), total)
+		threads, err := service.Forum.SearchThreads(q, forumPageSize, (page-1)*forumPageSize)
+		if err != nil {
+			return internalErrorPage(c, fmt.Errorf("forum search failed: %w", err))
+		}
+		enrichForumThreadTags(threads)
+		return Render(c, "pages/forum", fiber.Map{
+			"Title": "Thread Search - Forum - VERTEXIA", "Query": q, "Threads": threads,
+			"Page": page, "Pages": pages, "PrevPage": page - 1, "NextPage": page + 1,
+		})
+	}
+
 	boards, err := service.Forum.GetBoards()
 	if err != nil {
 		return internalErrorPage(c, fmt.Errorf("VERTEXIA DB Error: Failed to fetch forum boards: %v", err))

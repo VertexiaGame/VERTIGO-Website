@@ -3,6 +3,7 @@ package repository
 import (
 	"database/sql"
 	"errors"
+	"strings"
 
 	"vertexia-frontend/backend/models"
 )
@@ -54,14 +55,16 @@ func (r *ForumRepository) GetBoardByID(id int) (*models.ForumBoard, error) {
 	return &b, nil
 }
 
+const forumThreadFrom = `
+	FROM forum_threads t
+	LEFT JOIN users u ON u.id = t.user_id`
+
 const forumThreadSelect = `
 	SELECT t.id, t.board_id, t.user_id,
 	       COALESCE(u.username, 'Player'), COALESCE(u.displayname, ''),
 	       t.title, t.body,
 	       (SELECT COUNT(*) FROM forum_replies r WHERE r.thread_id = t.id) AS replies_count,
-	       t.pinned, t.locked, t.created_at, t.updated_at
-	FROM forum_threads t
-	LEFT JOIN users u ON u.id = t.user_id`
+	       t.pinned, t.locked, t.created_at, t.updated_at` + forumThreadFrom
 
 func scanForumThread(scanner interface{ Scan(dest ...any) error }) (*models.ForumThread, error) {
 	var t models.ForumThread
@@ -100,10 +103,14 @@ func (r *ForumRepository) GetThreadsByBoard(boardID int, sortBy string, limit, o
 		orderBy = "t.pinned DESC, t.created_at ASC, t.id ASC"
 	}
 
-	rows, err := r.db.Query(
+	return r.queryForumThreads(
 		forumThreadSelect+" WHERE t.board_id = ? ORDER BY "+orderBy+" LIMIT ? OFFSET ?",
 		boardID, limit, offset,
 	)
+}
+
+func (r *ForumRepository) queryForumThreads(query string, args ...any) ([]*models.ForumThread, error) {
+	rows, err := r.db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -120,6 +127,34 @@ func (r *ForumRepository) GetThreadsByBoard(boardID int, sortBy string, limit, o
 	return threads, rows.Err()
 }
 
+const forumThreadSearchWhere = ` WHERE (
+	t.title LIKE ? ESCAPE '!' OR t.body LIKE ? ESCAPE '!'
+	OR u.username LIKE ? ESCAPE '!' OR u.displayname LIKE ? ESCAPE '!'
+)`
+
+var forumSearchEscaper = strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")
+
+func (r *ForumRepository) SearchThreads(search string, limit, offset int) ([]*models.ForumThread, error) {
+	if r.db == nil {
+		return nil, nil
+	}
+	pattern := "%" + forumSearchEscaper.Replace(search) + "%"
+	return r.queryForumThreads(
+		forumThreadSelect+forumThreadSearchWhere+" ORDER BY t.created_at DESC, t.id DESC LIMIT ? OFFSET ?",
+		pattern, pattern, pattern, pattern, limit, offset,
+	)
+}
+
+func (r *ForumRepository) CountSearchThreads(search string) (int, error) {
+	if r.db == nil {
+		return 0, nil
+	}
+	pattern := "%" + forumSearchEscaper.Replace(search) + "%"
+	var count int
+	err := r.db.QueryRow("SELECT COUNT(*)"+forumThreadFrom+forumThreadSearchWhere, pattern, pattern, pattern, pattern).Scan(&count)
+	return count, err
+}
+
 func (r *ForumRepository) GetThreadsByUser(userID, limit, offset int) ([]*models.ForumThread, error) {
 	if r.db == nil || userID <= 0 {
 		return nil, errors.New("database connection or user unavailable")
@@ -130,21 +165,7 @@ func (r *ForumRepository) GetThreadsByUser(userID, limit, offset int) ([]*models
 	if offset < 0 {
 		offset = 0
 	}
-	rows, err := r.db.Query(forumThreadSelect+" WHERE t.user_id = ? ORDER BY t.created_at DESC, t.id DESC LIMIT ? OFFSET ?", userID, limit, offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var threads []*models.ForumThread
-	for rows.Next() {
-		thread, err := scanForumThread(rows)
-		if err != nil {
-			return nil, err
-		}
-		threads = append(threads, thread)
-	}
-	return threads, rows.Err()
+	return r.queryForumThreads(forumThreadSelect+" WHERE t.user_id = ? ORDER BY t.created_at DESC, t.id DESC LIMIT ? OFFSET ?", userID, limit, offset)
 }
 
 func (r *ForumRepository) CountThreadsByUser(userID int) (int, error) {

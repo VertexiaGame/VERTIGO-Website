@@ -13,6 +13,7 @@
         <div class="studs"></div>
         <div class="bar">
             <span class="title">Forum</span>
+            {{template "components/forum/search_bar" .}}
             <div class="barbtns">
                 <a href="{{.Board.Path}}" hx-get="{{.Board.Path}}" hx-target="body" hx-push-url="true" class="button barbtn">Back to board</a>
             </div>

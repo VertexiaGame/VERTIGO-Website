@@ -54,6 +54,32 @@ func TestForumMyThreadsGuestRedirect(t *testing.T) {
 	}
 }
 
+func TestForumSearchResults(t *testing.T) {
+	engine := html.New("../../views", ".html")
+	data := fiber.Map{
+		"Query":  "build & play",
+		"Boards": []*models.ForumBoard{{ID: 2, Name: "General"}},
+		"Threads": []*models.ForumThread{
+			{ID: 8, BoardID: 2, Title: "Build together"},
+			{ID: 9, BoardID: 3, Title: "Play together"},
+		},
+		"Page": 1, "Pages": 2, "NextPage": 2,
+	}
+	var out bytes.Buffer
+	if err := engine.Render(&out, "pages/forum", data); err != nil {
+		t.Fatal(err)
+	}
+	result := out.String()
+	for _, want := range []string{"/forum/t/8", "/forum/t/9", "/forum?q=build%20%26%20play&amp;page=2"} {
+		if !strings.Contains(result, want) {
+			t.Errorf("missing %q from thread search results", want)
+		}
+	}
+	if strings.Contains(result, "/forum/s/2") {
+		t.Error("board appeared as a search result")
+	}
+}
+
 func TestForumMyThreadsEmptyAndPagination(t *testing.T) {
 	engine := html.New("../../views", ".html")
 	if err := engine.Load(); err != nil {

@@ -2,16 +2,14 @@
 <link rel="stylesheet" href="/static/css/dash.css?v={{.AssetV}}">
 <link rel="stylesheet" href="/static/css/shop.css?v={{.AssetV}}">
 <link rel="stylesheet" href="/static/css/play.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/clan.css?v={{.AssetV}}">
 <link rel="stylesheet" href="/static/css/forum.css?v={{.AssetV}}">
 <div class="wrap">
     <div class="cont">
         <div class="studs"></div>
         <div class="bar bar-content-search">
             <span class="title">Forum</span>
-            <div class="pill">
-                <img src="/static/useful/icons/search.png" class="icon" alt="Search">
-                <input type="text" class="input" placeholder="search boards" id="forumBarSearch" autocomplete="off">
-            </div>
+            {{template "components/forum/search_bar" .}}
             <div class="barbtns">
                 <button hx-get="/" hx-target="body" hx-push-url="true" class="button barbtn">Go back</button>
             </div>
@@ -19,8 +17,13 @@
         <div class="pane" id="forumIndex">
             <div class="shp-lay fbd-lay">
                 <div class="shp-hdr-block">
+                    {{if .Query}}
+                    <h1 class="shp-heading">Thread search</h1>
+                    <span class="shp-subheading">Results for "{{.Query}}" across all boards.</span>
+                    {{else}}
                     <h1 class="shp-heading">Forum</h1>
                     <span class="shp-subheading">Pick a board and jump into the conversation.</span>
+                    {{end}}
                 </div>
 
                 <div class="fbd-rules" id="fbdRules">
@@ -34,9 +37,7 @@
                             <i class="fa-solid fa-comments fbd-tool-ico" aria-hidden="true"></i>
                             <span>My Threads</span>
                         </a>
-                        <div class="setinbox fbd-search">
-                            <input type="search" class="setin" id="fbdSearchInput" name="q" placeholder="Search boards" autocomplete="off" maxlength="80" aria-label="Search boards">
-                        </div>
+                        {{template "components/forum/search" .}}
                     </div>
                     <div class="fbd-rules-body" id="fbdRulesBody">
                         <div class="fbd-rules-clip">
@@ -54,11 +55,26 @@
 
                 <div class="fbd-body">
                     <div class="fbd-main">
-                        {{if .Boards}}
+                        {{if .Query}}
+                        <a class="fbd-dir-link" href="/forum" hx-get="/forum" hx-target="body" hx-push-url="true">Browse boards</a>
+                        {{if .Threads}}
+                        <div class="cln-announce-list" id="fthList">
+                            {{range .Threads}}{{template "components/forum/thread" .}}{{end}}
+                        </div>
+                        {{if gt .Pages 1}}
+                        <nav class="fbd-pagination" aria-label="Search result pages">
+                            {{if gt .Page 1}}<a class="primary hpyprim hpyinl hpysm" href="/forum?q={{.Query}}&amp;page={{.PrevPage}}"><span>Previous</span></a>{{end}}
+                            <span>Page {{.Page}} of {{.Pages}}</span>
+                            {{if lt .Page .Pages}}<a class="primary hpyprim hpyinl hpysm" href="/forum?q={{.Query}}&amp;page={{.NextPage}}"><span>Next</span></a>{{end}}
+                        </nav>
+                        {{end}}
+                        {{else}}
+                        <div class="feedemt fbd-empty">No threads match that search. Try a different keyword.</div>
+                        {{end}}
+                        {{else if .Boards}}
                         <div class="fbd-list" id="fbdList">
                             {{range .Boards}}{{template "components/forum/board" .}}{{end}}
                         </div>
-                        <div class="feedemt fbd-empty" id="fbdSearchEmpty" hidden>No boards match that search. Try a different keyword.</div>
                         {{else}}
                         <div class="feedemt fbd-empty">No boards here yet. Check back soon.</div>
                         {{end}}

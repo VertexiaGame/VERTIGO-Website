@@ -11,10 +11,7 @@
         <div class="studs"></div>
         <div class="bar fbd-board-bar">
             <span class="title">Forum</span>
-            <div class="pill">
-                <img src="/static/useful/icons/search.png" class="icon" alt="">
-                <input type="search" class="input" placeholder="search shown threads" id="forumBarSearch" aria-label="Search shown threads in the header" autocomplete="off">
-            </div>
+            {{template "components/forum/search_bar" .}}
             <div class="barbtns">
                 <a href="/forum" hx-get="/forum" hx-target="body" hx-push-url="true" class="button barbtn">Back to forum</a>
             </div>
@@ -75,9 +72,7 @@
                             <i class="fa-solid fa-chevron-down fbd-rules-caret" aria-hidden="true"></i>
                         </button>
 
-                        <div class="setinbox fbd-search">
-                            <input type="search" class="setin" id="fthSearchInput" name="q" placeholder="Search threads" autocomplete="off" maxlength="80" aria-label="Search shown threads in {{.Board.Name}}">
-                        </div>
+                        {{template "components/forum/search" .}}
                     </div>
 
                     <div class="fbd-rules-body" id="fbdRulesBody">
@@ -142,7 +137,6 @@
                                 {{range .Threads}}{{template "components/forum/thread" .}}{{end}}
                             </div>
                         </div>
-                        <div class="feedemt fbd-empty" id="fthSearchEmpty" hidden>No shown threads match that search. Try a different keyword.</div>
                         {{if gt .Pages 1}}<nav class="fbd-pagination" aria-label="Thread pages">
                             {{if gt .Page 1}}<a class="primary hpyprim hpyinl hpysm" href="{{.Board.Path}}?sort={{.Sort}}&amp;page={{.PrevPage}}"><span>Previous</span></a>{{end}}
                             <span>Page {{.Page}} of {{.Pages}}</span>

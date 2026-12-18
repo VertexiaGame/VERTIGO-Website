@@ -9,7 +9,9 @@
         <div class="pane trade-pane">
             {{if .TradeError}}<p class="trade-error" role="alert">{{.TradeError}}</p>{{end}}
             {{if .Blocked}}
+            {{if not .AgeBlocked}}
             <a href="/settings?tab=privacy" class="shp-cat-item trade-settings-link">Privacy Settings</a>
+            {{end}}
             {{else}}
             <form class="trade-composer" id="tradeComposer" method="post" action="/trades/new/{{.Partner.ID}}" hx-boost="false" data-trade-composer data-slots="{{.Slots}}">
                 <input type="hidden" name="csrf" value="{{.CSRF}}">

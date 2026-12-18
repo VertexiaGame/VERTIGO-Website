@@ -65,6 +65,16 @@ window.switchProfileTab = function(tabName, event) {
 
     window.updateProfileTabIndicator();
 };
+
+window.toggleProfileAvatar = function(button) {
+    const avatar3d = document.getElementById('avatar3d');
+    const avatar2d = document.getElementById('avatar2d');
+    const show2d = avatar2d.hidden;
+
+    avatar2d.hidden = !show2d;
+    avatar3d.hidden = show2d;
+    button.querySelector('span').textContent = show2d ? 'Show 3D' : 'Show 2D';
+};
 </script>
 <div class="wrap">
     <div class="cont">
@@ -134,7 +144,15 @@ window.switchProfileTab = function(tabName, event) {
                     </div>
                 </div>
                 <div class="prfcrd" id="prfTabAbout">
-                    <div class="prfchrcrd" id="avatar3d" data-userid="{{.ProfileUser.ID}}"></div>
+                    <div class="prf-avatar-preview">
+                        <button type="button" class="primary hpyprim hpysm prf-avatar-toggle" aria-controls="avatar3d avatar2d" onclick="window.toggleProfileAvatar(this)">
+                            <span>Show 2D</span>
+                        </button>
+                        <div class="prfchrcrd" id="avatar3d" data-userid="{{.ProfileUser.ID}}"></div>
+                        <div class="prfchrcrd" id="avatar2d" hidden>
+                            <img src="/avatar/{{.ProfileUser.ID}}.png" class="prfchrimg" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';" alt="{{.ProfileUser.Username}}'s avatar">
+                        </div>
+                    </div>
                     <div class="prfboxes-row">
                         <div class="prfsec">
                             <h2 class="prfboxttl">Currently Wearing</h2>

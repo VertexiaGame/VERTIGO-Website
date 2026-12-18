@@ -124,10 +124,15 @@ func renderTrade(c fiber.Ctx, id int64, offerError string) error {
 	case !incoming:
 		back = "outbound"
 	}
+	var contentsError string
+	if err := models.ValidateTradeContents(len(give.Items), len(receive.Items), give.Vertices > 0 || receive.Vertices > 0); err != nil {
+		contentsError = err.Error()
+	}
 	return Render(c, "pages/trade", fiber.Map{
 		"Title": "Trade Offer - VERTEXIA", "Offer": t, "Sides": []tradeSide{give, receive},
 		"Partner": receive.Party, "BackTab": back, "Incoming": incoming, "TradeError": offerError,
-		"CanAccept": incoming && t.State == "pending" && service.Trades.CanTrade(c.Context(), viewer, receive.Party.ID),
+		"ContentsError": contentsError,
+		"CanCounter":    incoming && t.State == "pending" && service.Trades.CanTrade(c.Context(), viewer, receive.Party.ID),
 	})
 }
 
@@ -174,7 +179,8 @@ func renderTradeComposer(c fiber.Ctx, viewer, other int, counterOf int64, key st
 		return serveErrorPage(c, fiber.StatusNotFound)
 	}
 	you, peer, yours, theirs, err := service.Trades.Inventory(c.Context(), viewer, other)
-	blocked := errors.Is(err, models.ErrTradePrivate) || errors.Is(err, models.ErrTradeUnavailable)
+	ageBlocked := errors.Is(err, models.ErrTradeAccountAge)
+	blocked := errors.Is(err, models.ErrTradePrivate) || errors.Is(err, models.ErrTradeUnavailable) || ageBlocked
 	if blocked {
 		offerError = err.Error()
 	} else if err != nil {
@@ -185,6 +191,7 @@ func renderTradeComposer(c fiber.Ctx, viewer, other int, counterOf int64, key st
 	return Render(c, "pages/trade_new", fiber.Map{
 		"Title": "Trade Offer - VERTEXIA", "Partner": peer, "Sides": []tradeSide{give, receive},
 		"CounterOf": counterOf, "TradeKey": key, "Slots": models.TradeSlots, "TradeError": offerError, "Blocked": blocked,
+		"AgeBlocked": ageBlocked,
 	})
 }
 
@@ -366,8 +373,8 @@ func tradeLookupError(c fiber.Ctx, err error) error {
 
 func tradeOfferError(err error) bool {
 	return errors.Is(err, models.ErrTradePrivate) || errors.Is(err, models.ErrTradeTerms) ||
-		errors.Is(err, models.ErrTradeEmpty) || errors.Is(err, models.ErrTradeCopy) ||
+		errors.Is(err, models.ErrTradeEmpty) || errors.Is(err, models.ErrTradeVertices) || errors.Is(err, models.ErrTradeCopy) ||
 		errors.Is(err, models.ErrTradeFunds) ||
 		errors.Is(err, models.ErrTradeBalance) || errors.Is(err, models.ErrTradeClosed) ||
-		errors.Is(err, models.ErrTradeUnavailable)
+		errors.Is(err, models.ErrTradeUnavailable) || errors.Is(err, models.ErrTradeAccountAge)
 }

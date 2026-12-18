@@ -81,6 +81,20 @@ func (s *ForumService) CountThreadsByUser(userID int) (int, error) {
 	return s.forumRepo.CountThreadsByUser(userID)
 }
 
+func (s *ForumService) SearchThreads(search string, limit, offset int) ([]*models.ForumThread, error) {
+	if s.forumRepo == nil {
+		return nil, errors.New("forum service unavailable")
+	}
+	return s.forumRepo.SearchThreads(search, limit, offset)
+}
+
+func (s *ForumService) CountSearchThreads(search string) (int, error) {
+	if s.forumRepo == nil {
+		return 0, errors.New("forum service unavailable")
+	}
+	return s.forumRepo.CountSearchThreads(search)
+}
+
 func (s *ForumService) CreateThread(user *models.User, boardID int, title, body string, images ...models.ForumImageUpload) (*models.ForumThread, error) {
 	if s.forumRepo == nil {
 		return nil, errors.New("forum service unavailable")

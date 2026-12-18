@@ -240,6 +240,7 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		"../database/migrations/015_trades.sql",
 		"../database/migrations/016_special_copy_ownership.sql",
 		"../database/migrations/017_shop_discord_announcements.sql",
+		"../database/migrations/019_promo_code_limits.sql",
 		"../database/migrations/021_shop_gifts.sql",
 		"../database/migrations/022_economy_transactions.sql",
 	} {
@@ -255,7 +256,7 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		`ALTER TABLE shopitem ADD COLUMN media_revision VARCHAR(64) NOT NULL DEFAULT ''`,
 		`ALTER TABLE shopitem MODIFY id INT NOT NULL AUTO_INCREMENT`,
 		`INSERT INTO users (id, username, displayname, mail, password, description, unikey, last_online, creation_date, hide_inventory, bucks)
-		SELECT id, username, username, CONCAT(username, '@example.test'), '', '', username, NOW(), NOW(), id = 2, IF(id IN (1, 4), 0, 100)
+		SELECT id, username, username, CONCAT(username, '@example.test'), '', '', username, NOW(), NOW() - INTERVAL 8 DAY, id = 2, IF(id IN (1, 4), 0, 100)
 		FROM (SELECT 1 AS id, 'creator' AS username UNION ALL SELECT 2, 'private'
 			UNION ALL SELECT 3, 'buyer' UNION ALL SELECT 4, 'poor'
 			UNION ALL SELECT 5, 'other' UNION ALL SELECT 6, 'public') fixture`,
@@ -511,4 +512,88 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 	}
 	t.Run("gifts", func(t *testing.T) { testShopGifts(t, repo) })
 	t.Run("admin economy", func(t *testing.T) { testAdminEconomy(t, repo) })
+	t.Run("account age limits", func(t *testing.T) {
+		setAge := func(hours int) {
+			t.Helper()
+			if _, err := db.Exec(`UPDATE users SET creation_date = NOW() - INTERVAL ? HOUR WHERE id = 3`, hours); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		if err := repo.CreatePromoCode(ctx, 1, models.PromoCode{Code: "AGE", Vertices: 1, MaxUses: 1}); err != nil {
+			t.Fatal(err)
+		}
+		setAge(71)
+		if _, err := repo.RedeemPromoCode(ctx, 3, "AGE"); !errors.Is(err, models.ErrPromoAccountAge) {
+			t.Fatalf("redeem before 3 days: %v", err)
+		}
+		setAge(72)
+		if _, err := repo.RedeemPromoCode(ctx, 3, "AGE"); err != nil {
+			t.Fatalf("redeem at 3 days: %v", err)
+		}
+
+		terms := models.TradeTerms{Give: []int{returned[1].CrateID}}
+		setAge(167)
+		if trades.CanTrade(ctx, winner.userID, 3) {
+			t.Fatal("account under 7 days can trade")
+		}
+		if _, _, err := trades.Create(ctx, winner.userID, 3, terms, 0, "age-trade"); !errors.Is(err, models.ErrTradeAccountAge) {
+			t.Fatalf("create offer to account under 7 days: %v", err)
+		}
+		reverse := models.TradeTerms{Receive: terms.Give}
+		if _, _, err := trades.Create(ctx, 3, winner.userID, reverse, 0, "age-trade"); !errors.Is(err, models.ErrTradeAccountAge) {
+			t.Fatalf("create offer from account under 7 days: %v", err)
+		}
+
+		setAge(168)
+		if !trades.CanTrade(ctx, winner.userID, 3) {
+			t.Fatal("account at 7 days cannot trade")
+		}
+		id, _, err := trades.Create(ctx, winner.userID, 3, terms, 0, "age-trade")
+		if err != nil {
+			t.Fatalf("create offer at 7 days: %v", err)
+		}
+		setAge(167)
+		if _, err := trades.Respond(ctx, id, 3, "accept"); !errors.Is(err, models.ErrTradeAccountAge) {
+			t.Fatalf("accept existing offer before 7 days: %v", err)
+		}
+		setAge(168)
+		if _, err := trades.Respond(ctx, id, 3, "accept"); err != nil {
+			t.Fatalf("accept existing offer at 7 days: %v", err)
+		}
+	})
+	t.Run("offers with Vertices", func(t *testing.T) {
+		give := []int{returned[0].CrateID}
+		receive := []int{returned[1].CrateID}
+		for _, invalid := range []models.TradeTerms{
+			{GiveVertices: 1},
+			{Give: give, ReceiveVertices: 1},
+			{Receive: receive, GiveVertices: 1},
+		} {
+			if _, _, err := trades.Create(ctx, winner.userID, 3, invalid, 0, "invalid-vertices"); !errors.Is(err, models.ErrTradeVertices) {
+				t.Fatalf("create offer with terms %+v: %v", invalid, err)
+			}
+		}
+
+		legacyID, _, err := trades.Create(ctx, winner.userID, 3, models.TradeTerms{Give: give}, 0, "legacy-vertices")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(`UPDATE trade_offers SET receiver_vertices = 1 WHERE id = ?`, legacyID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := trades.Respond(ctx, legacyID, 3, "accept"); !errors.Is(err, models.ErrTradeVertices) {
+			t.Fatalf("accept existing offer with a Special on one side and Vertices: %v", err)
+		}
+
+		id, _, err := trades.Create(ctx, winner.userID, 3, models.TradeTerms{
+			Give: give, Receive: receive, ReceiveVertices: 1,
+		}, 0, "valid-vertices")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := trades.Respond(ctx, id, 3, "accept"); err != nil {
+			t.Fatalf("accept offer with Specials on both sides and Vertices: %v", err)
+		}
+	})
 }
