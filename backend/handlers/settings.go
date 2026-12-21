@@ -8,10 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gofiber/fiber/v3"
-	"github.com/gofiber/fiber/v3/middleware/session"
 	"vertexia-frontend/backend/models"
 	"vertexia-frontend/backend/service"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/session"
 )
 
 func isAJAXRequest(c fiber.Ctx) bool {
@@ -96,6 +97,13 @@ func SettingsGet(c fiber.Ctx) error {
 	}
 
 	tradesEnabled, tradeErr := service.Trades.Preference(c.Context(), user.ID)
+
+	sess := session.FromContext(c)
+	discordNotice, _ := sess.Get(discordOAuthNoticeKey).(string)
+	if discordNotice != "" {
+		sess.Delete(discordOAuthNoticeKey)
+	}
+
 	return Render(c, "pages/settings", fiber.Map{
 		"Title":               "Settings - VERTEXIA",
 		"Error":               c.Query("error"),
@@ -104,6 +112,8 @@ func SettingsGet(c fiber.Ctx) error {
 		"UserBio":             user.Description,
 		"UserPronouns":        user.Pronouns,
 		"UserSocials":         user.ParsedSocials(),
+		"DiscordAvailable":    settingsDiscordOAuthConfig(c) != nil,
+		"DiscordNotice":       discordNotice,
 		"UserMusicID":         userMusicID,
 		"CurUsername":         user.Username,
 		"CurDisplayName":      user.DisplayName,
@@ -236,27 +246,28 @@ func SettingsSocialsPost(c fiber.Ctx) error {
 
 	reqPlatform := strings.ToLower(strings.TrimSpace(c.FormValue("platform")))
 	reqValue := strings.TrimSpace(c.FormValue("value"))
+	changes := make(map[string]string)
 
 	var submitted []string
 	if reqPlatform != "" {
-		if reqValue == "" {
-			delete(socialsMap, reqPlatform)
-		} else {
-			if slices.Contains(service.AllowedSocialPlatforms, reqPlatform) && reqValue != socialsMap[reqPlatform] {
-				submitted = append(submitted, reqValue[:min(len(reqValue), 120)])
-			}
-			socialsMap[reqPlatform] = reqValue
+		if reqPlatform == "discord" {
+			return handleSettingsResponse(c, errors.New("Manage Discord from the Profile tab"), "", nil)
 		}
+		if reqValue != "" && slices.Contains(service.EditableSocialPlatforms, reqPlatform) && reqValue != socialsMap[reqPlatform] {
+			submitted = append(submitted, reqValue[:min(len(reqValue), 120)])
+		}
+		changes[reqPlatform] = reqValue
 	} else {
-		for _, p := range service.AllowedSocialPlatforms {
+		batch := c.FormValue("batch") == "true"
+		for _, p := range service.EditableSocialPlatforms {
 			val := strings.TrimSpace(c.FormValue(p))
 			if val != "" {
 				if val != socialsMap[p] {
 					submitted = append(submitted, val[:min(len(val), 120)])
 				}
-				socialsMap[p] = val
-			} else if c.FormValue("batch") == "true" {
-				delete(socialsMap, p)
+				changes[p] = val
+			} else if batch {
+				changes[p] = ""
 			}
 		}
 	}
@@ -264,7 +275,7 @@ func SettingsSocialsPost(c fiber.Ctx) error {
 	if err := service.CheckSubmissionText(c.Context(), submitted...); err != nil {
 		return handleSettingsResponse(c, err, "", nil)
 	}
-	err = service.User.UpdateSocials(user.ID, socialsMap)
+	err = service.User.UpdateSocials(c.Context(), user.ID, changes)
 	return handleSettingsResponse(c, err, "Social links saved successfully", nil)
 }
 

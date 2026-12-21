@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -269,9 +268,9 @@ func (s *UserService) UpdatePronouns(userID int, pronouns string) error {
 	return s.userRepo.UpdatePronouns(userID, trimmed)
 }
 
-var AllowedSocialPlatforms = []string{"discord", "twitter", "youtube", "twitch", "github", "instagram", "tiktok", "steam"}
+var EditableSocialPlatforms = []string{"twitter", "youtube", "twitch", "github", "instagram", "tiktok", "steam"}
 
-func (s *UserService) UpdateSocials(userID int, socialsMap map[string]string) error {
+func (s *UserService) UpdateSocials(ctx context.Context, userID int, changes map[string]string) error {
 	if s.cooldown != nil {
 		key := fmt.Sprintf("action:socials:%d", userID)
 		if allowed, remaining := s.cooldown.Allow(key); !allowed {
@@ -279,24 +278,22 @@ func (s *UserService) UpdateSocials(userID int, socialsMap map[string]string) er
 		}
 	}
 
-	cleanMap := make(map[string]string)
-	for platform, val := range socialsMap {
-		platform = strings.ToLower(strings.TrimSpace(platform))
-		if !slices.Contains(AllowedSocialPlatforms, platform) {
+	cleanChanges := make(map[string]string)
+	for platform, val := range changes {
+		if !slices.Contains(EditableSocialPlatforms, platform) {
 			continue
 		}
-		val = html.EscapeString(trimTextForEscapedBytes(strings.TrimSpace(val), 120))
-		if val != "" {
-			cleanMap[platform] = val
-		}
+		cleanChanges[platform] = html.EscapeString(trimTextForEscapedBytes(strings.TrimSpace(val), 120))
 	}
 
-	bytesData, err := json.Marshal(cleanMap)
-	if err != nil {
-		return errors.New("Failed to encode socials")
-	}
+	return s.userRepo.UpdateSocials(ctx, userID, cleanChanges)
+}
 
-	return s.userRepo.UpdateSocials(userID, string(bytesData))
+func (s *UserService) UpdateDiscordSocial(ctx context.Context, userID int, discordID, username string) error {
+	return s.userRepo.UpdateSocials(ctx, userID, map[string]string{
+		"discord":    html.EscapeString(username),
+		"discord_id": discordID,
+	})
 }
 
 func trimTextForEscapedBytes(text string, limit int) string {
