@@ -100,6 +100,13 @@ window.selectSocialPlatform = function(iconEl) {
     iconEl.classList.add('active');
 
     const platform = iconEl.dataset.platform;
+    const discordPanel = document.getElementById('discordSocialSettings');
+    const socialEditor = document.getElementById('socialEditSettings');
+    if (discordPanel) discordPanel.hidden = platform !== 'discord';
+    if (socialEditor) socialEditor.hidden = platform === 'discord';
+    window.updateViewportHeight();
+    if (platform === 'discord') return;
+
     const name = iconEl.dataset.name;
     const placeholder = iconEl.dataset.placeholder;
     const val = iconEl.dataset.value || '';

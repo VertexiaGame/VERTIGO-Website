@@ -49,7 +49,7 @@
         <h3 class="setttl">Social Links</h3>
         <span class="setinf" style="margin-bottom: 0 !important;">Click on any icon to add a social link !!</span>
         <div style="display: flex; flex-direction: row; flex-wrap: nowrap; gap: 14px; align-items: center; margin: 12px 0;">
-            <i class="fa-brands fa-discord sclico active" style="color: #5865F2;" data-platform="discord" data-name="Discord" data-placeholder="Discord username or server invite" data-value="{{range .UserSocials}}{{if eq .Platform "discord"}}{{.Value}}{{end}}{{end}}" onclick="window.selectSocialPlatform(this)"></i>
+            <i class="fa-brands fa-discord sclico active" style="color: #5865F2;" data-platform="discord" data-name="Discord" onclick="window.selectSocialPlatform(this)"></i>
             <i class="fa-brands fa-x-twitter sclico" style="color: #000000;" data-platform="twitter" data-name="Twitter / X" data-placeholder="Twitter/X (@handle)" data-value="{{range .UserSocials}}{{if eq .Platform "twitter"}}{{.Value}}{{end}}{{end}}" onclick="window.selectSocialPlatform(this)"></i>
             <i class="fa-brands fa-youtube sclico" style="color: #FF0000;" data-platform="youtube" data-name="YouTube" data-placeholder="YouTube (@channel)" data-value="{{range .UserSocials}}{{if eq .Platform "youtube"}}{{.Value}}{{end}}{{end}}" onclick="window.selectSocialPlatform(this)"></i>
             <i class="fa-brands fa-twitch sclico" style="color: #9146FF;" data-platform="twitch" data-name="Twitch" data-placeholder="Twitch channel name" data-value="{{range .UserSocials}}{{if eq .Platform "twitch"}}{{.Value}}{{end}}{{end}}" onclick="window.selectSocialPlatform(this)"></i>
@@ -59,22 +59,56 @@
             <i class="fa-brands fa-steam sclico" style="color: #171a21;" data-platform="steam" data-name="Steam" data-placeholder="Steam profile ID or custom name" data-value="{{range .UserSocials}}{{if eq .Platform "steam"}}{{.Value}}{{end}}{{end}}" onclick="window.selectSocialPlatform(this)"></i>
         </div>
 
-        <form action="/settings/socials" method="POST" id="socialEditForm" hx-boost="false" style="display: flex; flex-direction: column; gap: 12px;">
-            <input type="hidden" name="platform" id="sclPlatformInput" value="discord">
-            <div class="instk">
-                <div class="instkrw">
-                    <div class="ttpcnt">
-                        <div class="setinbox">
-                            <input type="text" name="value" id="sclValInput" class="setin" placeholder="Discord username or server invite" autocomplete="off">
+        {{$discordValue := ""}}
+        {{$discordLinked := false}}
+        {{range .UserSocials}}
+            {{if eq .Platform "discord"}}
+                {{$discordValue = .Value}}
+                {{$discordLinked = .OAuthLinked}}
+            {{end}}
+        {{end}}
+        <div id="discordSocialSettings">
+            {{if .DiscordNotice}}<p class="setinf" role="status">{{.DiscordNotice}}</p>{{end}}
+            {{if $discordValue}}
+                <p class="setinf">{{if $discordLinked}}Connected as{{else}}Current Discord link{{end}} <strong>{{$discordValue}}</strong></p>
+            {{end}}
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+                {{if .DiscordAvailable}}
+                <form action="/discord/connect" method="POST" hx-boost="false">
+                    <button class="primary hpyprim hpyinl hpysm" type="submit">
+                        <span>{{if $discordLinked}}Reconnect Discord{{else}}Connect Discord{{end}}</span>
+                    </button>
+                </form>
+                {{else}}
+                <span class="setinf">Discord linking is unavailable here.</span>
+                {{end}}
+                {{if $discordValue}}
+                <form action="/discord/unlink" method="POST" hx-boost="false">
+                    <button class="primary hpyprim hpyinl hpysm" type="submit"><span>Remove Discord link</span></button>
+                </form>
+                {{end}}
+            </div>
+        </div>
+
+        <div id="socialEditSettings" hidden>
+            <form action="/settings/socials" method="POST" id="socialEditForm" hx-boost="false" style="display: flex; flex-direction: column; gap: 12px;">
+                <input type="hidden" name="platform" id="sclPlatformInput">
+                <div class="instk">
+                    <div class="instkrw">
+                        <div class="ttpcnt">
+                            <div class="setinbox">
+                                <input type="text" name="value" id="sclValInput" class="setin" autocomplete="off">
+                            </div>
+                            <span class="ttptxt">Username or link</span>
                         </div>
-                        <span class="ttptxt">Username or link</span>
                     </div>
                 </div>
-            </div>
-            <button type="submit" class="primary hpyprim hpyinl hpysm" style="align-self: flex-start;">
-                <span>Save Socials</span>
-            </button>
-        </form>
+                <button type="submit" class="primary hpyprim hpyinl hpysm" style="align-self: flex-start;">
+                    <span>Save Socials</span>
+                </button>
+            </form>
+        </div>
+
 
         <div style="height: 1px; background: var(--surface); margin: 24px 0;"></div>
 

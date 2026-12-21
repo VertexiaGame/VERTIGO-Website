@@ -11,9 +11,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/go-sql-driver/mysql"
 	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 var ErrAdminPromotionForbidden = errors.New("you cannot grant this admin role")
@@ -835,12 +836,57 @@ func (r *UserRepository) PromoteToAdmin(ctx context.Context, ownerID, targetID, 
 	return tx.Commit()
 }
 
-func (r *UserRepository) UpdateSocials(userID int, socialsJSON string) error {
+func (r *UserRepository) UpdateSocials(ctx context.Context, userID int, changes map[string]string) error {
+	if len(changes) == 0 {
+		return nil
+	}
+
 	if r.db == nil {
 		return errors.New("database connection is offline")
 	}
-	_, err := r.db.Exec("UPDATE users SET socials = ? WHERE id = ?", socialsJSON, userID)
-	return err
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+
+	defer tx.Rollback()
+
+	var stored string
+	err = tx.QueryRowContext(ctx, "SELECT COALESCE(socials, '') FROM users WHERE id = ? FOR UPDATE", userID).Scan(&stored)
+	if err != nil {
+		return err
+	}
+
+	var socials map[string]string
+	if stored != "" {
+		if err := json.Unmarshal([]byte(stored), &socials); err != nil {
+			return err
+		}
+	}
+
+	if socials == nil {
+		socials = make(map[string]string)
+	}
+
+	for platform, value := range changes {
+		if value == "" {
+			delete(socials, platform)
+		} else {
+			socials[platform] = value
+		}
+	}
+
+	data, err := json.Marshal(socials)
+	if err != nil {
+		return err
+	}
+
+	if _, err := tx.ExecContext(ctx, "UPDATE users SET socials = ? WHERE id = ?", string(data), userID); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
 func (r *UserRepository) CreateRememberToken(userID int, tokenHash string, expiresAt time.Time) error {

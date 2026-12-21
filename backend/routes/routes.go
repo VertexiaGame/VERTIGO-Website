@@ -5,12 +5,13 @@ import (
 	"log"
 	"strings"
 
+	"vertexia-frontend/backend/config"
+	"vertexia-frontend/backend/handlers"
+
 	"github.com/gofiber/contrib/v3/websocket"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/gofiber/fiber/v3/middleware/static"
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/handlers"
 )
 
 func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
@@ -348,6 +349,9 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	api.Post("/settings/bio", handlers.SettingsActionLimiter(), handlers.SettingsBioPost)
 	api.Post("/settings/pronouns", handlers.SettingsActionLimiter(), handlers.SettingsPronounsPost)
 	api.Post("/settings/socials", handlers.SettingsActionLimiter(), handlers.SettingsSocialsPost)
+	app.Post("/discord/connect", handlers.SettingsActionLimiter(), handlers.SettingsDiscordConnect)
+	app.Get("/discord/callback", handlers.SettingsDiscordCallback)
+	app.Post("/discord/unlink", handlers.SettingsActionLimiter(), handlers.SettingsDiscordUnlink)
 	api.Post("/settings/music", handlers.SettingsUploadLimiter(), handlers.SettingsMusicPost)
 	api.Post("/settings/music/remove", handlers.SettingsActionLimiter(), handlers.SettingsMusicRemovePost)
 	api.Post("/settings/banner", handlers.SettingsUploadLimiter(), handlers.SettingsBannerPost)

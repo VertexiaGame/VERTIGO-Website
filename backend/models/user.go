@@ -168,12 +168,13 @@ func (u *User) JoinedLabel() string {
 }
 
 type SocialLink struct {
-	Platform string `json:"platform"`
-	Name     string `json:"name"`
-	Value    string `json:"value"`
-	URL      string `json:"url"`
-	Icon     string `json:"icon"`
-	Color    string `json:"color"`
+	Platform    string `json:"platform"`
+	Name        string `json:"name"`
+	Value       string `json:"value"`
+	URL         string `json:"url"`
+	Icon        string `json:"icon"`
+	Color       string `json:"color"`
+	OAuthLinked bool   `json:"-"`
 }
 
 func (u *User) ParsedSocials() []SocialLink {
@@ -250,13 +251,20 @@ func (u *User) ParsedSocials() []SocialLink {
 		if val, ok := raw[p.Key]; ok {
 			trimmed := strings.TrimSpace(val)
 			if trimmed != "" {
+				linkURL := p.URLFmt(trimmed)
+				linked := p.Key == "discord" && raw["discord_id"] != ""
+				if linked {
+					linkURL = "https://discord.com/users/" + raw["discord_id"]
+				}
+
 				result = append(result, SocialLink{
-					Platform: p.Key,
-					Name:     p.Name,
-					Value:    trimmed,
-					URL:      p.URLFmt(trimmed),
-					Icon:     p.Icon,
-					Color:    p.Color,
+					Platform:    p.Key,
+					Name:        p.Name,
+					Value:       trimmed,
+					URL:         linkURL,
+					Icon:        p.Icon,
+					Color:       p.Color,
+					OAuthLinked: linked,
 				})
 			}
 		}
