@@ -232,3 +232,11 @@ func (r *MessageRepository) LeaveGroup(ctx context.Context, viewer int, groupID 
 	}
 	return members, tx.Commit()
 }
+
+// returns a group's name
+func (r *MessageRepository) GroupName(ctx context.Context, viewer int, groupID int64) (string, error) {
+	var name string
+	err := r.db.QueryRowContext(ctx, `SELECT g.name FROM message_groups g
+        JOIN message_group_members p ON p.group_id=g.id WHERE g.id=? AND p.user_id=?`, groupID, viewer).Scan(&name)
+	return name, err
+}

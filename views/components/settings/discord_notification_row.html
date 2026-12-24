@@ -1,0 +1,46 @@
+<div class="discord-notif-row">
+    <label class="discord-notif-toggle">
+        <input type="checkbox" name="{{.Key}}_enabled" value="1"{{if .Subscribed}} checked{{end}}>
+        <span>{{.Label}}</span>
+    </label>
+    <p class="setinf discord-notif-description">{{.Description}}</p>
+    <details class="discord-notif-advanced"{{if and .Subscribed (or (ne .Mode "always") .IncludePreview)}} open{{end}}>
+        <summary>Advanced schedule{{if .SupportsPreview}} &amp; privacy{{end}}</summary>
+        <div class="discord-notif-fields">
+            <label class="discord-notif-field">Delivery
+                <select name="{{.Key}}_mode" class="discord-notif-control">
+                    <option value="always"{{if eq .Mode "always"}} selected{{end}}>Any time</option>
+                    <option value="allow"{{if eq .Mode "allow"}} selected{{end}}>Only receive during these hours</option>
+                    <option value="mute"{{if eq .Mode "mute"}} selected{{end}}>Do not receive during these hours</option>
+                </select>
+            </label>
+            <div class="discord-notif-window">
+                <div class="discord-notif-times">
+                    <label class="discord-notif-field">From
+                        <input type="time" class="discord-notif-control" name="{{.Key}}_start" value="{{.StartClock}}">
+                    </label>
+                    <label class="discord-notif-field">To
+                        <input type="time" class="discord-notif-control" name="{{.Key}}_end" value="{{.EndClock}}">
+                    </label>
+                </div>
+                <label class="discord-notif-field">Time zone
+                    <input type="text" name="{{.Key}}_timezone" value="{{.Timezone}}" list="discord-notification-timezones"
+                           class="discord-notif-control discord-notif-timezone" data-saved="{{.Subscribed}}" maxlength="128" autocomplete="off" placeholder="Europe/Paris">
+                </label>
+                <label class="discord-notif-field">Outside allowed hours
+                    <select name="{{.Key}}_outside" class="discord-notif-control">
+                        <option value="skip"{{if eq .Outside "skip"}} selected{{end}}>Skip notifications</option>
+                        <option value="defer"{{if eq .Outside "defer"}} selected{{end}}>Send when allowed again</option>
+                    </select>
+                </label>
+            </div>
+            {{if .SupportsPreview}}
+            <label class="discord-notif-preview">
+                <input type="checkbox" name="{{.Key}}_preview" value="1"{{if .IncludePreview}} checked{{end}}>
+                {{if eq .Key "message"}}Include the full message in Discord DMs{{else}}Include the full reply in Discord DMs{{end}}
+            </label>
+            <small class="discord-notif-privacy">{{if eq .Key "message"}}Only enable this if you want the entire private or group message visible in Discord and its notification previews.{{else}}Only enable this if you want the full reply visible in Discord, including a text attachment when it is too long for the embed.{{end}}</small>
+            {{end}}
+        </div>
+    </details>
+</div>

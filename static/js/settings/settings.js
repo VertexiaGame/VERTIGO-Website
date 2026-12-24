@@ -100,6 +100,13 @@ window.selectSocialPlatform = function(iconEl) {
     iconEl.classList.add('active');
 
     const platform = iconEl.dataset.platform;
+    const discordPanel = document.getElementById('discordSocialSettings');
+    const socialEditor = document.getElementById('socialEditSettings');
+    if (discordPanel) discordPanel.hidden = platform !== 'discord';
+    if (socialEditor) socialEditor.hidden = platform === 'discord';
+    window.updateViewportHeight();
+    if (platform === 'discord') return;
+
     const name = iconEl.dataset.name;
     const placeholder = iconEl.dataset.placeholder;
     const val = iconEl.dataset.value || '';
@@ -343,6 +350,41 @@ function showFormSuccess(form, message) {
 }
 
 
+function initDiscordNotifications() {
+    const form = document.getElementById('discordNotificationsForm');
+    if (!form || form.dataset.initialized) return;
+    form.dataset.initialized = '1';
+    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const list = form.querySelector('#discord-notification-timezones');
+    let zones = ['UTC', detected];
+    if (typeof Intl.supportedValuesOf === 'function') {
+        zones = [...new Set([...zones, ...Intl.supportedValuesOf('timeZone')])];
+    }
+    for (const zone of zones) {
+        const option = document.createElement('option');
+        option.value = zone;
+        list.append(option);
+    }
+    for (const input of form.querySelectorAll('.discord-notif-timezone')) {
+        if (input.dataset.saved !== 'true') input.value = detected;
+    }
+    for (const row of form.querySelectorAll('.discord-notif-row')) {
+        const checkbox = row.querySelector('input[type="checkbox"]');
+        const details = row.querySelector('details');
+        const mode = row.querySelector('select[name$="_mode"]');
+        const schedule = row.querySelector('.discord-notif-window');
+        const refresh = () => {
+            details.hidden = !checkbox.checked;
+            schedule.hidden = mode.value === 'always';
+            window.updateViewportHeight();
+        };
+        checkbox.addEventListener('change', refresh);
+        mode.addEventListener('change', refresh);
+        details.addEventListener('toggle', () => window.updateViewportHeight());
+        refresh();
+    }
+}
+
 const setupSettingsFormListeners = () => {
     document.addEventListener('submit', function(e) {
         const form = e.target;
@@ -526,6 +568,7 @@ const initSettings = () => {
         window.selectSocialPlatform(activeSclIco);
     }
 
+    initDiscordNotifications();
     initPersonalization();
 
     if (typeof window.initProfileBanner === 'function') {

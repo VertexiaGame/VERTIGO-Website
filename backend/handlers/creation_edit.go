@@ -14,6 +14,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/service"
 )
 
@@ -286,10 +287,12 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 	if shopRevision != "" {
 		removeShopMediaRevision(item.ID, item.MediaRevision)
 		if !page.AdminItemEdit {
+			service.DiscordNotifications.NotifyModerators("shop_pending", userID, notifications.Info("Item", page.Name, "Item ID", strconv.Itoa(item.ID), "Category", item.Type, "Action", "Replacement files"))
 			return c.Redirect().Status(fiber.StatusSeeOther).To(page.Path + "?saved=files")
 		}
 	}
 	if replacementPath != "" {
+		service.DiscordNotifications.NotifyModerators("asset_pending", userID, notifications.Info("Asset", page.Name, "Asset ID", strconv.Itoa(asset.ID), "Type", asset.Type, "Action", "Replacement files"))
 		removeAssetRevision(asset)
 		return c.Redirect().Status(fiber.StatusSeeOther).To(page.Path + "?saved=files")
 	}

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"mime/multipart"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/renderer"
 	"vertexia-frontend/backend/service"
 )
@@ -517,17 +519,25 @@ func GameCreatePost(c fiber.Ctx) error {
 		_ = service.Game.DeleteGame(gameID)
 	}
 
+	var submittedMedia []notifications.Attachment
 	if header := openGameUpload(c, "icon", "file"); header != nil {
 		if err := submitGameMedia(gameID, "icon", []*multipart.FileHeader{header}); err != nil {
 			cleanup()
 			return fail(err.Error(), fiber.StatusBadRequest)
 		}
+		submittedMedia = append(submittedMedia, notifications.UploadImage("game-icon", header))
 	}
 	if len(thumbs) > 0 {
 		if err := submitGameMedia(gameID, "thumbs", thumbs); err != nil {
 			cleanup()
 			return fail(err.Error(), fiber.StatusBadRequest)
 		}
+		for i, header := range thumbs {
+			submittedMedia = append(submittedMedia, notifications.UploadImage(fmt.Sprintf("game-thumbnail-%d", i+1), header))
+		}
+	}
+	if len(submittedMedia) > 0 {
+		service.DiscordNotifications.NotifyModerators("game_media_pending", user.ID, notifications.Info("Game", c.FormValue("name"), "Game ID", strconv.Itoa(gameID)).WithImages(submittedMedia...))
 	}
 
 	return succeed(gameID)
@@ -656,10 +666,17 @@ func GameUpdatePost(c fiber.Ctx) error {
 		return fail(err.Error(), submissionErrorStatus(err, fiber.StatusBadRequest))
 	}
 
+	var submittedMedia []notifications.Attachment
+	defer func() {
+		if len(submittedMedia) > 0 {
+			service.DiscordNotifications.NotifyModerators("game_media_pending", user.ID, notifications.Info("Game", c.FormValue("name"), "Game ID", strconv.Itoa(gameID)).WithImages(submittedMedia...))
+		}
+	}()
 	if header := openGameUpload(c, "icon"); header != nil {
 		if err := submitGameMedia(gameID, "icon", []*multipart.FileHeader{header}); err != nil {
 			return fail(err.Error(), fiber.StatusBadRequest)
 		}
+		submittedMedia = append(submittedMedia, notifications.UploadImage("game-icon", header))
 	}
 	thumbs, err := gameUploadFiles(c, "thumbnail", gameMaxThumbnails, "Thumbnail")
 	if err != nil {
@@ -674,6 +691,9 @@ func GameUpdatePost(c fiber.Ctx) error {
 	if len(thumbs) > 0 {
 		if err := submitGameMedia(gameID, "thumbs", thumbs); err != nil {
 			return fail(err.Error(), fiber.StatusBadRequest)
+		}
+		for i, header := range thumbs {
+			submittedMedia = append(submittedMedia, notifications.UploadImage(fmt.Sprintf("game-thumbnail-%d", i+1), header))
 		}
 	}
 

@@ -14,6 +14,7 @@ import (
 	"github.com/gofiber/contrib/v3/websocket"
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/repository"
 	"vertexia-frontend/backend/service"
 )
@@ -198,7 +199,12 @@ func MessageSendPost(c fiber.Ctx) error {
 		return messageError(c, fiber.StatusInternalServerError, "Couldn't send your message. Try again.")
 	}
 	if inserted {
-		publishNotification("message", user, path, recipients...)
+		details := notifications.Info("Conversation", "Direct message").WithPreview(body)
+		if group {
+			name, _ := service.Messages.GroupName(c.Context(), user, target)
+			details = notifications.Info("Conversation", "Group message", "Group", name, "Group ID", strconv.FormatInt(target, 10)).WithPreview(body)
+		}
+		publishNotificationDetailed("message", user, path, details, recipients...)
 	}
 	notifyMessageUsers(recipients...)
 	return c.SendStatus(fiber.StatusNoContent)
@@ -330,6 +336,11 @@ var messageSockets = struct {
 }{users: make(map[int]map[*messageSubscription]struct{})}
 
 func publishNotification(kind string, actorID int, path string, users ...int) {
+	publishNotificationDetailed(kind, actorID, path, notifications.Details{}, users...)
+}
+
+func publishNotificationDetailed(kind string, actorID int, path string, details notifications.Details, users ...int) {
+	service.DiscordNotifications.NotifyDetailed(kind, actorID, path, details, users...)
 	messageSockets.Lock()
 	var recipients []*messageSubscription
 	for _, user := range users {

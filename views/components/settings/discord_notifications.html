@@ -1,0 +1,25 @@
+{{if .DiscordID}}
+    <div style="height:1px; background:var(--surface); margin:18px 0;"></div>
+    <h3 class="setttl">Discord notifications</h3>
+    {{if .Available}}
+        {{if not .BotAvailable}}<p class="setinf">The notification bot is currently unavailable. You can still save your preferences.</p>{{end}}
+        <p class="setinf">Choose which alerts the bot sends to your Discord DMs, make sure the bot can DM you !</p>
+        <form action="/discord/notifications" method="POST" hx-boost="false" id="discordNotificationsForm">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <input type="hidden" name="discord_id" value="{{.DiscordID}}">
+            <datalist id="discord-notification-timezones"></datalist>
+            {{range .Personal}}{{template "components/settings/discord_notification_row" .}}{{end}}
+            {{if .Moderation}}
+                <div style="height:1px; background:var(--surface); margin:18px 0;"></div>
+                <h3 class="setttl">Moderation notifications</h3>
+                <p class="setinf">Moderation DMs may contain reported text and spoilered copies of submitted images. Treat them as confidential: copies in Discord can remain after the original is removed.</p>
+                {{range .Moderation}}{{template "components/settings/discord_notification_row" .}}{{end}}
+            {{end}}
+            <button type="submit" class="primary hpyprim hpyinl hpysm" style="margin-top:12px;"><span>Save notifications</span></button>
+        </form>
+    {{else}}
+        <p class="setinf" role="status">Notification settings are currently unavailable.</p>
+    {{end}}
+{{else}}
+    <p class="setinf" style="margin-top:12px;">Connect Discord to subscribe to DM notifications.</p>
+{{end}}

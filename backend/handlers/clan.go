@@ -13,6 +13,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/service"
 )
 
@@ -411,11 +412,19 @@ func ClanCreatePost(c fiber.Ctx) error {
 		return fail(err.Error(), clanErrorStatus(err))
 	}
 
+	var submittedMedia []notifications.Attachment
 	if iconURL, ierr := clanSavePendingImage(c, "icon", "Clan icon", clan.ID); ierr == nil && iconURL != "" {
-		_ = service.Clan.SetClanPendingIcon(clan.ID, user.ID, user.HasAdminAccess(), iconURL)
+		if service.Clan.SetClanPendingIcon(clan.ID, user.ID, user.HasAdminAccess(), iconURL) == nil {
+			submittedMedia = append(submittedMedia, notifications.UploadImage("clan-icon", openGameUpload(c, "icon")))
+		}
 	}
 	if bannerURL, berr := clanSavePendingImage(c, "banner", "Clan banner", clan.ID); berr == nil && bannerURL != "" {
-		_ = service.Clan.SetClanPendingBanner(clan.ID, user.ID, user.HasAdminAccess(), bannerURL)
+		if service.Clan.SetClanPendingBanner(clan.ID, user.ID, user.HasAdminAccess(), bannerURL) == nil {
+			submittedMedia = append(submittedMedia, notifications.UploadImage("clan-banner", openGameUpload(c, "banner")))
+		}
+	}
+	if len(submittedMedia) > 0 {
+		service.DiscordNotifications.NotifyModerators("clan_media_pending", user.ID, notifications.Info("Clan", clan.Name, "Clan ID", strconv.Itoa(clan.ID)).WithImages(submittedMedia...))
 	}
 
 	clanURL := "/clans/" + url.PathEscape(clan.SlugPath())
@@ -513,6 +522,15 @@ func ClanUpdatePost(c fiber.Ctx) error {
 		}
 		return fail(err.Error(), clanErrorStatus(err))
 	}
+	var submittedMedia []notifications.Attachment
+	if bannerURL != "" {
+		submittedMedia = append(submittedMedia, notifications.UploadImage("clan-banner", openGameUpload(c, "banner")))
+	}
+	defer func() {
+		if len(submittedMedia) > 0 {
+			service.DiscordNotifications.NotifyModerators("clan_media_pending", user.ID, notifications.Info("Clan", updated.Name, "Clan ID", strconv.Itoa(clanID)).WithImages(submittedMedia...))
+		}
+	}()
 	if bannerEdit != nil {
 		current := clanMediaFilePath(bannerEdit.CurrentURL)
 		if pending := clanMediaFilePath(bannerEdit.PendingURL); pending != "" && pending != current {
@@ -533,6 +551,7 @@ func ClanUpdatePost(c fiber.Ctx) error {
 			return fail(err.Error(), clanErrorStatus(err))
 		}
 		iconURL = ""
+		submittedMedia = append(submittedMedia, notifications.UploadImage("clan-icon", openGameUpload(c, "icon")))
 	}
 
 	clanURL := "/clans/" + url.PathEscape(updated.SlugPath())

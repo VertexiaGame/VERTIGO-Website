@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"image"
 	_ "image/jpeg"
 	"image/png"
@@ -18,6 +19,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/service"
 )
 
@@ -576,6 +578,14 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 		}
 	}
 
+	fields := []string{"Item", c.FormValue("name"), "Item ID", strconv.Itoa(itemID), "Category", itemType}
+	if !offSale && (strings.TrimSpace(c.FormValue("bucks")) != "" || strings.TrimSpace(c.FormValue("bits")) != "") {
+		fields = append(fields, "Price", fmt.Sprintf("%d Vertices / %d Tickets", bucks, bits))
+	}
+	if stock > 0 {
+		fields = append(fields, "Stock", strconv.Itoa(stock))
+	}
+	service.DiscordNotifications.NotifyModerators("shop_pending", user.ID, notifications.Info(fields...))
 	if clanID > 0 && !jsonResponse {
 		return c.Redirect().To("/clans/" + strconv.Itoa(clanID))
 	}

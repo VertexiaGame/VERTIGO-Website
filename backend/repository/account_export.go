@@ -66,6 +66,7 @@ var accountExportQueries = []accountExportQuery{
 		banner_text_bg_border, banner_text_bg_color, banner_text_bg_opacity, banner_text_bg_text,
 		certified_creator, contributor_badge, hide_inventory, enable_oneko, disable_bgdim, disable_snow
 		FROM users WHERE id = ?`},
+	{"discord-notification-preferences", "SELECT kind, mode, timezone, start_minute, end_minute, outside_hours, include_preview FROM discord_notification_preferences WHERE user_id = ?"},
 	{"previous-usernames", "SELECT * FROM oldusernames WHERE uid = ?"},
 	{"previous-display-names", "SELECT * FROM olddisplaynames WHERE uid = ?"},
 	{"avatar", "SELECT * FROM avatar WHERE id = ?"},
@@ -151,7 +152,7 @@ func (r *AccountRepository) ExportAccount(ctx context.Context, id int, archive *
 			args[i] = id
 		}
 		rows, err := tx.QueryContext(ctx, entry.sql, args...)
-		if entry.name == "economy-transactions" && missingTable(err) {
+		if (entry.name == "economy-transactions" || entry.name == "discord-notification-preferences") && missingTable(err) {
 			continue
 		}
 		if err != nil {

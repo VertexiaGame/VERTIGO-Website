@@ -11,6 +11,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/service"
 )
 
@@ -253,7 +254,11 @@ func TradeCreate(c fiber.Ctx) error {
 	id, created, err := service.Trades.Create(c.Context(), viewer, int(peer), terms, counterOf, key)
 	if err == nil {
 		if created {
-			publishNotification("trade_offer", viewer, tradePath(id), int(peer))
+			details := notifications.Info("Trade ID", strconv.FormatInt(id, 10), "You give", fmt.Sprintf("%d Specials + %d Vertices", len(terms.Receive), terms.ReceiveVertices), "You receive", fmt.Sprintf("%d Specials + %d Vertices", len(terms.Give), terms.GiveVertices))
+			if offer, err := service.Trades.Offer(c.Context(), viewer, id, false); err == nil {
+				details = discordTradeDetails(offer, false)
+			}
+			publishNotificationDetailed("trade_offer", viewer, tradePath(id), details, int(peer))
 			notifyMessageUsers(viewer, int(peer))
 		}
 		return c.Redirect().Status(fiber.StatusSeeOther).To(tradePath(id))
@@ -297,7 +302,7 @@ func TradeRespond(c fiber.Ctx) error {
 	}
 	if c.FormValue("action") == "accept" {
 		if offer, err := service.Trades.Offer(c.Context(), viewer, id, false); err == nil {
-			publishNotification("trade_complete", viewer, tradePath(id), offer.Sender.ID)
+			publishNotificationDetailed("trade_complete", viewer, tradePath(id), discordTradeDetails(offer, true), offer.Sender.ID)
 			notifyMessageUsers(viewer, offer.Sender.ID)
 		}
 	}
@@ -377,4 +382,36 @@ func tradeOfferError(err error) bool {
 		errors.Is(err, models.ErrTradeFunds) ||
 		errors.Is(err, models.ErrTradeBalance) || errors.Is(err, models.ErrTradeClosed) ||
 		errors.Is(err, models.ErrTradeUnavailable) || errors.Is(err, models.ErrTradeAccountAge)
+}
+
+func discordTradeDetails(offer models.TradeOffer, recipientIsSender bool) notifications.Details {
+	side := func(items []models.TradeItem, vertices int64) string {
+		var lines []string
+		for _, item := range items {
+			name := item.Name
+			if item.Serial > 0 {
+				name += fmt.Sprintf(" (#%d)", item.Serial)
+			}
+			lines = append(lines, name)
+		}
+		if vertices > 0 {
+			lines = append(lines, fmt.Sprintf("%d Vertices", vertices))
+		}
+		if len(lines) == 0 {
+			return "Nothing"
+		}
+		return strings.Join(lines, "\n")
+	}
+	give, receive := side(offer.SenderItems, offer.Sender.Vertices), side(offer.ReceiverItems, offer.Receiver.Vertices)
+	if !recipientIsSender {
+		give, receive = receive, give
+	}
+	kind := "New offer"
+	if offer.CounterOf > 0 {
+		kind = fmt.Sprintf("Counteroffer to #%d", offer.CounterOf)
+	}
+	if recipientIsSender {
+		kind = "Accepted"
+	}
+	return notifications.Info("Trade ID", strconv.FormatInt(offer.ID, 10), "Type", kind, "You give", give, "You receive", receive)
 }

@@ -647,3 +647,96 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+#discordNotificationsForm {
+    min-width: 0;
+    width: 100%;
+}
+.discord-notif-row {
+    padding: 12px 0;
+    border-bottom: var(--bd-hair);
+    min-width: 0;
+}
+.discord-notif-toggle,
+.discord-notif-preview {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--ink);
+    font-weight: 600;
+    cursor: pointer;
+}
+.discord-notif-toggle input,
+.discord-notif-preview input {
+    flex: none;
+    margin-top: 2px;
+    accent-color: var(--accent);
+}
+.discord-notif-row .discord-notif-description {
+    margin: 4px 0 8px !important;
+}
+.discord-notif-advanced {
+    margin-left: 22px;
+    min-width: 0;
+    color: var(--ink);
+}
+.discord-notif-advanced summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 0;
+}
+.discord-notif-fields,
+.discord-notif-window {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+.discord-notif-fields {
+    padding: 14px;
+    margin: 5px 0;
+    background: var(--surface);
+    border: var(--bd-soft);
+    border-radius: var(--radius-md);
+}
+.discord-notif-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+}
+.discord-notif-times {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+#discordNotificationsForm .discord-notif-control {
+    position: static;
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    margin: 0;
+    border: var(--bd-soft);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-raised);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 0 10px;
+}
+#discordNotificationsForm select.discord-notif-control { padding-right: 28px; }
+#discordNotificationsForm .discord-notif-control:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+.discord-notif-preview { font-size: 13px; font-weight: 500; }
+.discord-notif-privacy { color: var(--ink-muted); font-size: 12px; }
+#discordNotificationsForm [hidden] { display: none !important; }
+@media (max-width: 420px) {
+    .discord-notif-advanced { margin-left: 0; }
+    .discord-notif-times { grid-template-columns: 1fr; }
+}

@@ -243,7 +243,7 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		"../database/migrations/019_promo_code_limits.sql",
 		"../database/migrations/021_shop_gifts.sql",
 		"../database/migrations/022_economy_transactions.sql",
-		"../database/migrations/023_shop_media_revision.sql",
+		"../database/migrations/026_shop_media_revision.sql",
 	} {
 		migration, err := os.ReadFile(path)
 		if err != nil {
