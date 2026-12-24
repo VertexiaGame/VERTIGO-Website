@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/repository"
 )
 
@@ -134,6 +135,9 @@ func (s *FeedService) PostToFeed(username, content, feedType string, images ...m
 		return nil, errors.New("Could not post to the feed. Please try again.")
 	}
 
+	if attachments := notifications.NewCommunityImages(images); len(attachments) > 0 {
+		DiscordNotifications.NotifyModerators("feed_image_pending", user.ID, notifications.Info("Post ID", fmt.Sprint(post.ID)).WithImages(attachments...))
+	}
 	post.Username = user.Username
 	post.DisplayName = user.DisplayName
 	return post, nil

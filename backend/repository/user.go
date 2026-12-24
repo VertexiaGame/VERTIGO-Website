@@ -869,11 +869,19 @@ func (r *UserRepository) UpdateSocials(ctx context.Context, userID int, changes 
 		socials = make(map[string]string)
 	}
 
+	oldDiscordID := socials["discord_id"]
 	for platform, value := range changes {
 		if value == "" {
 			delete(socials, platform)
 		} else {
 			socials[platform] = value
+		}
+	}
+
+	// preferences belong to the verified discord account, changing/unlinking it cancels pending delivery and requires a fresh opt in
+	if oldDiscordID != socials["discord_id"] {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM discord_notification_preferences WHERE user_id = ?", userID); err != nil && !missingTable(err) {
+			return err
 		}
 	}
 

@@ -137,22 +137,43 @@ func readReportTarget(ctx context.Context, db reportReader, kind string, id int6
 }
 
 func (r *ReportRepository) Submit(ctx context.Context, reporterID int, kind string, targetID int64, reason, details string) error {
-	tx, err := r.db.BeginTx(ctx, nil)
+	_, err := r.SubmitNew(ctx, reporterID, kind, targetID, reason, details)
+	return err
+}
+
+// distinguishes a newly committed report from an already pending one
+func (r *ReportRepository) SubmitNew(ctx context.Context, reporterID int, kind string, targetID int64, reason, details string) (bool, error) {
+	result, err := r.SubmitDetailed(ctx, reporterID, kind, targetID, reason, details)
+	return result.ID > 0, err
+}
+
+type ReportSubmission struct {
+	ID                  int64
+	TargetAuthorID      int
+	TargetTitle         string
+	TargetBody          string
+	Images              []models.ForumImageUpload
+	EvidenceUnavailable bool
+}
+
+// captures the target before the report commits
+func (r *ReportRepository) SubmitDetailed(ctx context.Context, reporterID int, kind string, targetID int64, reason, details string, captureImages ...bool) (ReportSubmission, error) {
+	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	if err != nil {
-		return err
+		return ReportSubmission{}, err
 	}
 	defer tx.Rollback()
 
 	var reporter int
 	if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE id = ? FOR UPDATE", reporterID).Scan(&reporter); err != nil {
-		return err
+		return ReportSubmission{}, err
 	}
 	target, err := findReportTarget(ctx, tx, kind, targetID, reporter)
 	if err != nil {
-		return err
+		return ReportSubmission{}, err
 	}
 	if target.AuthorID == reporter {
-		return sql.ErrNoRows
+		return ReportSubmission{}, sql.ErrNoRows
 	}
 	var pending, recent bool
 	err = tx.QueryRowContext(ctx, `SELECT
@@ -160,16 +181,66 @@ func (r *ReportRepository) Submit(ctx context.Context, reporterID int, kind stri
 		(? AND EXISTS(SELECT 1 FROM reports WHERE reporter_id = ? AND created_at > UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE))`,
 		reporter, kind, targetID, !config.RateLimitsDisabled(), reporter).Scan(&pending, &recent)
 	if err != nil || pending {
-		return err
+		return ReportSubmission{}, err
 	}
 	if recent {
-		return ErrReportCooldown
+		return ReportSubmission{}, ErrReportCooldown
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO reports (reporter_id, target_type, target_id, reason, details)
-		VALUES (?, ?, ?, ?, ?)`, reporter, kind, targetID, reason, details); err != nil {
-		return err
+	result, err := tx.ExecContext(ctx, `INSERT INTO reports (reporter_id, target_type, target_id, reason, details)
+		VALUES (?, ?, ?, ?, ?)`, reporter, kind, targetID, reason, details)
+	if err != nil {
+		return ReportSubmission{}, err
 	}
-	return tx.Commit()
+	reportID, err := result.LastInsertId()
+	if err != nil {
+		return ReportSubmission{}, err
+	}
+	submission := ReportSubmission{ID: reportID, TargetAuthorID: target.AuthorID, TargetTitle: target.Title, TargetBody: target.Body}
+	if len(captureImages) > 0 && captureImages[0] {
+		submission.Images, err = reportTargetImages(ctx, tx, kind, targetID)
+		submission.EvidenceUnavailable = err != nil
+	}
+	if err := tx.Commit(); err != nil {
+		return ReportSubmission{}, err
+	}
+	return submission, nil
+}
+
+func reportTargetImages(ctx context.Context, tx *sql.Tx, kind string, targetID int64) ([]models.ForumImageUpload, error) {
+	var query string
+	args := []any{targetID}
+	switch kind {
+	case "feed", "friends-feed":
+		section := "worldwide"
+		if kind == "friends-feed" {
+			section = "friends"
+		}
+		query = `SELECT a.content_type,a.content FROM feed_images i JOIN community_images a ON a.id=i.image_id
+			WHERE i.feed_id=? AND i.feed_type=? AND a.approved=TRUE ORDER BY i.id LIMIT 3`
+		args = append(args, section)
+	case "thread":
+		query = `SELECT a.content_type,a.content FROM forum_images i JOIN community_images a ON a.id=i.image_id
+			WHERE i.thread_id=? AND i.reply_id IS NULL AND a.approved=TRUE ORDER BY i.id LIMIT 3`
+	case "reply":
+		query = `SELECT a.content_type,a.content FROM forum_images i JOIN community_images a ON a.id=i.image_id
+			WHERE i.reply_id=? AND a.approved=TRUE ORDER BY i.id LIMIT 3`
+	default:
+		return nil, nil
+	}
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var images []models.ForumImageUpload
+	for rows.Next() {
+		var image models.ForumImageUpload
+		if err := rows.Scan(&image.ContentType, &image.Content); err != nil {
+			return images, err
+		}
+		images = append(images, image)
+	}
+	return images, rows.Err()
 }
 
 func (r *ReportRepository) List(ctx context.Context, status string, before int64, limit int) ([]Report, error) {

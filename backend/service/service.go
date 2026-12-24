@@ -8,39 +8,45 @@ import (
 
 	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/repository"
 	filtersvc "vertexia-frontend/backend/service/filter"
 	"vertexia-frontend/backend/service/gsm"
 )
 
 var (
-	Auth       *AuthService
-	User       *UserService
-	Feed       *FeedService
-	Game       *GameService
-	Music      *MusicService
-	Cooldown   *CooldownService
-	Friend     *FriendService
-	ModHistory *ModHistoryService
-	Avatar     *AvatarService
-	Shop       *ShopService
-	Clan       *ClanService
-	Forum      *ForumService
-	Comment    *CommentService
-	Asset      *AssetService
-	Banner     *BannerService
-	StudioAuth *StudioAuthService
-	GSM        *gsm.Manager
-	Filter     *filtersvc.Service
-	Accounts   *repository.AccountRepository
-	Messages   *repository.MessageRepository
-	Trades     *repository.TradeRepository
+	DiscordNotifications *notifications.Service
+	Auth                 *AuthService
+	User                 *UserService
+	Feed                 *FeedService
+	Game                 *GameService
+	Music                *MusicService
+	Cooldown             *CooldownService
+	Friend               *FriendService
+	ModHistory           *ModHistoryService
+	Avatar               *AvatarService
+	Shop                 *ShopService
+	Clan                 *ClanService
+	Forum                *ForumService
+	Comment              *CommentService
+	Asset                *AssetService
+	Banner               *BannerService
+	StudioAuth           *StudioAuthService
+	GSM                  *gsm.Manager
+	Filter               *filtersvc.Service
+	Accounts             *repository.AccountRepository
+	Messages             *repository.MessageRepository
+	Trades               *repository.TradeRepository
 )
 
 func Init(db *sql.DB) {
 	Accounts = nil
 	Messages = nil
 	submissionFilterSettings = nil
+	DiscordNotifications = nil
+	if config.Global != nil {
+		DiscordNotifications = notifications.New(db, config.Global.DiscordBotToken, config.PublicSiteURL(), AccountAccessAllowed)
+	}
 	if db != nil {
 		Accounts = repository.NewAccountRepository(db)
 		Messages = repository.NewMessageRepository(db)

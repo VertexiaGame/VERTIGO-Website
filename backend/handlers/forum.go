@@ -10,6 +10,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/service"
 )
 
@@ -195,6 +196,7 @@ func ForumThreadCreatePost(c fiber.Ctx) error {
 
 	path := created.Path()
 	if hasNewImages(images) {
+		service.DiscordNotifications.NotifyModerators("forum_image_pending", user.ID, notifications.Info("Thread", created.Title, "Thread ID", strconv.Itoa(created.ID)).WithImages(notifications.NewCommunityImages(images)...))
 		path += "?images=pending"
 	}
 	if wantsAssetJSON(c) {
@@ -288,13 +290,21 @@ func ForumReplyCreatePost(c fiber.Ctx) error {
 	if err != nil {
 		return clanActionError(c, err, path)
 	}
+	threadTitle, boardName := "", ""
+	if thread, err := service.Forum.GetThread(id); err == nil && thread != nil {
+		threadTitle = thread.Title
+		if board, err := service.Forum.GetBoardByID(thread.BoardID); err == nil && board != nil {
+			boardName = board.Name
+		}
+	}
 	params := url.Values{}
 	anchor := "#reply-" + strconv.Itoa(replyID)
 	if author, position, err := service.Forum.ReplyLocation(id, replyID); err == nil {
 		params.Set("page", strconv.Itoa(position/forumPageSize+1))
-		publishNotification("forum_reply", user.ID, path+"?"+params.Encode()+anchor, author)
+		publishNotificationDetailed("forum_reply", user.ID, path+"?"+params.Encode()+anchor, notifications.Info("Thread", threadTitle, "Board", boardName, "Thread ID", strconv.Itoa(id), "Reply ID", strconv.Itoa(replyID)).WithPreview(c.FormValue("body")), author)
 	}
 	if hasNewImages(images) {
+		service.DiscordNotifications.NotifyModerators("forum_image_pending", user.ID, notifications.Info("Thread", threadTitle, "Thread ID", strconv.Itoa(id), "Reply ID", strconv.Itoa(replyID)).WithImages(notifications.NewCommunityImages(images)...))
 		params.Set("images", "pending")
 	}
 	if len(params) > 0 {

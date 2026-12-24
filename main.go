@@ -135,6 +135,7 @@ func main() {
 		log.Fatalf("Set up routes: %v", err)
 	}
 	go handlers.RunAccountErasure(context.Background())
+	go service.DiscordNotifications.Run(context.Background())
 	if database.DB != nil {
 		go service.User.RunDailyRewards(context.Background(), handlers.NotifyDailyRewards)
 	}
