@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en"{{if or .ViewerReducedMotion .ViewerDisableBgdim}} class="{{if .ViewerReducedMotion}}reduced-motion{{end}}{{if .ViewerDisableBgdim}} no-bgdim{{end}}"{{end}}{{if .ViewerEnableOneko}} data-oneko="1"{{end}}>
+<html lang="en"{{if or .ViewerReducedMotion .ViewerDisableBgdim}} class="{{if .ViewerReducedMotion}}reduced-motion{{end}}{{if .ViewerDisableBgdim}} no-bgdim{{end}}"{{end}}{{if .ViewerEnableOneko}} data-oneko="1"{{end}}{{if .ViewerDisableSnow}} data-snow-disabled{{end}}>
 <head>
     {{template "components/layout/head" .}}
 </head>
 <body hx-boost="true">
+    {{template "components/layout/snow" .}}
     {{template "components/layout/navbar" .}}
     {{if .IsLoggedIn}}{{template "components/reports/dialog" .}}{{end}}
     <div id="pageProgress" class="page-progress" aria-hidden="true"><div class="page-progress-bar"></div></div>

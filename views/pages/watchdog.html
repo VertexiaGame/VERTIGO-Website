@@ -1,0 +1,20 @@
+<link rel="stylesheet" href="/static/css/forms.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/inputs.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/set.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/admin.css?v={{.AssetV}}">
+<div class="wrap" hx-history="false" hx-boost="false">
+    <div class="cont">
+        <div class="studs"></div>
+        <div class="bar">
+            <span class="title">Watchdog</span>
+            <div class="barbtns"><a class="button barbtn" href="/admin">Back to Admin</a></div>
+        </div>
+        <div class="pane">
+            <div class="frmlay">
+                <div class="frmmain adm-main">
+                    {{template "components/admin/filter_tester" .}}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

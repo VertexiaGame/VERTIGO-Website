@@ -265,6 +265,9 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	app.Post("/reports", handlers.SocialActionLimiter(), handlers.ReportPost)
 
 	app.Get("/admin", handlers.AdminIndex)
+	if err := handlers.RegisterWatchdog(app); err != nil {
+		return err
+	}
 	app.Get("/admin/content", handlers.AdminContentScrubPage)
 	app.Get("/admin/content/image/:id/preview", handlers.AdminContentScrubImageGet)
 	app.Get("/admin/content/:kind/:id", handlers.AdminContentScrubPage)

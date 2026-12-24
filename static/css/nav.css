@@ -32,17 +32,25 @@
 
 .navbrd {
     position: absolute;
-    width: 170px;
-    max-width: 15vw;
-    height: auto;
+    width: min(170px, 15vw, calc(50% - 282px));
     aspect-ratio: 205 / 46;
     left: 15px;
-    top: 0;
-    bottom: 0;
-    margin: auto 0;
+    inset-block: 0;
+    margin-block: auto;
+}
+
+.navbrd::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    aspect-ratio: 991 / 325;
     background: url('/static/branding/VERTEXIA.avif') no-repeat center;
     background-size: contain;
+    translate: 0 -30%;
     filter: drop-shadow(0 1px 2px var(--shade));
+    pointer-events: none;
 }
 
 .navlnk,

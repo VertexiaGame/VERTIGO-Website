@@ -521,7 +521,7 @@ window.syncBannerTextBgOpacityVal = function() {
     if (isNaN(p)) p = 78;
     p = Math.min(100, Math.max(0, p));
     if (val) val.textContent = p + '%';
-    if (el) el.style.background = `linear-gradient(90deg, #7423CB ${p}%, #D4D4D4 ${p}%)`;
+    if (el) el.style.background = `linear-gradient(90deg, var(--accent-dark) ${p}%, var(--surface) ${p}%)`;
 };
 
 window.updateBannerTextBgOpts = function() {

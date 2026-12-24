@@ -676,33 +676,7 @@
                                     <div class="adm-filter-alert">TypeSafe is unavailable. The filter requires a configured TypeSafe service.</div>
                                     {{end}}
                                 </div>
-                                <div class="setcrd">
-                                    <h3 class="setttl">Test the filter</h3>
-
-                                    <div class="setareabox adm-filter-box">
-                                        <textarea id="filterContent" class="setarea" maxlength="{{.MaxContent}}" placeholder="Content to check" spellcheck="false"{{if not .FilterReady}} disabled{{end}}></textarea>
-                                    </div>
-
-                                    <div class="adm-fltrbar adm-filter-bar">
-                                        <button type="button" id="filterRun" class="primary hpyprim hpyinl hpysm"{{if not .FilterReady}} disabled{{end}}>
-                                            <span>Check</span>
-                                        </button>
-                                        <span id="filterStatus" class="adm-filter-status" role="status" aria-live="polite"></span>
-                                    </div>
-
-                                    <div id="filterResult" class="adm-card adm-filter-result" hidden>
-                                        <div class="adm-cardhdr">
-                                            <h3 class="adm-cardttl">
-                                                <i class="fa-solid fa-shield-halved"></i>
-                                                <span>Result</span>
-                                            </h3>
-                                            <span id="filterVerdict" class="adm-badge"></span>
-                                        </div>
-                                        <ul id="filterReasons" class="adm-filter-reasons" hidden></ul>
-                                        <div id="filterCategories" class="adm-rowlst"></div>
-                                        <div id="filterMeta" class="adm-filter-meta"></div>
-                                    </div>
-                                </div>
+                                {{template "components/admin/filter_tester" .}}
                             </div>
                         </div>
                     </div>

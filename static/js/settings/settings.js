@@ -388,6 +388,9 @@ const setupSettingsFormListeners = () => {
                     showSettingsMessage(msgId, false, data.error);
                 } else {
                     if (!isPrivacy) {
+                        if (typeof data.disable_snow === 'boolean') {
+                            document.documentElement.toggleAttribute('data-snow-disabled', data.disable_snow);
+                        }
                         const motionBox = form.querySelector('input[name="reduced_motion"]');
                         window.applyReducedMotion(motionBox ? motionBox.checked : false);
                         const bgdimBox = form.querySelector('input[name="disable_bgdim"]');

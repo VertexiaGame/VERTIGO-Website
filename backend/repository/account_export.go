@@ -64,7 +64,7 @@ var accountExportQueries = []accountExportQuery{
 		custom_css, vermail, vermc, casom, bits, bucks, last_online, creation_date, views, feed_captchas,
 		pronouns, socials, music_id, disable_autoplay, reduced_motion, banner_effect, banner_text_bg,
 		banner_text_bg_border, banner_text_bg_color, banner_text_bg_opacity, banner_text_bg_text,
-		certified_creator, contributor_badge, hide_inventory, enable_oneko, disable_bgdim
+		certified_creator, contributor_badge, hide_inventory, enable_oneko, disable_bgdim, disable_snow
 		FROM users WHERE id = ?`},
 	{"previous-usernames", "SELECT * FROM oldusernames WHERE uid = ?"},
 	{"previous-display-names", "SELECT * FROM olddisplaynames WHERE uid = ?"},

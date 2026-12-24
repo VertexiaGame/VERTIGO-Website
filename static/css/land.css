@@ -338,7 +338,7 @@
 .gmcrd:nth-child(n+7) { animation-delay: 0.86s; }
 a.gmcrd:hover {
     transform: scale(1.04);
-    box-shadow: 0 6px 16px rgba(145, 42, 223, 0.12);
+    box-shadow: 0 6px 16px rgba(var(--accent-rgb), 0.12);
 }
 a.gmcrd:active {
     transform: scale(0.98) rotateX(-15deg);

@@ -28,7 +28,7 @@ func NewUserRepository(db *sql.DB) *UserRepository {
 	return &UserRepository{db: db}
 }
 
-const userSelectFields = "id, username, displayname, mail, password, description, unikey, power, primary_clan, namecolor, custom_css, vermail, vermc, casom, bits, bucks, last_online, creation_date, views, feed_captchas, email_verify_token, email_verify_expiry, COALESCE(pronouns, ''), COALESCE(socials, ''), music_id, certified_creator, contributor_badge, disable_autoplay, reduced_motion, disable_bgdim, COALESCE(banner_effect, 'none'), banner_text_bg, COALESCE(banner_text_bg_color, 'F0F0F0'), COALESCE(banner_text_bg_border, 'A9A9A9'), COALESCE(banner_text_bg_text, '1A202C'), COALESCE(banner_text_bg_opacity, 78), hide_inventory, enable_oneko"
+const userSelectFields = "id, username, displayname, mail, password, description, unikey, power, primary_clan, namecolor, custom_css, vermail, vermc, casom, bits, bucks, last_online, creation_date, views, feed_captchas, email_verify_token, email_verify_expiry, COALESCE(pronouns, ''), COALESCE(socials, ''), music_id, certified_creator, contributor_badge, disable_autoplay, reduced_motion, disable_bgdim, COALESCE(banner_effect, 'none'), banner_text_bg, COALESCE(banner_text_bg_color, 'F0F0F0'), COALESCE(banner_text_bg_border, 'A9A9A9'), COALESCE(banner_text_bg_text, '1A202C'), COALESCE(banner_text_bg_opacity, 78), hide_inventory, enable_oneko, disable_snow"
 
 type scannable interface {
 	Scan(dest ...any) error
@@ -44,7 +44,7 @@ func scanUser(s scannable) (*models.User, error) {
 		&u.EmailVerifyToken, &u.EmailVerifyExpiry, (*escapedText)(&u.Pronouns), &u.Socials, &u.MusicID,
 		&u.CertifiedCreator, &u.ContributorBadge, &u.DisableAutoplay, &u.ReducedMotion, &u.DisableBgdim, &u.BannerEffect, &u.BannerTextBg,
 		&u.BannerTextBgColor, &u.BannerTextBgBorder, &u.BannerTextBgText, &u.BannerTextBgOpacity, &u.HideInventory,
-		&u.EnableOneko,
+		&u.EnableOneko, &u.DisableSnow,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -720,7 +720,7 @@ func (r *UserRepository) UpdateMusicID(userID int, trackID int64) error {
 	return err
 }
 
-func (r *UserRepository) UpdatePersonalization(userID int, disableAutoplay bool, reducedMotion bool, disableBgdim bool, enableOneko bool, customCSS string) error {
+func (r *UserRepository) UpdatePersonalization(userID int, disableAutoplay, reducedMotion, disableBgdim, enableOneko bool, disableSnow *bool, customCSS string) error {
 	if r.db == nil {
 		return errors.New("database connection is offline")
 	}
@@ -728,7 +728,10 @@ func (r *UserRepository) UpdatePersonalization(userID int, disableAutoplay bool,
 	if customCSS != "" {
 		cssVal = customCSS
 	}
-	_, err := r.db.Exec("UPDATE users SET disable_autoplay = ?, reduced_motion = ?, disable_bgdim = ?, enable_oneko = ?, custom_css = ? WHERE id = ?", disableAutoplay, reducedMotion, disableBgdim, enableOneko, cssVal, userID)
+	_, err := r.db.Exec(`UPDATE users
+		SET disable_autoplay = ?, reduced_motion = ?, disable_bgdim = ?, enable_oneko = ?,
+		    disable_snow = COALESCE(?, disable_snow), custom_css = ?
+		WHERE id = ?`, disableAutoplay, reducedMotion, disableBgdim, enableOneko, disableSnow, cssVal, userID)
 	return err
 }
 

@@ -352,8 +352,8 @@ func (s *UserService) UpdateBannerTextBg(userID int, enabled bool, color, border
 	return s.userRepo.UpdateBannerTextBg(userID, enabled, models.NormalizeBannerHex(color, "F0F0F0"), models.NormalizeBannerHex(border, "A9A9A9"), models.NormalizeBannerHex(text, "1A202C"), opacity)
 }
 
-func (s *UserService) UpdatePersonalization(userID int, disableAutoplay bool, reducedMotion bool, disableBgdim bool, enableOneko bool, customCSS string) error {
-	return s.userRepo.UpdatePersonalization(userID, disableAutoplay, reducedMotion, disableBgdim, enableOneko, SanitizeCustomCSS(customCSS))
+func (s *UserService) UpdatePersonalization(userID int, disableAutoplay, reducedMotion, disableBgdim, enableOneko bool, disableSnow *bool, customCSS string) error {
+	return s.userRepo.UpdatePersonalization(userID, disableAutoplay, reducedMotion, disableBgdim, enableOneko, disableSnow, SanitizeCustomCSS(customCSS))
 }
 
 var customCSSStyleClose = regexp.MustCompile(`(?i)</style`)

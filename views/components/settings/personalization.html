@@ -24,6 +24,18 @@
             <div style="height: 1px; background: var(--surface); margin: 8px 0;"></div>
 
             <div class="persrow">
+                <h3 class="setttl"><label for="disableSnow">Disable Christmas snow</label></h3>
+                <label class="tgl">
+                    <input type="checkbox" id="disableSnow" name="disable_snow" value="1" aria-describedby="snowPreferenceDescription"{{if .DisableSnow}} checked{{end}}>
+                    <span class="tgltrack"><span class="tglknob"></span></span>
+                </label>
+            </div>
+            <input type="hidden" name="disable_snow" value="0">
+            <span class="setinf perssub" id="snowPreferenceDescription">Hides falling snow and snow caps and restores the original background.</span>
+
+            <div style="height: 1px; background: var(--surface); margin: 8px 0;"></div>
+
+            <div class="persrow">
                 <h3 class="setttl">Disable website background effect</h3>
                 <label class="tgl">
                     <input type="checkbox" name="disable_bgdim" value="1" aria-label="Disable website background effect"{{if .DisableBgdim}} checked{{end}}>

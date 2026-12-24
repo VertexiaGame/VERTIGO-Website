@@ -1,8 +1,9 @@
 :root {
-    --accent: #912ADF;
+    --accent-rgb: 145, 42, 223;
+    --accent: rgb(var(--accent-rgb));
     --accent-dark: #7423CB;
     --accent-ink: #5B21A6;
-    --accent-soft: rgba(145, 42, 223, 0.15);
+    --accent-soft: rgba(var(--accent-rgb), 0.15);
 
     --grad-sheen: linear-gradient(0deg, rgba(255, 255, 255, 0) 2%, rgba(255, 255, 255, 0.4) 92%);
     --grad-accent: var(--grad-sheen), var(--accent);
@@ -55,8 +56,8 @@
     --line-soft: rgba(61, 61, 61, 0.25);
     --shade: rgba(0, 0, 0, 0.25);
     --sheen-25: rgba(255, 255, 255, 0.25);
-    --accent-ring: rgba(145, 42, 223, 0.35);
-    --accent-glow: rgba(145, 42, 223, 0.45);
+    --accent-ring: rgba(var(--accent-rgb), 0.35);
+    --accent-glow: rgba(var(--accent-rgb), 0.45);
 
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
     --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.2);
@@ -93,7 +94,13 @@ html, body {
 body {
     box-sizing: border-box;
     font-family: var(--font);
-    background: url('/static/useful/pages/bg/1d.webp') center top / cover no-repeat var(--page-background-attachment, fixed), var(--page-background-color, var(--accent));
+    background-color: var(--page-background-color, var(--accent));
+    background-image: var(--page-background-tint, none), url('/static/useful/pages/bg/1d.webp');
+    background-blend-mode: var(--page-background-blend, normal);
+    background-position: center top;
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-attachment: var(--page-background-attachment, fixed);
     min-height: 100vh;
     color: var(--on-accent);
     display: flex;
@@ -2227,7 +2234,7 @@ html.notreq .navdiv {
     height: 100%;
     background: var(--accent);
     border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
-    box-shadow: 0 0 8px rgba(145, 42, 223, 0.65);
+    box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.65);
     animation: pageProgressSlide 1.1s var(--ease-smooth) infinite;
 }
 

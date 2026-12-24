@@ -588,6 +588,7 @@ func renderAdminIndex(c fiber.Ctx, promoForm *adminPromoForm) error {
 		"GameCount":           gameCount,
 		"LiveTimerActive":     liveTimerActive,
 		"FilterReady":         service.Filter != nil,
+		"WatchdogConfigured":  watchdogConfigured(),
 		"FilterEnabled":       filterEnabled,
 		"FilterSettingsReady": database.DB != nil && filterSettingsErr == nil,
 		"CanManageFilter":     user.HasPower(models.PowerHeadManager),

@@ -182,6 +182,7 @@ func Render(c fiber.Ctx, view string, data fiber.Map, layouts ...string) error {
 	data["RateLimitsDisabled"] = config.RateLimitsDisabled()
 	data["CanScrubContent"] = false
 	data["ShowEconomyResetIntro"] = false
+	data["ViewerDisableSnow"] = false
 	if username != "" {
 		data["Username"] = username
 		data["IsLoggedIn"] = true
@@ -212,6 +213,7 @@ func Render(c fiber.Ctx, view string, data fiber.Map, layouts ...string) error {
 				disableAutoplay = u.DisableAutoplay
 				reducedMotion = u.ReducedMotion
 				disableBgdim = u.DisableBgdim
+				data["ViewerDisableSnow"] = u.DisableSnow
 				enableOneko = u.EnableOneko
 				unwatched, resetErr := service.User.HasUnwatchedEconomyResetIntro(c.Context(), u.ID)
 				if resetErr != nil {

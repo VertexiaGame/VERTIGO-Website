@@ -367,7 +367,7 @@
     border-color: rgba(255, 255, 255, 0.23) !important;
 }
 .rctbdg.reacted:hover {
-    background: rgba(145, 42, 223, 0.6) !important;
+    background: rgba(var(--accent-rgb), 0.6) !important;
 }
 .rctico {
     position: absolute !important;
@@ -422,7 +422,7 @@
     }
     50% {
         transform: scale(1.15) translateY(-2px);
-        background: rgba(145, 42, 223, 0.7) !important;
+        background: rgba(var(--accent-rgb), 0.7) !important;
     }
     100% {
         transform: scale(1);
@@ -474,7 +474,7 @@
 }
 .tabbtn:hover {
     color: var(--on-accent) !important;
-    background: rgba(145, 42, 223, 0.25) !important;
+    background: rgba(var(--accent-rgb), 0.25) !important;
 }
 .tabbtn.active {
     color: var(--on-accent) !important;

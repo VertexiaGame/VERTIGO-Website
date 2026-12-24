@@ -1,0 +1,63 @@
+<section class="setcrd adm-filter-tester" aria-labelledby="filterTesterTitle"{{if .WatchdogTest}} id="watchdogTester" hx-on::before-swap="if (event.detail.xhr.status === 400 || event.detail.xhr.status === 503) { event.detail.shouldSwap = true; event.detail.isError = false; }"{{end}}>
+    <div class="adm-filter-heading">
+        <h3 class="setttl" id="filterTesterTitle">Test the filter</h3>
+        {{if or .WatchdogConfigured .WatchdogTest}}
+        <nav class="tablst adm-tab-list adm-category-tabs" aria-label="Filter testers">
+            <a class="tabbtn adm-tab-link{{if not .WatchdogTest}} active{{end}}" href="/admin?tab=filter" hx-boost="false"{{if not .WatchdogTest}} aria-current="page"{{end}}>TypeSafe</a>
+            <a class="tabbtn adm-tab-link{{if .WatchdogTest}} active{{end}}" href="/tests/watchdog" hx-boost="false"{{if .WatchdogTest}} aria-current="page"{{end}}>Watchdog</a>
+        </nav>
+        {{end}}
+    </div>
+
+    {{if .WatchdogTest}}
+    <form method="post" action="/tests/watchdog" hx-post="/tests/watchdog" hx-target="#watchdogTester" hx-swap="outerHTML" hx-disabled-elt="find button"
+        hx-on::before-request="const status = this.querySelector('[role=status]'); status.classList.remove('err'); status.textContent = 'Checking…';"
+        hx-on::send-error="const status = this.querySelector('[role=status]'); status.classList.add('err'); status.textContent = 'Could not reach Watchdog.';"
+        hx-on::response-error="const status = this.querySelector('[role=status]'); status.classList.add('err'); status.textContent = 'Watchdog request failed. Try refreshing the page.';">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+    {{end}}
+        <div class="setareabox adm-filter-box">
+            <textarea id="{{if .WatchdogTest}}watchdogContent{{else}}filterContent{{end}}" name="content" class="setarea" aria-label="Content to check" placeholder="Content to check" spellcheck="false"{{if .WatchdogTest}} required hx-on:keydown="if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !this.form.querySelector('button').disabled) { event.preventDefault(); this.form.requestSubmit(); }"{{else}} maxlength="{{.MaxContent}}"{{if not .FilterReady}} disabled{{end}}{{end}}>{{.Content}}</textarea>
+        </div>
+
+        <div class="adm-fltrbar adm-filter-bar">
+            <button type="{{if .WatchdogTest}}submit{{else}}button{{end}}" id="{{if .WatchdogTest}}watchdogRun{{else}}filterRun{{end}}" class="primary hpyprim hpyinl hpysm"{{if and (not .WatchdogTest) (not .FilterReady)}} disabled{{end}}>
+                <span>Check</span>
+            </button>
+            <span id="{{if .WatchdogTest}}watchdogStatus{{else}}filterStatus{{end}}" class="adm-filter-status{{if .Error}} err{{end}}" role="status" aria-live="polite">{{.Error}}</span>
+        </div>
+    {{if .WatchdogTest}}</form>{{end}}
+
+    <div id="{{if .WatchdogTest}}watchdogResult{{else}}filterResult{{end}}" class="adm-card adm-filter-result" aria-labelledby="filterResultTitle"{{if not .Result}} hidden{{end}}>
+        <div class="adm-cardhdr">
+            <h4 class="adm-cardttl" id="filterResultTitle">
+                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                <span>Result</span>
+            </h4>
+            <span id="{{if .WatchdogTest}}watchdogVerdict{{else}}filterVerdict{{end}}" class="adm-badge{{with .Result}}{{if eq .Moderation.Action "review"}} adm-badge-pending{{else}} adm-badge-approved{{end}}{{end}}">{{with .Result}}{{if eq .Moderation.Action "review"}}Review{{else}}Allowed{{end}}{{end}}</span>
+        </div>
+        <ul id="{{if .WatchdogTest}}watchdogReasons{{else}}filterReasons{{end}}" class="adm-filter-reasons"{{with .Result}}{{if not .Moderation.Reasons}} hidden{{end}}{{else}} hidden{{end}}>
+            {{with .Result}}{{range .Moderation.Reasons}}<li>{{.}}</li>{{end}}{{end}}
+        </ul>
+        <div id="{{if .WatchdogTest}}watchdogCategories{{else}}filterCategories{{end}}" class="adm-rowlst">
+            {{with .Result}}{{range .Predictions}}
+            <div class="adm-filter-cat">
+                <div class="adm-lbl">
+                    <span class="adm-filter-label" data-label="{{.Label}}">{{.DisplayLabel}}</span>
+                    {{if eq .ThresholdStatus "low_support"}}<small class="adm-filter-note">Low validation support</small>{{end}}
+                </div>
+                <span class="adm-val" aria-label="Score {{printf "%.4f" .Score}}, threshold {{printf "%.4f" .Threshold}}">{{printf "%.4f" .Score}} / {{printf "%.4f" .Threshold}}</span>
+                <span class="adm-badge{{if .Match}} adm-badge-pending{{else}} adm-badge-approved{{end}}">{{if .Match}}{{if .RawMatch}}Matched{{else}}Matched by rule{{end}}{{else if .RawMatch}}Suppressed by rule{{else}}Below threshold{{end}}</span>
+            </div>
+            {{end}}{{end}}
+        </div>
+        <div id="{{if .WatchdogTest}}watchdogMeta{{else}}filterMeta{{end}}" class="adm-filter-meta">
+            {{with .Result}}
+            <span>Score / threshold</span>
+            <span>Profile: {{.Profile}}</span>
+            <span>Latency: {{printf "%.1f" .InferenceMS}} ms</span>
+            <span>{{.Threads}} CPU threads</span>
+            {{end}}
+        </div>
+    </div>
+</section>

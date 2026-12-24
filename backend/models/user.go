@@ -51,6 +51,7 @@ type User struct {
 	DisableAutoplay     bool
 	ReducedMotion       bool
 	DisableBgdim        bool
+	DisableSnow         bool
 	HideInventory       bool
 	EnableOneko         bool
 	BannerEffect        string

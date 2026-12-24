@@ -243,6 +243,7 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		"../database/migrations/019_promo_code_limits.sql",
 		"../database/migrations/021_shop_gifts.sql",
 		"../database/migrations/022_economy_transactions.sql",
+		"../database/migrations/023_shop_media_revision.sql",
 	} {
 		migration, err := os.ReadFile(path)
 		if err != nil {
@@ -253,7 +254,6 @@ func TestSpecialItemLifecycleMySQL(t *testing.T) {
 		}
 	}
 	for _, query := range []string{
-		`ALTER TABLE shopitem ADD COLUMN media_revision VARCHAR(64) NOT NULL DEFAULT ''`,
 		`ALTER TABLE shopitem MODIFY id INT NOT NULL AUTO_INCREMENT`,
 		`INSERT INTO users (id, username, displayname, mail, password, description, unikey, last_online, creation_date, hide_inventory, bucks)
 		SELECT id, username, username, CONCAT(username, '@example.test'), '', '', username, NOW(), NOW() - INTERVAL 8 DAY, id = 2, IF(id IN (1, 4), 0, 100)

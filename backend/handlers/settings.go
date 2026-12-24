@@ -115,6 +115,7 @@ func SettingsGet(c fiber.Ctx) error {
 		"DisableAutoplay":     user.DisableAutoplay,
 		"ReducedMotion":       user.ReducedMotion,
 		"DisableBgdim":        user.DisableBgdim,
+		"DisableSnow":         user.DisableSnow,
 		"HideInventory":       user.HideInventory,
 		"TradePreferences":    service.Trades != nil && tradeErr == nil,
 		"TradesEnabled":       tradesEnabled,
@@ -307,6 +308,11 @@ func SettingsPersonalizationPost(c fiber.Ctx) error {
 	reducedMotion := c.FormValue("reduced_motion") != ""
 	disableBgdim := c.FormValue("disable_bgdim") != ""
 	enableOneko := c.FormValue("enable_oneko") != ""
+	var disableSnow *bool
+	if value := c.FormValue("disable_snow"); value == "0" || value == "1" {
+		disabled := value == "1"
+		disableSnow = &disabled
+	}
 	customCSS := service.SanitizeCustomCSS(c.FormValue("custom_css"))
 	if customCSS != user.CustomCSS.String {
 		if err := service.CheckSubmissionText(c.Context(), customCSS); err != nil {
@@ -314,14 +320,18 @@ func SettingsPersonalizationPost(c fiber.Ctx) error {
 		}
 	}
 
-	err = service.User.UpdatePersonalization(user.ID, disableAutoplay, reducedMotion, disableBgdim, enableOneko, customCSS)
-	return handleSettingsResponse(c, err, "Personalization saved successfully", fiber.Map{
+	err = service.User.UpdatePersonalization(user.ID, disableAutoplay, reducedMotion, disableBgdim, enableOneko, disableSnow, customCSS)
+	preferences := fiber.Map{
 		"disable_autoplay": disableAutoplay,
 		"reduced_motion":   reducedMotion,
 		"disable_bgdim":    disableBgdim,
 		"enable_oneko":     enableOneko,
 		"custom_css":       customCSS,
-	})
+	}
+	if disableSnow != nil {
+		preferences["disable_snow"] = *disableSnow
+	}
+	return handleSettingsResponse(c, err, "Personalization saved successfully", preferences)
 }
 
 func SettingsPrivacyPost(c fiber.Ctx) error {
