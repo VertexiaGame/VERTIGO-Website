@@ -53,7 +53,7 @@ func TestAllEmbedFields(t *testing.T) {
 
 func TestLongReplyAttachmentAndPrivacy(t *testing.T) {
 	d, _ := definition("forum_reply")
-	text := strings.Repeat("dj", 2000)
+	text := strings.Repeat("🎮", 2049)
 	details := Info("Thread", "Test").WithPreview(text)
 	payload := notificationPayload(d, "https://vertexia.xyz/forum", "https://vertexia.xyz", actorInfo{ID: 1}, details, 1, time.Now())
 	desc := payload["embeds"].([]any)[0].(map[string]any)["description"].(string)

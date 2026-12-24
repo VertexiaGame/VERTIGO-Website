@@ -27,16 +27,40 @@ func TestDemoCoversCatalog(t *testing.T) {
 }
 
 func TestDemoDryRunPrivacy(t *testing.T) {
+	const eventName = "direct_message"
+	var preview string
+	for _, event := range demoEvents() {
+		if event.name == eventName {
+			preview = event.details.Preview
+			break
+		}
+	}
+	if preview == "" {
+		t.Fatal("direct message demo needs preview text")
+	}
+
 	for _, hide := range []bool{false, true} {
 		var out bytes.Buffer
 		err := RunDemo(context.Background(), "", DemoOptions{
-			SiteURL: "https://vertexia.xyz", Only: "direct_message", DryRun: true, WithoutContent: hide,
+			SiteURL: "https://vertexia.xyz", Only: eventName, DryRun: true, WithoutContent: hide,
 		}, &out)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if strings.Contains(out.String(), "secret room") == hide || !strings.Contains(out.String(), "TEST 1/1") {
-			t.Fatalf("wrong demo privacy or label: %s", out.String())
+		var payload struct {
+			Content string
+			Embeds  []struct {
+				Description string
+			}
+		}
+		if err := json.Unmarshal(out.Bytes(), &payload); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(payload.Content, "TEST 1/1") || len(payload.Embeds) != 1 {
+			t.Fatalf("wrong demo label or embed count: %s", out.String())
+		}
+		if strings.Contains(payload.Embeds[0].Description, escapeDiscord(preview)) == hide {
+			t.Fatalf("unexpected demo description with WithoutContent=%t: %q", hide, payload.Embeds[0].Description)
 		}
 	}
 }
