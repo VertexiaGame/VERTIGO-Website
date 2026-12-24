@@ -13,6 +13,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/database"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/repository"
 	"vertexia-frontend/backend/service"
 )
@@ -67,9 +68,21 @@ func ReportPost(c fiber.Ctx) error {
 	if err := service.CheckModerationText(c.Context(), details); err != nil {
 		return reportError(c, submissionErrorStatus(err, fiber.StatusBadRequest), err.Error())
 	}
-	err = repository.NewReportRepository(database.DB).Submit(c.Context(), userID, kind, id, reason, details)
+	created, err := repository.NewReportRepository(database.DB).SubmitDetailed(c.Context(), userID, kind, id, reason, details, service.DiscordNotifications.Enabled())
 	switch {
 	case err == nil:
+		if created.ID > 0 {
+			body := created.TargetBody
+			if created.TargetTitle != "" && (kind == "thread" || kind == "item" || kind == "game" || kind == "clan" || kind == "user") {
+				body = strings.TrimSpace(created.TargetTitle + "\n\n" + body)
+			}
+			snapshot := notifications.Info("Report ID", strconv.FormatInt(created.ID, 10), "Reported content", reportLabels[kind], "Target ID", strconv.FormatInt(id, 10), "Reported author ID", strconv.Itoa(created.TargetAuthorID), "Reason", reason).
+				WithReportBody(body).WithImages(notifications.NewCommunityImages(created.Images)...)
+			if created.EvidenceUnavailable {
+				snapshot.EvidencePart = "Some evidence unavailable"
+			}
+			service.DiscordNotifications.NotifyModerators("report_pending", userID, snapshot)
+		}
 		return c.SendStatus(fiber.StatusNoContent)
 	case errors.Is(err, sql.ErrNoRows):
 		return reportError(c, fiber.StatusNotFound, "This content is unavailable for reporting.")

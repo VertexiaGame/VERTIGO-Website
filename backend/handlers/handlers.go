@@ -15,6 +15,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/service"
 )
 
@@ -662,7 +663,15 @@ func FeedWS(c *websocket.Conn) {
 						}
 						if recipientID > 0 {
 							path := fmt.Sprintf("/feed/%d?type=%s#feed-comment-%d", comment.FeedID, comment.FeedType, comment.ID)
-							publishNotification("feed_reply", comment.UserID, path, recipientID)
+							section := "Worldwide feed"
+							if comment.FeedType == "friends" {
+								section = "Friends feed"
+							}
+							replyTo := "Post"
+							if comment.ParentID.Valid {
+								replyTo = fmt.Sprintf("Comment #%d", comment.ParentID.Int64)
+							}
+							publishNotificationDetailed("feed_reply", comment.UserID, path, notifications.Info("Feed", section, "Post ID", strconv.Itoa(comment.FeedID), "Reply to", replyTo, "Comment ID", strconv.Itoa(comment.ID)).WithPreview(comment.Comment), recipientID)
 						}
 						comment.Tag = wornClanTag(comment.UserID)
 						BroadcastCommentPost(comment)

@@ -39,6 +39,7 @@ type Config struct {
 	TrustedProxies         []string
 	ProxyHeader            string
 	GameserverAPIKey       string
+	DiscordBotToken        string
 	DiscordAppID           string
 	DiscordAppSecret       string
 	DiscordShopWebhookURL  string
@@ -368,6 +369,7 @@ func Load() (*Config, error) {
 		TrustedProxies:         trustedProxies,
 		ProxyHeader:            proxyHeader,
 		GameserverAPIKey:       os.Getenv("GAMESERVER_API_KEY"),
+		DiscordBotToken:        strings.TrimSpace(os.Getenv("DISCORD_BOT_TOKEN")),
 		DiscordAppID:           strings.TrimSpace(os.Getenv("DISCORD_APP_ID")),
 		DiscordAppSecret:       strings.TrimSpace(os.Getenv("DISCORD_APP_SECRET")),
 		DiscordShopWebhookURL:  strings.TrimSpace(os.Getenv("DISCORD_SHOP_WEBHOOK_URL")),

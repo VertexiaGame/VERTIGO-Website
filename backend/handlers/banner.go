@@ -7,6 +7,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/service"
 )
 
@@ -103,6 +104,7 @@ func SettingsBannerPost(c fiber.Ctx) error {
 	if pending != nil {
 		style = string(pending.Style())
 	}
+	service.DiscordNotifications.NotifyModerators("banner_pending", user.ID, notifications.Details{}.WithImages(notifications.UploadImage("profile-banner", openGameUpload(c, "image"))))
 	return handleSettingsResponse(c, nil, "Banner submitted and awaiting admin approval", fiber.Map{
 		"banner_id":     bannerID,
 		"banner_type":   bannerType,

@@ -14,6 +14,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/notifications"
 	"vertexia-frontend/backend/renderer"
 	"vertexia-frontend/backend/service"
 )
@@ -362,6 +363,7 @@ func AssetUploadPost(c fiber.Ctx) error {
 		}()
 	}
 
+	service.DiscordNotifications.NotifyModerators("asset_pending", user.ID, notifications.Info("Asset", c.FormValue("name"), "Asset ID", strconv.Itoa(assetID), "Type", assetType, "Action", "New upload"))
 	return succeed(assetID)
 }
 
