@@ -246,6 +246,7 @@ func ShopItemPage(c fiber.Ctx) error {
 		"CurrentUserID":    currentUserID,
 		"IsOwned":          isOwned,
 		"IsEquipped":       isEquipped,
+		"CanTryOn":         currentUserID > 0 && canTryOnShopItem(item),
 		"IsOnSale":         isOnSale,
 		"IsFree":           isFree,
 		"CreatorID":        creatorID,

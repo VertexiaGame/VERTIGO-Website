@@ -593,6 +593,21 @@
     overflow: visible !important;
 }
 
+.shpitm-try-on-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.shpitm-try-on-controls button {
+    flex-shrink: 0;
+}
+
+.shpitm-try-on-controls [role="status"] {
+    color: var(--muted);
+    font-size: 13px;
+}
+
 .shpitm-rendcrd .adm-3d-toggle-btn {
     background: var(--grad-accent) !important;
     border-color: rgba(255, 255, 255, 0.4) !important;

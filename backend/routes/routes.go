@@ -205,6 +205,7 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	app.Get("/shop", handlers.ShopGet)
 	app.Get("/gifts/received", handlers.ReceivedGiftsGet)
 	app.Get("/shop/item/:id", handlers.ShopItemPage)
+	app.Get("/shop/item/:id/try-on", handlers.CreatePreviewLimiter(), handlers.ShopItemTryOnGet)
 	app.Post("/shop/item/:id/gift", handlers.SocialActionLimiter(), handlers.ShopGiftPost)
 	app.Post("/shop/purchase/:id", handlers.SocialActionLimiter(), handlers.ShopPurchasePost)
 	app.Post("/shop/item/:id/purchase", handlers.SocialActionLimiter(), handlers.ShopPurchasePost)

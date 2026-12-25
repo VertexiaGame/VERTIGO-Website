@@ -36,7 +36,7 @@ window.updateItemTabIndicator = function() {
             <div class="shp-lay shpitm-lay">
                 <div class="shpitm-hero">
                     <div class="shpitm-rendercol">
-                        <div class="adm-rendcrd shpitm-rendcrd">
+                        <div id="shopItemRender" class="adm-rendcrd shpitm-rendcrd">
                             {{if not .CanViewFull}}
                             <img src="/static/useful/icons/missing.png" alt="{{.UnavailableLabel}}" class="adm-rendimg avtldimg" onload="this.classList.add('ld');">
                             {{else}}
@@ -59,6 +59,12 @@ window.updateItemTabIndicator = function() {
                             </button>
                             {{end}}
                         </div>
+                        {{if .CanTryOn}}
+                        <div class="shpitm-try-on-controls">
+                            <button type="button" class="primary hpyinf hpyinl hpysm" data-try-on="/shop/item/{{.Item.ID}}/try-on" aria-controls="shopItemRender" onclick="window.toggleShopTryOn(this)"><span>Try On</span></button>
+                            <span role="status" data-try-on-status></span>
+                        </div>
+                        {{end}}
                     </div>
                     <div class="shpitm-infocol">
                         <div class="adm-card shpitm-titlecard">

@@ -10,6 +10,48 @@
         if (window.updateItemTabIndicator) window.updateItemTabIndicator();
     }
 
+    function clearShopTryOn(renderColumn) {
+        const image = renderColumn?.querySelector('.shpitm-try-on-image');
+        if (!image) return false;
+        image.remove();
+        image.removeAttribute('src');
+        renderColumn.querySelector('.adm-rendimg').hidden = false;
+        renderColumn.querySelector('[data-try-on] span').textContent = 'Try On';
+        renderColumn.querySelector('[data-try-on-status]').textContent = '';
+        return true;
+    }
+
+    window.toggleShopTryOn = function(button) {
+        const renderColumn = button.closest('.shpitm-rendercol');
+        if (!renderColumn || clearShopTryOn(renderColumn)) return;
+
+        const threeDButton = renderColumn.querySelector('.adm-3d-toggle-btn.active');
+        if (threeDButton) window.toggleShopItem3D(threeDButton);
+
+        const itemImage = renderColumn.querySelector('.adm-rendimg');
+        const status = renderColumn.querySelector('[data-try-on-status]');
+        const image = new Image();
+        image.className = 'adm-rendimg shpitm-try-on-image';
+        image.alt = 'Your avatar wearing this item';
+        image.hidden = true;
+        image.addEventListener('load', () => {
+            if (!image.isConnected) return;
+            status.textContent = '';
+            itemImage.hidden = true;
+            image.hidden = false;
+        }, { once: true });
+        image.addEventListener('error', () => {
+            if (!image.isConnected) return;
+            clearShopTryOn(renderColumn);
+            status.textContent = 'Could not render your avatar. Try again.';
+        }, { once: true });
+
+        status.textContent = 'Rendering your avatar…';
+        button.querySelector('span').textContent = 'Show Item';
+        itemImage.after(image);
+        image.src = button.dataset.tryOn;
+    };
+
     async function updateSpecialItemDetails(box) {
         const priceBlock = box.closest('.shpitm-priceblock');
         const market = document.querySelector('.shpitm-market');
@@ -597,6 +639,7 @@
     window.toggleShopItem3D = function(btn) {
         const renderCrd = btn.closest('.shpitm-rendcrd') || btn.closest('.adm-rendcrd');
         if (!renderCrd) return;
+        clearShopTryOn(renderCrd.closest('.shpitm-rendercol'));
         const img = renderCrd.querySelector('.adm-rendimg');
         const wrap = renderCrd.querySelector('.adm-3d-canvas-wrap');
         const label = btn.querySelector('span');
