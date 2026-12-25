@@ -125,7 +125,10 @@ import { initImageGalleries, initImageUploads } from '../image-attachments.js';
         var author = draft.querySelector('[data-quote-author]');
         var excerpt = draft.querySelector('[data-quote-excerpt]');
         var avatar = draft.querySelector('.forum-quote-avatar');
-        if (author) author.textContent = button.dataset.quoteAuthor || 'Player';
+        if (author) {
+            author.textContent = button.dataset.quoteAuthor || 'Player';
+            author.dataset.usernameId = button.dataset.quoteUserId || '';
+        }
         if (excerpt) excerpt.textContent = button.dataset.quoteExcerpt || '';
         if (avatar) avatar.src = button.dataset.quoteHeadshot || '/static/useful/temp/pfp.png';
         draft.hidden = false;

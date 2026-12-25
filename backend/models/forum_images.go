@@ -23,6 +23,6 @@ type SavedImage struct {
 }
 
 type PendingForumImage struct {
-	ID, ThreadID, ReplyID int
-	Title, Author, Body   string
+	ID, ThreadID, ReplyID, AuthorID int
+	Title, Author, Body             string
 }

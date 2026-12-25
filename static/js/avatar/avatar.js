@@ -67,7 +67,7 @@ window.avatarItemCardHTML = function(item) {
             </div>
             <div class="avtitmmeta">
                 <span class="avtitmnm">${avtEsc(item.name)}</span>
-                <span class="avtitmcr">by ${avtEsc(item.creator_name)}</span>
+                <span class="avtitmcr">by <span data-username-id="${Number(item.creator_user_id) || 0}">${avtEsc(item.creator_name)}</span></span>
             </div>
             <button type="button" class="primary ${worn ? 'hpydng' : 'hpyprim'} hpyinl hpysm avtitembtn">
                 <span>${worn ? 'Take Off' : 'Wear'}</span>

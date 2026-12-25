@@ -100,7 +100,15 @@
                 thumbnail.addEventListener('error', () => { thumbnail.src = fallback; }, {once: true});
                 thumbnail.src = '/api/v1/avatar/shop/' + encodeURIComponent(item.type) + '/' + item.id;
                 card.querySelector('.economy-reset-card-name').textContent = item.name || 'Special item';
-                card.querySelector('.economy-reset-card-creator').textContent = item.creator_name ? 'by ' + item.creator_name : '';
+                const creator = card.querySelector('.economy-reset-card-creator');
+                const name = document.createElement('span');
+                if (item.creator_type === 'user') name.dataset.usernameId = item.cid;
+                if (item.creator_name) {
+                    name.textContent = item.creator_name;
+                    creator.replaceChildren('by ', name);
+                } else {
+                    creator.replaceChildren();
+                }
             });
         } catch {}
     }
@@ -126,7 +134,9 @@
                 const username = '@' + leader.username;
                 profile.href = '/user/' + leader.userId;
                 profile.setAttribute('aria-label', 'Rank ' + (index + 1) + ', ' + username);
-                profile.querySelector('.ttptxt').textContent = username;
+                const label = profile.querySelector('.ttptxt');
+                label.textContent = username;
+                label.dataset.usernameId = leader.userId;
                 const headshot = profile.querySelector('img');
                 headshot.addEventListener('error', () => { headshot.src = '/static/useful/temp/pfp.png'; }, {once: true});
                 headshot.src = '/api/v1/avatar/headshot/' + leader.userId + '.png';

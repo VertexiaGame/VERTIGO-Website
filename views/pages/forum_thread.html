@@ -39,11 +39,11 @@
                     <div class="forum-post-main">
                         <div class="forum-post-head">
                             <div class="forum-post-meta">
-                                <span class="forum-post-author">{{template "components/clan/tag" .Thread.Tag}}<a href="/user/{{.Thread.UserID}}" hx-get="/user/{{.Thread.UserID}}" hx-target="body" hx-push-url="true" class="forum-post-author-name">{{.Thread.Author}}</a></span>
+                                <span class="forum-post-author">{{template "components/clan/tag" .Thread.Tag}}<a href="/user/{{.Thread.UserID}}" hx-get="/user/{{.Thread.UserID}}" hx-target="body" hx-push-url="true" class="forum-post-author-name" data-username-id="{{.Thread.UserID}}">{{.Thread.Author}}</a></span>
                                 <span class="ttpcnt forum-post-time" tabindex="0" aria-label="Posted {{.Thread.FullDate}}"><span>Posted {{.Thread.TimeAgo}}</span><span class="ttptxt" aria-hidden="true">{{.Thread.FullDate}}</span></span>
                             </div>
                             <div class="forum-post-actions">
-                                {{if and .IsLoggedIn (not .Thread.Locked)}}<button type="button" class="forum-post-quote" data-forum-quote="0" data-quote-author="{{.Thread.Author}}"{{if gt .Thread.UserID 0}} data-quote-headshot="/api/v1/avatar/headshot/{{.Thread.UserID}}.png"{{end}} data-quote-excerpt="{{.Thread.QuoteExcerpt}}" aria-label="Quote the original post by {{.Thread.Author}}"><i class="fa-solid fa-quote-left" aria-hidden="true"></i><span>Quote</span></button>{{end}}
+                                {{if and .IsLoggedIn (not .Thread.Locked)}}<button type="button" class="forum-post-quote" data-forum-quote="0" data-quote-author="{{.Thread.Author}}" data-quote-user-id="{{.Thread.UserID}}"{{if gt .Thread.UserID 0}} data-quote-headshot="/api/v1/avatar/headshot/{{.Thread.UserID}}.png"{{end}} data-quote-excerpt="{{.Thread.QuoteExcerpt}}" aria-label="Quote the original post by {{.Thread.Author}}"><i class="fa-solid fa-quote-left" aria-hidden="true"></i><span>Quote</span></button>{{end}}
                                 <a class="forum-post-permalink" hx-boost="false" href="#thread" aria-label="Link to original post">#1</a>
                                 {{if and .IsLoggedIn (ne .Thread.UserID .UserID)}}{{template "components/reports/flag" (printf "thread/%d" .Thread.ID)}}{{end}}
                                 {{if and .CanScrubContent (ne .Thread.UserID .UserID)}}{{template "components/admin/scrub_link" (printf "thread/%d" .Thread.ID)}}{{end}}
@@ -115,11 +115,11 @@
                             <div class="forum-post-main">
                                 <div class="forum-post-head">
                                     <div class="forum-post-meta">
-                                        <span class="forum-post-author">{{template "components/clan/tag" .Tag}}<a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="forum-post-author-name">{{.Author}}</a></span>
+                                        <span class="forum-post-author">{{template "components/clan/tag" .Tag}}<a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="forum-post-author-name" data-username-id="{{.UserID}}">{{.Author}}</a></span>
                                         <span class="ttpcnt forum-post-time" tabindex="0" aria-label="Replied {{.FullDate}}"><span>Replied {{.TimeAgo}}</span><span class="ttptxt" aria-hidden="true">{{.FullDate}}</span></span>
                                     </div>
                                     <div class="forum-post-actions">
-                                        {{if and $.IsLoggedIn (not $.Thread.Locked)}}<button type="button" class="forum-post-quote" data-forum-quote="{{.ID}}" data-quote-author="{{.Author}}"{{if gt .UserID 0}} data-quote-headshot="/api/v1/avatar/headshot/{{.UserID}}.png"{{end}} data-quote-excerpt="{{.Excerpt}}" aria-label="Quote {{.Author}}'s reply"><i class="fa-solid fa-quote-left" aria-hidden="true"></i><span>Quote</span></button>{{end}}
+                                        {{if and $.IsLoggedIn (not $.Thread.Locked)}}<button type="button" class="forum-post-quote" data-forum-quote="{{.ID}}" data-quote-author="{{.Author}}" data-quote-user-id="{{.UserID}}"{{if gt .UserID 0}} data-quote-headshot="/api/v1/avatar/headshot/{{.UserID}}.png"{{end}} data-quote-excerpt="{{.Excerpt}}" aria-label="Quote {{.Author}}'s reply"><i class="fa-solid fa-quote-left" aria-hidden="true"></i><span>Quote</span></button>{{end}}
                                         <a class="forum-post-permalink" hx-boost="false" href="#reply-{{.ID}}" aria-label="Link to reply by {{.Author}}">#</a>
                                         {{if and $.IsLoggedIn (ne .UserID $.UserID)}}{{template "components/reports/flag" (printf "reply/%d" .ID)}}{{end}}
                                         {{if and $.CanScrubContent (ne .UserID $.UserID)}}{{template "components/admin/scrub_link" (printf "reply/%d" .ID)}}{{end}}
@@ -135,7 +135,7 @@
                                     <a class="forum-quote-head" href="{{.Href}}" hx-boost="false" data-forum-quote-jump="{{.Anchor}}" aria-label="Go to the {{if .IsOriginal}}original post{{else}}reply{{end}} by {{.Author}}">
                                         <img class="forum-quote-avatar" src="{{if gt .UserID 0}}/api/v1/avatar/headshot/{{.UserID}}.png{{else}}/static/useful/temp/pfp.png{{end}}" alt="" width="20" height="20" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
                                         <span>
-                                            <span class="forum-quote-author">{{.Author}}</span>
+                                            <span class="forum-quote-author" data-username-id="{{.UserID}}">{{.Author}}</span>
                                             <span class="forum-quote-src">{{if .IsOriginal}}in the original post{{else}}wrote{{end}}</span>
                                         </span>
                                         <i class="fa-solid fa-arrow-up forum-quote-go" aria-hidden="true"></i>

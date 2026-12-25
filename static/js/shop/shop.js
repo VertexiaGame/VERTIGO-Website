@@ -160,7 +160,7 @@ window.shopItemCardHTML = function(item) {
             ${ribbonHtml}
             <div class="avtitmmeta">
                 <span class="avtitmnm">${safeName}</span>
-                <span class="avtitmcr">by ${safeCreator}</span>
+                <span class="avtitmcr">by <span data-username-id="${item.creator_type === 'user' ? Number(item.cid) : 0}">${safeCreator}</span></span>
             </div>
             <div class="shp-price-row">
                 ${priceHtml}

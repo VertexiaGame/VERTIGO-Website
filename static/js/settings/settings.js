@@ -42,7 +42,7 @@ window.confirmUsernameChange = function() {
 };
 
 window.executeUsernameChange = function(newUsername) {
-    const form = document.querySelector('form[action*="/settings/username"]');
+    const form = document.getElementById('changeUsernameForm');
     if (!form) return;
 
     const formData = new FormData(form);
@@ -71,9 +71,15 @@ window.executeUsernameChange = function(newUsername) {
             const usernameInput = form.querySelector('input[name="username"]');
             if (usernameInput) usernameInput.value = '';
 
-            const curUsernameEl = document.querySelector('.setinf strong');
+            const curUsernameEl = document.getElementById('curUsernameText');
             if (curUsernameEl && data.username) {
                 curUsernameEl.textContent = data.username;
+            }
+            if (data.username) {
+                for (const id of ['usernameColorPreview', 'settingsProfileUsername']) {
+                    const name = document.getElementById(id);
+                    if (name) name.textContent = '@' + data.username;
+                }
             }
             const dropdownUserEl = document.querySelector('.dropusr a');
             if (dropdownUserEl && data.username) {
@@ -152,6 +158,70 @@ function showSettingsMessage(elementId, ok, message) {
     msg.textContent = message;
     requestAnimationFrame(() => msg.classList.add('visible'));
     if (ok) autoDismissSettingsMessage();
+}
+
+function initUsernameColor() {
+    const form = document.getElementById('usernameColorForm');
+    if (!form || form.dataset.colorBound) return;
+    form.dataset.colorBound = '1';
+
+    const hex = form.elements.username_color;
+    const swatch = form.querySelector('#usernameColorSwatch');
+    const preview = form.querySelector('#usernameColorPreview');
+    const reset = form.querySelector('#resetUsernameColor');
+    const defaultSwatch = '#7423cb';
+    let picker;
+    const updatePreview = () => {
+        const value = hex.value.trim().replace(/^#/, '');
+        const color = /^[0-9a-f]{6}$/i.test(value) ? '#' + value : '';
+        swatch.style.backgroundColor = color;
+        preview.style.setProperty('--username-color', color);
+        preview.classList.toggle('username-colored', Boolean(color));
+        reset.disabled = !hex.value;
+    };
+    hex.addEventListener('input', updatePreview);
+    reset.addEventListener('click', () => {
+        hex.value = '';
+        picker?.setColor(defaultSwatch);
+        updatePreview();
+    });
+    updatePreview();
+
+    if (!window.iro || typeof window.GlobalColorPicker !== 'function') return;
+    const panel = form.querySelector('#usernameColorPanel');
+    const trigger = form.querySelector('#usernameColorTrigger');
+    const close = form.querySelector('#closeUsernameColor');
+    picker = new window.GlobalColorPicker(form.querySelector('#usernameColorPicker'), {
+        initialColor: hex.value || defaultSwatch,
+        onChange(color) {
+            hex.value = color;
+            updatePreview();
+        }
+    });
+    picker.hexInput.pattern = '#?[0-9A-Fa-f]{6}';
+    picker.hexInput.required = true;
+    form.querySelector('#usernameColorFallback').hidden = true;
+    form.querySelector('#usernameColorControls').hidden = false;
+
+    const pickerInputs = panel.querySelectorAll('input');
+    const setOpen = (open, restoreFocus = false) => {
+        panel.classList.toggle('open', open);
+        trigger.classList.toggle('active', open);
+        trigger.setAttribute('aria-expanded', String(open));
+        pickerInputs.forEach(input => { input.disabled = !open; });
+        if (!open) picker.setColor(hex.value || defaultSwatch);
+        if (restoreFocus) trigger.focus();
+        window.updateViewportHeight();
+    };
+    setOpen(false);
+    trigger.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
+    close.addEventListener('click', () => setOpen(false, true));
+    form.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && panel.classList.contains('open')) {
+            event.preventDefault();
+            setOpen(false, true);
+        }
+    });
 }
 
 function initPersonalization() {
@@ -390,7 +460,8 @@ const setupSettingsFormListeners = () => {
         const form = e.target;
         if (!form || !form.action) return;
 
-        if (form.action.includes('/settings/username')) {
+        const actionPath = new URL(form.action).pathname;
+        if (actionPath === '/settings/username') {
             e.preventDefault();
             const usernameInput = form.querySelector('input[name="username"]');
             const newUsername = usernameInput ? usernameInput.value : '';
@@ -400,14 +471,17 @@ const setupSettingsFormListeners = () => {
             return;
         }
 
-        const actionPath = new URL(form.action).pathname;
-        const isPrivacy = actionPath === '/settings/privacy';
-        if (actionPath === '/settings/personalization' || isPrivacy) {
+        const isPersonalization = actionPath === '/settings/personalization';
+        const isUsernameColor = actionPath === '/settings/username-color';
+        const msgId = {
+            '/settings/personalization': 'personalizationMsg',
+            '/settings/privacy': 'privacyMsg',
+            '/settings/username-color': 'usernameColorMsg'
+        }[actionPath];
+        if (msgId) {
             e.preventDefault();
 
-            const msgId = isPrivacy ? 'privacyMsg' : 'personalizationMsg';
-
-            if (!isPrivacy) {
+            if (isPersonalization) {
                 form.querySelector('#personalizationCSS + .CodeMirror')?.CodeMirror?.save();
             }
             const formData = new FormData(form);
@@ -429,7 +503,7 @@ const setupSettingsFormListeners = () => {
                 if (data.error) {
                     showSettingsMessage(msgId, false, data.error);
                 } else {
-                    if (!isPrivacy) {
+                    if (isPersonalization) {
                         if (typeof data.disable_snow === 'boolean') {
                             document.documentElement.toggleAttribute('data-snow-disabled', data.disable_snow);
                         }
@@ -442,6 +516,9 @@ const setupSettingsFormListeners = () => {
                         if (data.custom_css !== undefined) {
                             window.applyCustomCSS(data.custom_css);
                         }
+                    }
+                    if (isUsernameColor && typeof data.username_color === 'string') {
+                        window.setUsernameColor?.(form.dataset.userId, data.username_color);
                     }
                     showSettingsMessage(msgId, true, data.success || 'Preferences saved successfully');
                 }
@@ -555,12 +632,14 @@ const initSettings = () => {
 
     const initialErr = container.dataset.error;
     if (initialErr && activeForm) {
-        showFormError(activeForm, initialErr);
+        if (activeForm.id === 'usernameColorForm') showSettingsMessage('usernameColorMsg', false, initialErr);
+        else showFormError(activeForm, initialErr);
     }
 
     const initialSuccess = container.dataset.success;
     if (initialSuccess && activeForm) {
-        showFormSuccess(activeForm, initialSuccess);
+        if (activeForm.id === 'usernameColorForm') showSettingsMessage('usernameColorMsg', true, initialSuccess);
+        else showFormSuccess(activeForm, initialSuccess);
     }
 
     const activeSclIco = document.querySelector('.sclico.active') || document.querySelector('.sclico');
@@ -569,6 +648,7 @@ const initSettings = () => {
     }
 
     initDiscordNotifications();
+    initUsernameColor();
     initPersonalization();
 
     if (typeof window.initProfileBanner === 'function') {

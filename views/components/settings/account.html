@@ -1,7 +1,7 @@
 <div id="tab-account" class="settabcntnt{{if eq .ActiveTab "account"}} active{{end}}">
     <div class="setcrd">
         <h3 class="setttl">Change Display Name</h3>
-        <span class="setinf">Your current display name is <strong id="curDisplayNameText">{{.CurDisplayName}}</strong>.</span>
+        <span class="setinf">Your current display name is <strong id="curDisplayNameText" data-username-id="{{.UserID}}">{{.CurDisplayName}}</strong>.</span>
         <form action="/settings/displayname" method="POST" hx-boost="false" style="display: flex; flex-direction: column; gap: 12px;">
             <div class="instk">
                 <div class="instkrw">
@@ -21,7 +21,7 @@
         <div style="height: 1px; background: var(--surface); margin: 24px 0;"></div>
 
         <h3 class="setttl">Change Username</h3>
-        <span class="setinf">Your current username is <strong>{{.CurUsername}}</strong>.</span>
+        <span class="setinf">Your current username is <strong id="curUsernameText" data-username-id="{{.UserID}}">{{.CurUsername}}</strong>.</span>
         <form action="/settings/username" method="POST" id="changeUsernameForm" hx-boost="false" style="display: flex; flex-direction: column; gap: 12px;">
             <div class="instk">
                 <div class="instkrw unrw">

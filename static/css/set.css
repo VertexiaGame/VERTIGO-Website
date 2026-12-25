@@ -553,6 +553,37 @@
     line-height: 1 !important;
 }
 
+.bnrtxtprev.username-color-preview {
+    justify-content: space-between !important;
+    gap: 8px;
+    padding: 6px 6px 6px 12px;
+}
+
+.username-color-preview > span {
+    overflow-wrap: anywhere;
+}
+
+.username-color-panel {
+    width: min(100%, 340px);
+}
+
+.username-color-panel .glb-clrpick-rgbrw {
+    flex: 1;
+    justify-content: flex-end;
+    min-width: 0;
+}
+
+.username-color-panel .glb-clrpick-inbox-sm {
+    flex: 0 1 58px;
+    min-width: 0 !important;
+}
+
+.username-color-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 #bannerTextBgOpts {
     display: flex;
     flex-direction: column;

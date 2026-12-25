@@ -25,7 +25,7 @@
             {{with .Target}}
             <section class="setcrd adm-forum-queue">
                 <h2 class="setttl">{{$.TargetLabel}} #{{$.TargetID}}</h2>
-                <p class="setinf"><a class="adm-owner-link" href="/admin/users/{{.AuthorID}}">@{{.Author}}</a></p>
+                <p class="setinf"><a class="adm-owner-link" href="/admin/users/{{.AuthorID}}" data-username-id="{{.AuthorID}}">@{{.Author}}</a></p>
                 {{with .Title}}<strong>{{.}}</strong>{{end}}
                 {{with .Body}}<p class="setinf adm-forum-post">{{.}}</p>{{end}}
                 {{with $.TargetPath}}<p class="setinf"><a class="adm-owner-link" href="{{.}}" target="_blank" rel="noopener">Open content</a></p>{{end}}

@@ -189,6 +189,7 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	app.Post("/settings/banner/remove", handlers.SettingsActionLimiter(), handlers.SettingsBannerRemovePost)
 	app.Post("/settings/banner/effect", handlers.SettingsActionLimiter(), handlers.SettingsBannerEffectPost)
 	app.Post("/settings/banner/textbg", handlers.SettingsActionLimiter(), handlers.SettingsBannerTextBgPost)
+	app.Post("/settings/username-color", handlers.SettingsActionLimiter(), handlers.SettingsUsernameColorPost)
 	app.Post("/settings/personalization", handlers.SettingsActionLimiter(), handlers.SettingsPersonalizationPost)
 	app.Post("/settings/privacy", handlers.SettingsActionLimiter(), handlers.SettingsPrivacyPost)
 	app.Post("/settings/privacy/data", handlers.SettingsActionLimiter(), handlers.AccountDataPost)
@@ -326,6 +327,7 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	api.Get("/studio/games/:id/vrtx", handlers.StudioGameVrtxGet)
 	api.Get("/studio/games/:id", handlers.StudioGameGet)
 	api.Get("/search", handlers.SearchAPI)
+	api.Get("/users/username-colors", handlers.UsersCardsLimiter(), handlers.UsernameColorsGet)
 
 	api.Get("/feed", handlers.GetFeedPaginated)
 	api.Post("/feed", handlers.PostFeed)
@@ -363,6 +365,7 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	api.Post("/settings/banner/remove", handlers.SettingsActionLimiter(), handlers.SettingsBannerRemovePost)
 	api.Post("/settings/banner/effect", handlers.SettingsActionLimiter(), handlers.SettingsBannerEffectPost)
 	api.Post("/settings/banner/textbg", handlers.SettingsActionLimiter(), handlers.SettingsBannerTextBgPost)
+	api.Post("/settings/username-color", handlers.SettingsActionLimiter(), handlers.SettingsUsernameColorPost)
 	api.Post("/settings/personalization", handlers.SettingsActionLimiter(), handlers.SettingsPersonalizationPost)
 	api.Post("/settings/privacy", handlers.SettingsActionLimiter(), handlers.SettingsPrivacyPost)
 

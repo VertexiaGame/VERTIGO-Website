@@ -5,7 +5,7 @@
     <div class="forum-post-main">
         <div class="forum-post-head">
             <div class="forum-post-meta">
-                <span class="forum-post-author">{{template "components/clan/tag" .Tag}}<a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="forum-post-author-name">{{.Author}}</a></span>
+                <span class="forum-post-author">{{template "components/clan/tag" .Tag}}<a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="forum-post-author-name" data-username-id="{{.UserID}}">{{.Author}}</a></span>
                 <span class="ttpcnt forum-post-time" tabindex="0" aria-label="Posted {{.FullDate}}"><span>Posted {{.TimeAgo}}</span><span class="ttptxt" aria-hidden="true">{{.FullDate}}</span></span>
             </div>
         </div>

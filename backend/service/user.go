@@ -353,6 +353,14 @@ func (s *UserService) UpdatePersonalization(userID int, disableAutoplay, reduced
 	return s.userRepo.UpdatePersonalization(userID, disableAutoplay, reducedMotion, disableBgdim, enableOneko, disableSnow, SanitizeCustomCSS(customCSS))
 }
 
+func (s *UserService) GetUsernameColors(ctx context.Context, ids []int) (map[int]string, error) {
+	return s.userRepo.GetUsernameColors(ctx, ids)
+}
+
+func (s *UserService) UpdateUsernameColor(ctx context.Context, userID int, color string) error {
+	return s.userRepo.UpdateUsernameColor(ctx, userID, color)
+}
+
 var customCSSStyleClose = regexp.MustCompile(`(?i)</style`)
 
 func SanitizeCustomCSS(css string) string {

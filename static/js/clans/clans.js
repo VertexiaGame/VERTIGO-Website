@@ -359,6 +359,7 @@
         link.textContent = name;
         if (uid > 0) {
             link.href = '/user/' + uid;
+            link.dataset.usernameId = uid;
             link.setAttribute('hx-get', '/user/' + uid);
             link.setAttribute('hx-target', 'body');
             link.setAttribute('hx-push-url', 'true');

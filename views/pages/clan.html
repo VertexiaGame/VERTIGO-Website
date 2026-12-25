@@ -34,7 +34,7 @@
                     </div>
                     <div class="prfmeta">
                         <h1 class="prfdn">{{template "components/clan/tag" .Clan.TagInfo}}{{.Clan.Name}}</h1>
-                        <span class="prfun">Led by <a href="/user/{{.Clan.OwnerID}}" hx-get="/user/{{.Clan.OwnerID}}" hx-target="body" hx-push-url="true" class="adm-owner-link">{{.Clan.OwnerName}}</a></span>
+                        <span class="prfun">Led by <a href="/user/{{.Clan.OwnerID}}" hx-get="/user/{{.Clan.OwnerID}}" hx-target="body" hx-push-url="true" class="adm-owner-link" data-username-id="{{.Clan.OwnerID}}">{{.Clan.OwnerName}}</a></span>
                         <div class="prfsts">
                             <span class="prfst"><strong data-cln-member-count>{{.Clan.Members}}</strong> Members</span>
                             <span class="prfst"><strong>{{.Clan.ItemCount}}</strong> Items</span>
@@ -214,7 +214,7 @@
                                     </a>
                                     <div class="cln-announce-heading">
                                         <div class="cln-announce-meta">
-                                            <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="cln-announce-author">{{.Author}}</a>
+                                            <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="cln-announce-author" data-username-id="{{.UserID}}">{{.Author}}</a>
                                             {{if .AuthorRoleName}}<span class="cln-rolebadge" style="{{.BadgeStyle}}">{{.AuthorRoleName}}</span>{{end}}
                                             <span class="cln-announce-time" title="{{.FullDate}}">{{.TimeAgo}}</span>
                                         </div>
@@ -263,7 +263,7 @@
                                             <img src="/api/v1/avatar/headshot/{{.UserID}}.png" alt="{{.Author}}" onerror="this.src='/static/useful/temp/pfp.png';">
                                         </div>
                                         <div class="psthdr">
-                                            <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="pstaut">{{.Author}}</a>
+                                            <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="pstaut" data-username-id="{{.UserID}}">{{.Author}}</a>
                                             {{if .RoleName}}<span class="cln-rolebadge" style="{{.BadgeStyle}}">{{.RoleName}}</span>{{end}}
                                             <div class="ttpcnt">
                                                 <span class="psttme">{{.TimeAgo}}</span>
@@ -322,7 +322,7 @@
                                     {{if .IsOnline}}<span class="cln-presence" title="Online"></span>{{end}}
                                 </span>
                                 <div class="frndtl">
-                                    <span class="frndn">{{.Name}}{{if .IsOwnerRole}} <i class="fa-solid fa-crown cln-crown" title="Clan owner" aria-hidden="true"></i>{{end}}</span>
+                                    <span class="frndn" data-username-id="{{.UserID}}">{{.Name}}{{if .IsOwnerRole}} <i class="fa-solid fa-crown cln-crown" title="Clan owner" aria-hidden="true"></i>{{end}}</span>
                                     <span class="frnun cln-mstatus{{if .IsOnline}} is-online{{end}}">{{.Status}}{{if .JoinedLabel}} · Joined {{.JoinedLabel}}{{end}}</span>
                                 </div>
                             </div>

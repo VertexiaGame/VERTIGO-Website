@@ -564,6 +564,7 @@ window.syncBannerTextBgPreview = function() {
         header.style.backgroundColor = enabled ? background : '';
         header.style.borderColor = enabled ? border : '';
         header.style.color = enabled ? text : '';
+        window.updateUsernameColorSurface?.(header);
     }
 };
 

@@ -83,6 +83,18 @@
     --font: 'Ubuntu', sans-serif;
 }
 
+@media (forced-colors: none) {
+    body .username-colored {
+        color: var(--username-color) !important;
+        color: oklch(from var(--username-color) var(--username-lightness, min(l, 0.43)) c h) !important;
+    }
+
+    :is(.udrop, .site-notification, [data-username-dark-surface]) .username-colored,
+    .ttptxt.username-colored {
+        --username-lightness: max(l, 0.86);
+    }
+}
+
 html, body {
     overflow-y: auto;
     overflow-x: hidden;

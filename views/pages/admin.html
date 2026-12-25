@@ -238,8 +238,8 @@
                                                         <img src="/api/v1/avatar/headshot/{{.ID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="{{.Username}}">
                                                     </a>
                                                     <div class="frndtl">
-                                                        <a href="/user/{{.ID}}" hx-get="/user/{{.ID}}" hx-target="body" hx-push-url="true" class="frndn">{{.DisplayName}}</a>
-                                                        <span class="frnun">@{{.Username}} #{{.ID}}</span>
+                                                        <a href="/user/{{.ID}}" hx-get="/user/{{.ID}}" hx-target="body" hx-push-url="true" class="frndn" data-username-id="{{.ID}}">{{.DisplayName}}</a>
+                                                        <span class="frnun"><span data-username-id="{{.ID}}">@{{.Username}}</span> #{{.ID}}</span>
                                                     </div>
                                                 </div>
                                                 <div class="adm-crdmeta">
@@ -348,7 +348,7 @@
                                                     {{end}}
                                                 </div>
                                                 <div class="adm-rowlst">
-                                                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/{{.UID}}" hx-get="/user/{{.UID}}" hx-target="body" hx-push-url="true" class="adm-owner-link">@{{.OwnerName}}</a></span></div>
+                                                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/{{.UID}}" hx-get="/user/{{.UID}}" hx-target="body" hx-push-url="true" class="adm-owner-link" data-username-id="{{.UID}}">@{{.OwnerName}}</a></span></div>
                                                     <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">{{.CreatedAt.Format "Jan 02, 2006 15:04"}}</span></div>
                                                     {{if .Description}}
                                                     <div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">{{.Description}}</span></div>
@@ -420,7 +420,7 @@
                                                     <img src="/avatar/shop/{{.Type}}/{{.ID}}?revision={{.MediaRevision}}" alt="{{.Name}}" class="adm-rendimg" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
                                                 </div>
                                                 <div class="adm-rowlst">
-                                                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="{{.CreatorPath}}" hx-get="{{.CreatorPath}}" hx-target="body" hx-push-url="true" class="adm-owner-link">{{if eq .CreatorType "user"}}@{{end}}{{.CreatorName}}</a></span></div>
+                                                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="{{.CreatorPath}}" hx-get="{{.CreatorPath}}" hx-target="body" hx-push-url="true" class="adm-owner-link"{{if eq .CreatorType "user"}} data-username-id="{{.CID}}"{{end}}>{{if eq .CreatorType "user"}}@{{end}}{{.CreatorName}}</a></span></div>
                                                     <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">{{if .MediaRevision}}{{.UpdatedAt.Format "Jan 02, 2006 15:04"}}{{else}}{{.CreatedAt.Format "Jan 02, 2006 15:04"}}{{end}}</span></div>
                                                     <div class="adm-row"><span class="adm-lbl">Price</span><span class="adm-val">{{if and (eq .Bucks 0) (eq .Bits 0)}}Free{{else}}{{if gt .Bucks 0}}{{.Bucks}} Vertices{{end}}{{if and (gt .Bucks 0) (gt .Bits 0)}} + {{end}}{{if gt .Bits 0}}{{.Bits}} Tickets{{end}}{{end}}</span></div>
                                                     {{if .Description}}
@@ -481,7 +481,7 @@
                                                 </div>
                                                 <div style="width:100%;aspect-ratio:16/5;border-radius:var(--radius-md);border:var(--bd-hair);background:var(--surface);box-sizing:border-box;{{.Style}}"></div>
                                                 <div class="adm-rowlst">
-                                                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="adm-owner-link">@{{.Username}}</a></span></div>
+                                                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="adm-owner-link" data-username-id="{{.UserID}}">@{{.Username}}</a></span></div>
                                                     <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">{{.CreatedAt.Format "Jan 02, 2006 15:04"}}</span></div>
                                                 </div>
                                                 <div class="adm-modbtns">
@@ -561,7 +561,7 @@
                                                 </div>
                                                 {{end}}
                                                 <div class="adm-rowlst">
-                                                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/{{.OwnerID}}" hx-get="/user/{{.OwnerID}}" hx-target="body" hx-push-url="true" class="adm-owner-link">@{{.OwnerName}}</a></span></div>
+                                                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/{{.OwnerID}}" hx-get="/user/{{.OwnerID}}" hx-target="body" hx-push-url="true" class="adm-owner-link" data-username-id="{{.OwnerID}}">@{{.OwnerName}}</a></span></div>
                                                 </div>
                                                 <div class="adm-modbtns">
                                                     {{if .HasPendingIcon}}

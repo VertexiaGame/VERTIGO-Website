@@ -50,7 +50,7 @@
                                     {{end}}
                                     {{if and .CanScrubContent (ne .CreatorID .UserID)}}{{template "components/admin/scrub_link" (printf "game/%d" .Game.ID)}}{{end}}
                                 </div>
-                                <span class="shpitm-creator">By <a href="/user/{{.CreatorID}}" hx-get="/user/{{.CreatorID}}" hx-target="body" hx-push-url="true" class="adm-owner-link"><img src="/api/v1/avatar/headshot/{{.CreatorID}}.png" alt="" class="shpitm-creator-pfp" onerror="this.src='/static/useful/temp/pfp.png';">{{.Game.CreatorName}}</a></span>
+                                <span class="shpitm-creator">By <a href="/user/{{.CreatorID}}" hx-get="/user/{{.CreatorID}}" hx-target="body" hx-push-url="true" class="adm-owner-link" data-username-id="{{.CreatorID}}"><img src="/api/v1/avatar/headshot/{{.CreatorID}}.png" alt="" class="shpitm-creator-pfp" onerror="this.src='/static/useful/temp/pfp.png';">{{.Game.CreatorName}}</a></span>
                             </div>
                             <div class="shp-price-row gam-stats gam-det-stats" id="gamRateRow" data-game-id="{{.Game.ID}}" data-logged="{{.IsLoggedIn}}" data-rating="{{.ViewerRating}}">
                                 <button type="button" class="gam-ratebtn{{if eq .ViewerRating "1"}} active-like{{end}}" data-rating="like" title="Like this game" onclick="window.rateGame('like', event)">
@@ -177,7 +177,7 @@
                 <img class="gam-launch-icon" src="/static/uploads/games/{{.Game.ID}}.png" alt="" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
                 <div class="shpitm-titlehdr">
                     <h3 class="shpitm-title">{{.Game.Name}}</h3>
-                    <span class="shpitm-creator">By {{.Game.CreatorName}}</span>
+                    <span class="shpitm-creator">By <span data-username-id="{{.CreatorID}}">{{.Game.CreatorName}}</span></span>
                 </div>
             </div>
             <div id="gamLaunchProgress" class="gam-launch-status">

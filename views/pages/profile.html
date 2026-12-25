@@ -99,7 +99,7 @@ window.toggleProfileAvatar = function(button) {
                     <div class="prfmeta">
                         <h1 class="prfdn">
                             {{if .WornClan}}{{template "components/clan/tag" .WornClan.TagInfo}}{{end}}
-                            <span>{{.ProfileUser.DisplayName}}</span>
+                            <span data-username-id="{{.ProfileUser.ID}}">{{.ProfileUser.DisplayName}}</span>
                             {{if .ProfileUser.Pronouns}}<span class="prfprn">({{.ProfileUser.Pronouns}})</span>{{end}}
                             {{if ge .ProfileUser.Power 3}}
                             <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_admin.png" alt="Administrator"><span class="ttptxt">This user is an official VERTEXIA administrator!</span></span>
@@ -117,7 +117,7 @@ window.toggleProfileAvatar = function(button) {
                             <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_contributor.png" alt="Contributor"><span class="ttptxt">This user contributed to the official VERTEXIA repository!</span></span>
                             {{end}}
                         </h1>
-                        <span class="prfun">@{{.ProfileUser.Username}}</span>
+                        <span class="prfun" data-username-id="{{.ProfileUser.ID}}">@{{.ProfileUser.Username}}</span>
                         <div class="prfsts">
                             <a href="/friends/{{.ProfileUser.ID}}" hx-get="/friends/{{.ProfileUser.ID}}" hx-target="body" hx-push-url="true" class="prfst" style="text-decoration: none; color: inherit;">
                                 <strong>{{.FriendsCount}}</strong> Friends
@@ -390,7 +390,7 @@ window.toggleProfileAvatar = function(button) {
                             </div>
                             <div class="avtitmmeta">
                                 <span class="avtitmnm">{{.Name}}</span>
-                                <span class="avtitmcr">by {{.CreatorName}}</span>
+                                <span class="avtitmcr">by <span data-username-id="{{.CreatorUserID}}">{{.CreatorName}}</span></span>
                             </div>
                             <div class="shp-price-row">
                                 <span class="avtitmcr">{{.TypeName}}</span>

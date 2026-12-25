@@ -201,7 +201,8 @@ window.updateShopPreviewCreator = function() {
     var creatorName = clanInput && clanInput.value
         ? document.getElementById('crtShopCreatorValue').textContent
         : creatorEl.dataset.username;
-    creatorEl.textContent = 'by ' + creatorName;
+    creatorEl.textContent = creatorName;
+    creatorEl.dataset.usernameId = clanInput && clanInput.value ? '' : creatorEl.dataset.userId;
 };
 
 window.handleShopFile = function(event) {

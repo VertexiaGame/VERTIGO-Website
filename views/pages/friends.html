@@ -48,8 +48,8 @@
                                                     <img src="/api/v1/avatar/headshot/{{.UserID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="{{.Username}}">
                                                 </a>
                                                 <div class="frndtl">
-                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn">{{.DisplayName}}</a>
-                                                    <span class="frnun">@{{.Username}}</span>
+                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn" data-username-id="{{.UserID}}">{{.DisplayName}}</a>
+                                                    <span class="frnun" data-username-id="{{.UserID}}">@{{.Username}}</span>
                                                 </div>
                                             </div>
                                             <div class="frnact">
@@ -81,8 +81,8 @@
                                                     <img src="/api/v1/avatar/headshot/{{.UserID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="{{.Username}}">
                                                 </a>
                                                 <div class="frndtl">
-                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn">{{.DisplayName}}</a>
-                                                    <span class="frnun">@{{.Username}}</span>
+                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn" data-username-id="{{.UserID}}">{{.DisplayName}}</a>
+                                                    <span class="frnun" data-username-id="{{.UserID}}">@{{.Username}}</span>
                                                 </div>
                                             </div>
                                             <div class="frnact">
@@ -102,7 +102,7 @@
 
                             <div id="tab-friends" class="settabcntnt{{if eq .ActiveTab "friends"}} active{{end}}">
                                 <div class="setcrd">
-                                    <h3 class="setttl">{{if not .IsOwnFriendsPage}}{{.TargetUser.DisplayName}}'s Friends{{else}}Friends{{end}}</h3>
+                                    <h3 class="setttl">{{if not .IsOwnFriendsPage}}<span data-username-id="{{.TargetUser.ID}}">{{.TargetUser.DisplayName}}</span>'s Friends{{else}}Friends{{end}}</h3>
                                     {{if .FriendsList}}
                                     <div class="frngrd">
                                         {{range .FriendsList}}
@@ -112,8 +112,8 @@
                                                     <img src="/api/v1/avatar/headshot/{{.UserID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="{{.Username}}">
                                                 </a>
                                                 <div class="frndtl">
-                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn">{{.DisplayName}}</a>
-                                                    <span class="frnun">@{{.Username}}</span>
+                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn" data-username-id="{{.UserID}}">{{.DisplayName}}</a>
+                                                    <span class="frnun" data-username-id="{{.UserID}}">@{{.Username}}</span>
                                                 </div>
                                             </div>
                                             {{if $.IsOwnFriendsPage}}

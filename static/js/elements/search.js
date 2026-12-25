@@ -7,7 +7,7 @@
         },
         users: {
             path: '/users', label: 'User search', icon: 'user', key: 'users',
-            result: user => ({ name: user.username, path: `/user/${user.id}` })
+            result: user => ({ name: user.username, path: `/user/${user.id}`, userID: user.id })
         },
         clans: { path: '/clans', label: 'Clan search', icon: 'users', key: 'clans' },
         forum: { path: '/forum', label: 'Search all threads', icon: 'comments', key: 'threads' },
@@ -70,8 +70,10 @@
         action.prepend(icon);
 
         const links = results.map(result => {
-            const { name, path } = scope.result ? scope.result(result) : result;
-            return searchLink(path, name, 'srch-item');
+            const { name, path, userID } = scope.result ? scope.result(result) : result;
+            const link = searchLink(path, name, 'srch-item');
+            if (userID) link.firstElementChild.dataset.usernameId = userID;
+            return link;
         });
         dropdown.replaceChildren(action, ...links);
         dropdown.classList.add('active');

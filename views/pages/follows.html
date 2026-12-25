@@ -38,8 +38,8 @@
                                                     <img src="/api/v1/avatar/headshot/{{.UserID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="{{.Username}}">
                                                 </a>
                                                 <div class="frndtl">
-                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn">{{.DisplayName}}</a>
-                                                    <span class="frnun">@{{.Username}}</span>
+                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn" data-username-id="{{.UserID}}">{{.DisplayName}}</a>
+                                                    <span class="frnun" data-username-id="{{.UserID}}">@{{.Username}}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -63,8 +63,8 @@
                                                     <img src="/api/v1/avatar/headshot/{{.UserID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="{{.Username}}">
                                                 </a>
                                                 <div class="frndtl">
-                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn">{{.DisplayName}}</a>
-                                                    <span class="frnun">@{{.Username}}</span>
+                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn" data-username-id="{{.UserID}}">{{.DisplayName}}</a>
+                                                    <span class="frnun" data-username-id="{{.UserID}}">@{{.Username}}</span>
                                                 </div>
                                             </div>
                                         </div>

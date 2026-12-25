@@ -14,7 +14,7 @@
             {{range .Copies}}
             <tr>
                 <td>{{if .Serial.Valid}}#{{.Serial.Int64}}{{else}}Unnumbered{{end}}</td>
-                <td>{{if .Username}}@{{.Username}}{{else}}User #{{.OwnerID}}{{end}}</td>
+                <td>{{if .Username}}<span data-username-id="{{.OwnerID}}">@{{.Username}}</span>{{else}}User #{{.OwnerID}}{{end}}</td>
                 <td>{{.CrateID}}</td>
             </tr>
             {{end}}

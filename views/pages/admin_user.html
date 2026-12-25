@@ -26,10 +26,10 @@
                     </div>
                     <div class="prfmeta">
                         <h1 class="prfdn">
-                            <span>{{.TargetUser.DisplayName}}</span>
+                            <span data-username-id="{{.TargetUser.ID}}">{{.TargetUser.DisplayName}}</span>
                             {{if .TargetUser.Pronouns}}<span class="prfprn">({{.TargetUser.Pronouns}})</span>{{end}}
                         </h1>
-                        <span class="prfun">@{{.TargetUser.Username}} #{{.TargetUser.ID}}</span>
+                        <span class="prfun"><span data-username-id="{{.TargetUser.ID}}">@{{.TargetUser.Username}}</span> #{{.TargetUser.ID}}</span>
                         <div class="prfsts">
                             <span class="adm-badge adm-badge-{{if eq .TargetUser.RoleName "head manager"}}head-manager{{else if eq .TargetUser.RoleName "vertexia-team"}}vertexia-team{{else}}{{.TargetUser.RoleName}}{{end}}">{{.TargetUser.RoleDisplay}}</span>
                             <span class="prfst">Power <strong>{{.TargetUser.Power}}</strong></span>
@@ -120,8 +120,8 @@
                     <div class="adm-panel">
                         <div class="adm-rowlst-grid">
                             <div class="adm-row"><span class="adm-lbl">User ID</span><span class="adm-val">#{{.TargetUser.ID}}</span></div>
-                            <div class="adm-row"><span class="adm-lbl">Username</span><span class="adm-val">@{{.TargetUser.Username}}</span></div>
-                            <div class="adm-row"><span class="adm-lbl">Display Name</span><span class="adm-val">{{.TargetUser.DisplayName}}</span></div>
+                            <div class="adm-row"><span class="adm-lbl">Username</span><span class="adm-val" data-username-id="{{.TargetUser.ID}}">@{{.TargetUser.Username}}</span></div>
+                            <div class="adm-row"><span class="adm-lbl">Display Name</span><span class="adm-val" data-username-id="{{.TargetUser.ID}}">{{.TargetUser.DisplayName}}</span></div>
                             <div class="adm-row"><span class="adm-lbl">Email</span><span class="adm-val">{{.TargetUser.Mail}}</span></div>
                             <div class="adm-row"><span class="adm-lbl">Unikey</span><span class="adm-val">{{.TargetUser.Unikey}}</span></div>
                             <div class="adm-row"><span class="adm-lbl">Joined</span><span class="adm-val">{{.TargetUser.CreationDate}}</span></div>

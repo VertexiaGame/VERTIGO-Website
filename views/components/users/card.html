@@ -3,8 +3,8 @@
         <img src="/avatar/{{.ID}}.png" alt="{{.Name}}" loading="lazy" class="avtldimg" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';this.classList.add('ld');" onload="this.classList.add('ld');">
     </div>
     <div class="avtitmmeta">
-        <span class="avtitmnm">{{.Name}}</span>
-        <span class="avtitmcr">@{{.Username}}</span>
+        <span class="avtitmnm" data-username-id="{{.ID}}">{{.Name}}</span>
+        <span class="avtitmcr" data-username-id="{{.ID}}">@{{.Username}}</span>
     </div>
     <span class="usr-presence{{if .IsOnline}} is-online{{end}}">
         <i class="fa-{{if .IsOnline}}solid{{else}}regular{{end}} fa-circle" aria-hidden="true"></i>

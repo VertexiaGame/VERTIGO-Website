@@ -33,7 +33,7 @@
     <div id="userDropdown" class="udrop">
         <a href="/profile" hx-get="/profile" hx-target="body" hx-push-url="true" class="dropusr">
             <img src="/api/v1/avatar/headshot/{{.UserID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" class="dropav" alt="">
-            <span class="dropusrtxt">{{.Username}}</span>
+            <span class="dropusrtxt" data-username-id="{{.UserID}}">{{.Username}}</span>
         </a>
         {{if .ViewerClan}}
         <a href="/clans/{{.ViewerClan.SlugPath}}" hx-get="/clans/{{.ViewerClan.SlugPath}}" hx-target="body" hx-push-url="true" class="dropitm"><i class="fa-solid fa-tag droptico"></i><span>{{.ViewerClan.TagLabel}} {{.ViewerClan.Name}}</span></a>

@@ -102,7 +102,7 @@ func (r *FeedRepository) PendingImages(after, limit int) ([]models.PendingFeedIm
 	if r.db == nil {
 		return nil, errors.New("feed is unavailable")
 	}
-	rows, err := r.db.Query(`SELECT i.id, i.feed_id, i.feed_type, COALESCE(u.username, 'Player'),
+	rows, err := r.db.Query(`SELECT i.id, i.feed_id, i.feed_type, COALESCE(u.username, 'Player'), COALESCE(u.id, 0),
 		COALESCE(f.status, ff.status, '')
 		FROM feed_images i JOIN community_images a ON a.id = i.image_id`+feedImagePostJoins+`
 		LEFT JOIN users u ON u.id = COALESCE(f.user_id, ff.userid)
@@ -115,7 +115,7 @@ func (r *FeedRepository) PendingImages(after, limit int) ([]models.PendingFeedIm
 	var images []models.PendingFeedImage
 	for rows.Next() {
 		var image models.PendingFeedImage
-		if err := rows.Scan(&image.ID, &image.FeedID, &image.FeedType, &image.Author, &image.Body); err != nil {
+		if err := rows.Scan(&image.ID, &image.FeedID, &image.FeedType, &image.Author, &image.AuthorID, &image.Body); err != nil {
 			return nil, err
 		}
 		images = append(images, image)

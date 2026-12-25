@@ -8,6 +8,43 @@
             </div>
         </div>
         <div id="bannerPaneProfile" style="margin-top: 16px;">
+        <form action="/settings/username-color" method="POST" hx-boost="false" id="usernameColorForm" class="bnrsec" data-user-id="{{.UserID}}" aria-labelledby="usernameColorTitle">
+            <div class="bnrtight">
+                <h3 class="setttl" id="usernameColorTitle">Username Color</h3>
+                <p class="setinf perssub">Choose how your name appears across VERTEXIA.</p>
+            </div>
+            <div class="bnrtxtprev username-color-preview">
+                <span id="usernameColorPreview"{{with .UsernameColor}} class="username-colored" style="--username-color: {{.}}"{{end}}>@{{.CurUsername}}</span>
+                <div id="usernameColorControls" hidden>
+                    <button type="button" class="bnrstop" id="usernameColorTrigger" aria-label="Choose username color" aria-expanded="false" aria-controls="usernameColorPanel" title="Choose Color">
+                        <span class="bnrswatch" id="usernameColorSwatch" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </div>
+            <div id="usernameColorFallback">
+                <div class="crtfld">
+                    <label class="crtlbl" for="usernameColor">Hex Color</label>
+                    <div class="setinbox">
+                        <input type="text" name="username_color" id="usernameColor" class="setin" value="{{.UsernameColor}}" placeholder="#7423CB" pattern="#?[0-9A-Fa-f]{6}" maxlength="7" spellcheck="false" autocomplete="off">
+                    </div>
+                </div>
+            </div>
+            <div class="bnrpop username-color-panel" id="usernameColorPanel">
+                <div class="bnrpophdr">
+                    <span class="bnrpoptitle">Username Color</span>
+                    <button type="button" class="bnrpopclose" id="closeUsernameColor" aria-label="Close color picker"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                </div>
+                <div class="bnrclrpick" id="usernameColorPicker"></div>
+            </div>
+            <div class="username-color-actions">
+                <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Save Color</span></button>
+                <button type="button" class="primary hpyinf hpyinl hpysm" id="resetUsernameColor"><span>Use Default</span></button>
+            </div>
+            <span class="frminsuc" id="usernameColorMsg" role="status"></span>
+        </form>
+
+        <div style="height: 1px; background: var(--surface); margin: 24px 0;"></div>
+
         <h3 class="setttl">Change Bio</h3>
         <form action="/settings/bio" method="POST" hx-boost="false" style="display: flex; flex-direction: column; gap: 12px;">
             <div class="instk">
@@ -163,7 +200,7 @@
                         </div>
                         <div class="prfmeta">
                             <h1 class="prfdn">
-                                <span id="settingsProfileDisplayName">{{.ProfileUser.DisplayName}}</span>
+                                <span id="settingsProfileDisplayName" data-username-id="{{.ProfileUser.ID}}">{{.ProfileUser.DisplayName}}</span>
                                 <span class="prfprn" id="settingsProfilePronouns"{{if not .ProfileUser.Pronouns}} hidden{{end}}>{{if .ProfileUser.Pronouns}}({{.ProfileUser.Pronouns}}){{end}}</span>
                                 {{if ge .ProfileUser.Power 3}}
                                 <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_admin.png" alt="Administrator"><span class="ttptxt">This user is an official VERTEXIA administrator!</span></span>
@@ -181,7 +218,7 @@
                                 <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_contributor.png" alt="Contributor"><span class="ttptxt">This user contributed to the official VERTEXIA repository!</span></span>
                                 {{end}}
                             </h1>
-                            <span class="prfun">@{{.ProfileUser.Username}}</span>
+                            <span class="prfun" id="settingsProfileUsername" data-username-id="{{.ProfileUser.ID}}">@{{.ProfileUser.Username}}</span>
                             <div class="prfsts">
                                 <span class="prfst"><strong>{{.FriendsCount}}</strong> Friends</span>
                                 <span class="prfst"><strong>{{.FollowersCount}}</strong> Followers</span>

@@ -86,6 +86,45 @@ func (r *UserRepository) GetByID(id int) (*models.User, error) {
 	return scanUser(r.db.QueryRow("SELECT "+userSelectFields+" FROM users WHERE id = ?", id))
 }
 
+func (r *UserRepository) GetUsernameColors(ctx context.Context, ids []int) (map[int]string, error) {
+	colors := make(map[int]string)
+	if len(ids) == 0 {
+		return colors, nil
+	}
+	if r.db == nil {
+		return nil, errors.New("database connection is offline")
+	}
+
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
+	rows, err := r.db.QueryContext(ctx, `SELECT id, namecolor FROM users WHERE id IN (?`+strings.Repeat(", ?", len(args)-1)+")", args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int
+		var value string
+		if err := rows.Scan(&id, &value); err != nil {
+			return nil, err
+		}
+		if color := models.UsernameColorFromStorage(value); color != "" {
+			colors[id] = color
+		}
+	}
+	return colors, rows.Err()
+}
+
+func (r *UserRepository) UpdateUsernameColor(ctx context.Context, userID int, color string) error {
+	if r.db == nil {
+		return errors.New("database connection is offline")
+	}
+	_, err := r.db.ExecContext(ctx, "UPDATE users SET namecolor = ? WHERE id = ?", color, userID)
+	return err
+}
+
 func (r *UserRepository) CurrencyLeaders(ctx context.Context, ticketsPerVertex int) ([]models.CurrencyLeader, error) {
 	if r.db == nil {
 		return nil, errors.New("database connection is offline")

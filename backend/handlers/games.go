@@ -273,8 +273,16 @@ func GamesAPI(c fiber.Ctx) error {
 		totalPages = (total + filter.Limit - 1) / filter.Limit
 	}
 
+	type gameCard struct {
+		*models.Game
+		CreatorUserID int64 `json:"creator_user_id,omitempty"`
+	}
+	cards := make([]gameCard, 0, len(games))
+	for _, game := range games {
+		cards = append(cards, gameCard{Game: game, CreatorUserID: game.CreatorID.Int64})
+	}
 	return c.JSON(fiber.Map{
-		"games":       games,
+		"games":       cards,
 		"total":       total,
 		"page":        filter.Page,
 		"limit":       filter.Limit,

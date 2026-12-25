@@ -290,6 +290,7 @@ const createCommentElement = (comment, parentUser, depth = 0, includeReplies = t
 
     const author = document.createElement('a');
     author.className = 'cmtaut';
+    author.dataset.usernameId = comment.user_id;
     author.href = `/user/${comment.user_id}`;
     author.setAttribute('hx-get', `/user/${comment.user_id}`);
     author.setAttribute('hx-target', 'body');
@@ -309,6 +310,7 @@ const createCommentElement = (comment, parentUser, depth = 0, includeReplies = t
         lbl.textContent = 'replying to';
         const link = document.createElement('a');
         link.href = `/user/${parentUser.id}`;
+        link.dataset.usernameId = parentUser.id;
         link.setAttribute('hx-get', `/user/${parentUser.id}`);
         link.setAttribute('hx-target', 'body');
         link.setAttribute('hx-push-url', 'true');
@@ -618,6 +620,7 @@ const createPost = post => {
 
     const postAuthor = document.createElement('a');
     postAuthor.className = 'pstaut';
+    postAuthor.dataset.usernameId = userId;
     postAuthor.href = `/user/${userId}`;
     postAuthor.setAttribute('hx-get', `/user/${userId}`);
     postAuthor.setAttribute('hx-target', 'body');

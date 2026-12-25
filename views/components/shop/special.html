@@ -6,7 +6,7 @@
         <ul class="shpitm-market-list">
             {{range .SpecialOwners}}
             <li class="prfbox-card shpitm-market-row">
-                <a href="/user/{{.UserID}}" class="adm-owner-link shpitm-market-user">
+                <a href="/user/{{.UserID}}" class="adm-owner-link shpitm-market-user" data-username-id="{{.UserID}}">
                     <img src="/api/v1/avatar/headshot/{{.UserID}}.png" alt="" class="shpitm-creator-pfp" loading="lazy">
                     {{.Username}}
                 </a>
@@ -48,7 +48,7 @@
                     {{if .IsOwnListing}}
                         <span>Your listing</span>
                     {{else if .SellerID}}
-                        <a href="/user/{{.SellerID}}" class="adm-owner-link shpitm-market-user">
+                        <a href="/user/{{.SellerID}}" class="adm-owner-link shpitm-market-user" data-username-id="{{.SellerID}}">
                             <img src="/api/v1/avatar/headshot/{{.SellerID}}.png" alt="" class="shpitm-creator-pfp" loading="lazy">
                             {{.SellerName}}
                         </a>

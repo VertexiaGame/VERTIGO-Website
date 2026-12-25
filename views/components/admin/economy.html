@@ -60,7 +60,7 @@
             <tbody>
                 {{range .Leaders}}
                 <tr>
-                    <td><a class="adm-owner-link" href="/admin/users/{{.UserID}}">@{{.Username}}</a></td>
+                    <td><a class="adm-owner-link" href="/admin/users/{{.UserID}}" data-username-id="{{.UserID}}">@{{.Username}}</a></td>
                     <td class="adm-economy-number">{{.Vertices}}</td>
                     <td class="adm-economy-number">{{.Tickets}}</td>
                     <td class="adm-economy-number">{{.Balance}}</td>

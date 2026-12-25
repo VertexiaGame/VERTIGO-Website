@@ -111,7 +111,7 @@ window.gameCardHTML = function(game) {
             </div>
             <div class="avtitmmeta">
                 <span class="avtitmnm">${safeName}</span>
-                <span class="avtitmcr">by ${safeCreator}</span>
+                <span class="avtitmcr">by <span data-username-id="${Number(game.creator_user_id) || 0}">${safeCreator}</span></span>
             </div>
             <div class="shp-price-row gam-stats">
                 ${likeHtml}

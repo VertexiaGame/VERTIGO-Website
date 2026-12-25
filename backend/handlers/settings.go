@@ -38,7 +38,11 @@ func getSettingsUser(c fiber.Ctx) (*models.User, error) {
 	return user, nil
 }
 
-func handleSettingsResponse(c fiber.Ctx, err error, successMsg string, extra fiber.Map) error {
+func handleSettingsResponse(c fiber.Ctx, err error, successMsg string, extra fiber.Map, tabs ...string) error {
+	redirect := "/settings?"
+	if len(tabs) > 0 {
+		redirect += "tab=" + url.QueryEscape(tabs[0]) + "&"
+	}
 	if err != nil {
 		if errors.Is(err, fiber.ErrUnauthorized) {
 			if isAJAXRequest(c) {
@@ -49,7 +53,7 @@ func handleSettingsResponse(c fiber.Ctx, err error, successMsg string, extra fib
 		if isAJAXRequest(c) {
 			return c.Status(submissionErrorStatus(err, fiber.StatusBadRequest)).JSON(fiber.Map{"error": err.Error()})
 		}
-		return c.Redirect().To("/settings?error=" + url.QueryEscape(err.Error()))
+		return c.Redirect().To(redirect + "error=" + url.QueryEscape(err.Error()))
 	}
 
 	if isAJAXRequest(c) {
@@ -59,7 +63,7 @@ func handleSettingsResponse(c fiber.Ctx, err error, successMsg string, extra fib
 		}
 		return c.JSON(res)
 	}
-	return c.Redirect().To("/settings?success=" + successMsg)
+	return c.Redirect().To(redirect + "success=" + url.QueryEscape(successMsg))
 }
 
 func SettingsGet(c fiber.Ctx) error {
@@ -127,6 +131,7 @@ func SettingsGet(c fiber.Ctx) error {
 		"ReducedMotion":        user.ReducedMotion,
 		"DisableBgdim":         user.DisableBgdim,
 		"DisableSnow":          user.DisableSnow,
+		"UsernameColor":        models.UsernameColorFromStorage(user.NameColor),
 		"HideInventory":        user.HideInventory,
 		"TradePreferences":     service.Trades != nil && tradeErr == nil,
 		"TradesEnabled":        tradesEnabled,

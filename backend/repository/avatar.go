@@ -320,12 +320,12 @@ func (r *AvatarRepository) lookupShopItems(ids []int) map[int]*models.InventoryI
 		args = append(args, id)
 	}
 
-	query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), ` + shopCreatorName + `
+	query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), ` + shopCreatorName + `, COALESCE(u.id, 0)
               FROM shopitem s` + shopCreatorJoins + `
               WHERE s.id IN (` + strings.Join(placeholders, ",") + `)`
 	rows, err := r.db.Query(query, args...)
 	if err != nil {
-		legacyQuery := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
+		legacyQuery := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA'), COALESCE(u.id, 0)
               FROM shop s
               LEFT JOIN users u ON s.creator_id = u.id
               WHERE s.id IN (` + strings.Join(placeholders, ",") + `)`
@@ -338,7 +338,7 @@ func (r *AvatarRepository) lookupShopItems(ids []int) map[int]*models.InventoryI
 
 	for rows.Next() {
 		var item models.InventoryItem
-		if err := rows.Scan(&item.ID, &item.Name, &item.Type, &item.Description, &item.CreatorName); err == nil {
+		if err := rows.Scan(&item.ID, &item.Name, &item.Type, &item.Description, &item.CreatorName, &item.CreatorUserID); err == nil {
 			normalizeItemType(&item)
 			found[item.ID] = &item
 		}
@@ -391,13 +391,13 @@ func (r *AvatarRepository) GetInventory(userID int, category, search, sortBy str
 		if sortBy != "" {
 			crateOrder = " ORDER BY c.date DESC, c.id DESC"
 		}
-		query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), ` + shopCreatorName + `
+		query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), ` + shopCreatorName + `, COALESCE(u.id, 0)
 	              FROM crate c
 	              JOIN shopitem s ON c.iid = s.id` + shopCreatorJoins + `
 	              WHERE c.uid = ? AND s.approval_state = 'approved'` + crateOrder
 		rows, err := r.db.Query(query, userID)
 		if err != nil {
-			fallback := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
+			fallback := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA'), COALESCE(u.id, 0)
 	              FROM crate c
 	              JOIN shopitem s ON c.iid = s.id
 	              LEFT JOIN users u ON s.cid = u.id
@@ -409,7 +409,7 @@ func (r *AvatarRepository) GetInventory(userID int, category, search, sortBy str
 			seen := make(map[int]bool)
 			for rows.Next() {
 				var item models.InventoryItem
-				if err := rows.Scan(&item.ID, &item.Name, &item.Type, &item.Description, &item.CreatorName); err == nil {
+				if err := rows.Scan(&item.ID, &item.Name, &item.Type, &item.Description, &item.CreatorName, &item.CreatorUserID); err == nil {
 					if seen[item.ID] {
 						continue
 					}
@@ -418,7 +418,7 @@ func (r *AvatarRepository) GetInventory(userID int, category, search, sortBy str
 				}
 			}
 		} else {
-			legacyQuery := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
+			legacyQuery := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA'), COALESCE(u.id, 0)
 	              FROM inventory i
 	              JOIN shop s ON i.item_id = s.id
 	              LEFT JOIN users u ON s.creator_id = u.id
@@ -431,7 +431,7 @@ func (r *AvatarRepository) GetInventory(userID int, category, search, sortBy str
 				seen2 := make(map[int]bool)
 				for rows2.Next() {
 					var item models.InventoryItem
-					if err := rows2.Scan(&item.ID, &item.Name, &item.Type, &item.Description, &item.CreatorName); err == nil {
+					if err := rows2.Scan(&item.ID, &item.Name, &item.Type, &item.Description, &item.CreatorName, &item.CreatorUserID); err == nil {
 						if seen2[item.ID] {
 							continue
 						}

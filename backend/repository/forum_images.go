@@ -102,7 +102,7 @@ func (r *ForumRepository) PendingForumImages(after, limit int) ([]models.Pending
 	if r.db == nil {
 		return nil, errors.New("database connection is offline")
 	}
-	rows, err := r.db.Query(`SELECT i.id, t.id, COALESCE(i.reply_id, 0), t.title, COALESCE(u.username, 'Player'),
+	rows, err := r.db.Query(`SELECT i.id, t.id, COALESCE(i.reply_id, 0), t.title, COALESCE(u.username, 'Player'), COALESCE(u.id, 0),
 		COALESCE(r.body, t.body)
 		FROM forum_images i
 		JOIN community_images a ON a.id = i.image_id
@@ -117,7 +117,7 @@ func (r *ForumRepository) PendingForumImages(after, limit int) ([]models.Pending
 	var images []models.PendingForumImage
 	for rows.Next() {
 		var image models.PendingForumImage
-		if err := rows.Scan(&image.ID, &image.ThreadID, &image.ReplyID, &image.Title, &image.Author, &image.Body); err != nil {
+		if err := rows.Scan(&image.ID, &image.ThreadID, &image.ReplyID, &image.Title, &image.Author, &image.AuthorID, &image.Body); err != nil {
 			return nil, err
 		}
 		images = append(images, image)

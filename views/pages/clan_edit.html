@@ -428,7 +428,7 @@
                                                     <img src="/api/v1/avatar/headshot/{{.UserID}}.png" alt="{{.Name}}" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
                                                 </a>
                                                 <div class="frndtl">
-                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn">{{.Name}}</a>
+                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn" data-username-id="{{.UserID}}">{{.Name}}</a>
                                                     <span class="frnun">Requested {{.CreatedLabel}}</span>
                                                 </div>
                                             </div>
@@ -469,8 +469,8 @@
                                                     <img src="/api/v1/avatar/headshot/{{.UserID}}.png" alt="{{.Name}}" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
                                                 </a>
                                                 <div class="frndtl">
-                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn">{{.Name}}{{if .IsOwnerRole}} <i class="fa-solid fa-crown cln-crown" title="Clan owner" aria-hidden="true"></i>{{end}}</a>
-                                                    <span class="frnun">@{{.Username}}{{if .JoinedLabel}} · Joined {{.JoinedLabel}}{{end}}</span>
+                                                    <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="frndn" data-username-id="{{.UserID}}">{{.Name}}{{if .IsOwnerRole}} <i class="fa-solid fa-crown cln-crown" title="Clan owner" aria-hidden="true"></i>{{end}}</a>
+                                                    <span class="frnun"><span data-username-id="{{.UserID}}">@{{.Username}}</span>{{if .JoinedLabel}} · Joined {{.JoinedLabel}}{{end}}</span>
                                                 </div>
                                             </div>
                                             <div class="cln-meta">
@@ -542,7 +542,7 @@
                                                 </a>
                                                 <div class="cln-announce-heading">
                                                     <div class="cln-announce-meta">
-                                                        <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="cln-announce-author">{{.Author}}</a>
+                                                        <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="cln-announce-author" data-username-id="{{.UserID}}">{{.Author}}</a>
                                                         {{if .AuthorRoleName}}<span class="cln-rolebadge" style="{{.BadgeStyle}}">{{.AuthorRoleName}}</span>{{end}}
                                                         <span class="cln-announce-time" title="{{.FullDate}}">{{.TimeAgo}}</span>
                                                     </div>

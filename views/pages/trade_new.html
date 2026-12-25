@@ -57,7 +57,7 @@
             <dialog class="set-account-dialog trade-review" aria-labelledby="trade-review-title" data-trade-review>
                 <header>
                     <h2 class="setttl" id="trade-review-title">Review Offer</h2>
-                    <p class="trade-muted">Offer to @{{.Partner.Username}}</p>
+                    <p class="trade-muted">Offer to <span data-username-id="{{.Partner.ID}}">@{{.Partner.Username}}</span></p>
                 </header>
                 <div class="trade-sides trade-review-sides">
                     {{range .Sides}}

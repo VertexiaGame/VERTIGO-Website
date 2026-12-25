@@ -19,7 +19,7 @@
     {{end}}
     <div class="avtitmmeta">
         <span class="avtitmnm">{{if ne .ApprovalState "approved"}}[Content Pending]{{else}}{{.Name}}{{end}}</span>
-        <span class="avtitmcr">by {{.CreatorName}}</span>
+        <span class="avtitmcr">by <span{{if eq .CreatorType "user"}} data-username-id="{{.CID}}"{{end}}>{{.CreatorName}}</span></span>
     </div>
     <div class="shp-price-row">
         {{if .CanResell}}

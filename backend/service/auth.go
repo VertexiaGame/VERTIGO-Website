@@ -251,7 +251,6 @@ func (s *AuthService) RegisterUser(username, displayname, email, password, passw
 		Unikey:       unikey,
 		Power:        0,
 		PrimaryClan:  0,
-		NameColor:    "7423CB",
 		Vermail:      "false",
 		Vermc:        "false",
 		Casom:        "false",

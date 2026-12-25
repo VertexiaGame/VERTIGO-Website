@@ -22,20 +22,20 @@ class GlobalColorPicker {
                     <div class="glb-clrpick-line">
                         <span class="glb-clrpick-lbl">HEX</span>
                         <div class="setinbox glb-clrpick-inbox">
-                            <input type="text" class="setin glb-clrpick-hex" maxlength="7" spellcheck="false" autocomplete="off">
+                            <input type="text" class="setin glb-clrpick-hex" aria-label="Hex color" maxlength="7" spellcheck="false" autocomplete="off">
                         </div>
                     </div>
                     <div class="glb-clrpick-line">
                         <span class="glb-clrpick-lbl">RGB</span>
                         <div class="glb-clrpick-rgbrw">
                             <div class="setinbox glb-clrpick-inbox-sm">
-                                <input type="number" class="setin glb-clrpick-r" min="0" max="255" autocomplete="off">
+                                <input type="number" class="setin glb-clrpick-r" aria-label="Red" min="0" max="255" autocomplete="off">
                             </div>
                             <div class="setinbox glb-clrpick-inbox-sm">
-                                <input type="number" class="setin glb-clrpick-g" min="0" max="255" autocomplete="off">
+                                <input type="number" class="setin glb-clrpick-g" aria-label="Green" min="0" max="255" autocomplete="off">
                             </div>
                             <div class="setinbox glb-clrpick-inbox-sm">
-                                <input type="number" class="setin glb-clrpick-b" min="0" max="255" autocomplete="off">
+                                <input type="number" class="setin glb-clrpick-b" aria-label="Blue" min="0" max="255" autocomplete="off">
                             </div>
                         </div>
                     </div>

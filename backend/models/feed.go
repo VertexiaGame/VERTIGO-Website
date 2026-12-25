@@ -50,5 +50,6 @@ type PendingFeedImage struct {
 	FeedID   int
 	FeedType string
 	Author   string
+	AuthorID int
 	Body     string
 }

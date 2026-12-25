@@ -5,7 +5,7 @@
     </div>
     <div class="avtitmmeta">
         <span class="avtitmnm">{{.Name}}</span>
-        <span class="avtitmcr">by {{.CreatorName}}</span>
+        <span class="avtitmcr">by <span data-username-id="{{.CreatorID.Int64}}">{{.CreatorName}}</span></span>
     </div>
     <div class="shp-price-row gam-stats">
         {{if .HasRating}}

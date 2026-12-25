@@ -13,6 +13,7 @@
 
     function userLink(cls, id, text) {
         var a = el('a', cls, text);
+        a.dataset.usernameId = id;
         a.href = '/user/' + id;
         a.setAttribute('hx-get', '/user/' + id);
         a.setAttribute('hx-target', 'body');
@@ -127,7 +128,7 @@
         }, 4000);
     }
 
-    function setReplyTarget(id, username) {
+    function setReplyTarget(id, username, userID) {
         var parent = document.getElementById('shpitmCommentParent');
         var chip = document.getElementById('shpitmReplyTo');
         var name = document.getElementById('shpitmReplyToName');
@@ -138,6 +139,8 @@
         if (name) {
             name.textContent = id ? '@' + username : '';
             name.href = id ? '#comment-' + id : '#';
+            if (userID) name.dataset.usernameId = userID;
+            else delete name.dataset.usernameId;
         }
         document.querySelectorAll('#shpitmComments .pstrpl.active').forEach(function(b) { b.classList.remove('active'); });
         if (id) {
@@ -271,7 +274,7 @@
             e.preventDefault();
             var item = reply.closest('[data-comment-id]');
             if (reply.classList.contains('active')) setReplyTarget(0);
-            else setReplyTarget(reply.dataset.commentReply, item ? item.dataset.username : '');
+            else setReplyTarget(reply.dataset.commentReply, item?.dataset.username, item?.dataset.userId);
             return;
         }
         var del = e.target.closest('#shpitmComments [data-comment-remove]');

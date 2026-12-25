@@ -155,8 +155,12 @@
         if (!Number.isSafeInteger(event.actorId) || event.actorId <= 0 || typeof event.username !== 'string' ||
             typeof event.path !== 'string' || !event.path.startsWith('/') || event.path.startsWith('//') || event.path.includes('\\')) return;
 
-        const toast = notificationToast(copy[0], event.username + ' ' + copy[1]);
+        const toast = notificationToast(copy[0], '');
         if (!toast) return;
+        const actor = document.createElement('span');
+        actor.dataset.usernameId = event.actorId;
+        actor.textContent = event.username;
+        toast.querySelector('.site-notification-text').append(actor, ' ' + copy[1]);
         const link = toast.querySelector('a');
         const avatar = toast.querySelector('img');
         link.href = event.path;
@@ -446,13 +450,28 @@
                     }
                 }
                 rows.delete(path);
-                row.querySelector('.frndn').textContent = item.displayName;
+                const name = row.querySelector('.frndn');
+                name.textContent = item.displayName;
+                if (!item.group && !item.archived) name.dataset.usernameId = item.id;
                 const detail = row.querySelector('.frnun');
-                if (friends) detail.textContent = '@' + item.username;
-                else if (item.latest.id) {
+                if (friends) {
+                    detail.textContent = '@' + item.username;
+                    detail.dataset.usernameId = item.id;
+                } else if (item.latest.id) {
+                    delete detail.dataset.usernameId;
                     const sender = item.latest.senderId === user ? 'You' : item.latest.senderName;
-                    detail.textContent = (sender ? sender + ': ' : '') + item.latest.body.replace(/\s+/g, ' ');
-                } else detail.textContent = memberCount(item.memberCount);
+                    const body = item.latest.body.replace(/\s+/g, ' ');
+                    detail.textContent = body;
+                    if (sender) {
+                        const label = document.createElement('span');
+                        label.textContent = sender;
+                        if (item.latest.senderId !== user) label.dataset.usernameId = item.latest.senderId;
+                        detail.prepend(label, ': ');
+                    }
+                } else {
+                    delete detail.dataset.usernameId;
+                    detail.textContent = memberCount(item.memberCount);
+                }
                 const time = row.querySelector('time');
                 time.hidden = friends;
                 if (!friends) {
@@ -528,6 +547,8 @@
             elements.profile.hidden = false;
             elements.name.textContent = contact.displayName;
             elements.username.textContent = '@' + contact.username;
+            elements.name.dataset.usernameId = contact.id;
+            elements.username.dataset.usernameId = contact.id;
             updateComposer(chat, contact.canSend);
         }
 
@@ -635,6 +656,7 @@
                     }
                     const label = entry.querySelector('.msg-sender-name');
                     label.textContent = sender;
+                    if (message.senderId > 0) label.dataset.usernameId = message.senderId;
                     label.hidden = false;
                 }
                 if (!prepend && index >= firstAnimated) {
@@ -770,8 +792,12 @@
         function memberRow(member) {
             const row = elements['member-row'].content.firstElementChild.cloneNode(true);
             setAvatar(row.querySelector('img'), member.id);
-            row.querySelector('.frndn').textContent = member.displayName;
-            row.querySelector('.frnun').textContent = '@' + member.username;
+            const name = row.querySelector('.frndn');
+            name.textContent = member.displayName;
+            name.dataset.usernameId = member.id;
+            const username = row.querySelector('.frnun');
+            username.textContent = '@' + member.username;
+            username.dataset.usernameId = member.id;
             return row;
         }
 

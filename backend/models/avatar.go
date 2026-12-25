@@ -44,13 +44,14 @@ type Avatar struct {
 }
 
 type InventoryItem struct {
-	ID          int    `json:"id"`
-	Name        string `json:"name"`
-	Type        string `json:"type"`
-	TypeName    string `json:"type_name"`
-	Description string `json:"description"`
-	CreatorName string `json:"creator_name"`
-	IsEquipped  bool   `json:"is_equipped"`
+	ID            int    `json:"id"`
+	Name          string `json:"name"`
+	Type          string `json:"type"`
+	TypeName      string `json:"type_name"`
+	Description   string `json:"description"`
+	CreatorName   string `json:"creator_name"`
+	CreatorUserID int    `json:"creator_user_id,omitempty"`
+	IsEquipped    bool   `json:"is_equipped"`
 }
 
 type Outfit struct {

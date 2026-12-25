@@ -167,7 +167,7 @@
                                         </div>
                                         <div class="avtitmmeta">
                                             <span class="avtitmnm">{{.Name}}</span>
-                                            <span class="avtitmcr">by {{.CreatorName}}</span>
+                                            <span class="avtitmcr">by <span data-username-id="{{.CreatorUserID}}">{{.CreatorName}}</span></span>
                                         </div>
                                         <button type="button" class="primary {{if .IsEquipped}}hpydng{{else}}hpyprim{{end}} hpyinl hpysm avtitembtn">
                                             <span>{{if .IsEquipped}}Take Off{{else}}Wear{{end}}</span>

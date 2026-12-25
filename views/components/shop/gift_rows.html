@@ -11,7 +11,7 @@
         <div class="gift-copy">
             {{if .ItemType}}<a href="/shop/item/{{.ItemID}}" class="gift-name">{{.ItemName}}</a>{{else}}<span class="gift-name">Item unavailable</span>{{end}}
             {{if .Serial}}<span class="shpitm-serial">#{{.Serial}}</span>{{end}}
-            <div class="gift-meta">From {{if .SenderID}}<a href="/user/{{.SenderID}}">{{.SenderName}}</a>{{else}}a closed account{{end}}
+            <div class="gift-meta">From {{if .SenderID}}<a href="/user/{{.SenderID}}" data-username-id="{{.SenderID}}">{{.SenderName}}</a>{{else}}a closed account{{end}}
                 <span aria-hidden="true">·</span>
                 <time datetime="{{.ReceivedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.ReceivedAt.Format "Jan 2, 2006"}}</time>
             </div>

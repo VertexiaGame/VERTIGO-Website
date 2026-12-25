@@ -674,8 +674,8 @@ window.renderAdminUserTable = function(data) {
                         <img src="/api/v1/avatar/headshot/${u.id}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="${safeUsername}">
                     </a>
                     <div class="frndtl">
-                        <a href="/user/${u.id}" hx-get="/user/${u.id}" hx-target="body" hx-push-url="true" class="frndn">${safeDisplayName}</a>
-                        <span class="frnun">@${safeUsername} • #${u.id}</span>
+                        <a href="/user/${u.id}" hx-get="/user/${u.id}" hx-target="body" hx-push-url="true" class="frndn" data-username-id="${Number(u.id)}">${safeDisplayName}</a>
+                        <span class="frnun"><span data-username-id="${Number(u.id)}">@${safeUsername}</span> • #${u.id}</span>
                     </div>
                 </div>
                 <div class="adm-crdmeta">
@@ -895,7 +895,7 @@ window.renderAdminAssets = function(data) {
                     ${preview}
                 </div>
                 <div class="adm-rowlst">
-                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${asset.uid}" hx-get="/user/${asset.uid}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
+                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${asset.uid}" hx-get="/user/${asset.uid}" hx-target="body" hx-push-url="true" class="adm-owner-link" data-username-id="${Number(asset.uid)}">@${safeOwner}</a></span></div>
                     <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">${dateStr}</span></div>
                     ${safeDesc ? `<div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">${safeDesc}</span></div>` : ''}
                 </div>
@@ -1049,7 +1049,7 @@ window.renderAdminShopItems = function(data) {
                     <img src="/avatar/shop/${item.type}/${item.id}?revision=${encodeURIComponent(revision)}" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
                 </div>
                 <div class="adm-rowlst">
-                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="${ownerPath}" hx-get="${ownerPath}" hx-target="body" hx-push-url="true" class="adm-owner-link">${isClan ? '' : '@'}${safeOwner}</a></span></div>
+                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="${ownerPath}" hx-get="${ownerPath}" hx-target="body" hx-push-url="true" class="adm-owner-link" data-username-id="${isClan ? 0 : Number(item.cid)}">${isClan ? '' : '@'}${safeOwner}</a></span></div>
                     <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">${dateStr}</span></div>
                     <div class="adm-row"><span class="adm-lbl">Price</span><span class="adm-val">${window.escapeHTML(window.adminShopItemPrice(item))}</span></div>
                     ${safeDesc ? `<div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">${safeDesc}</span></div>` : ''}
@@ -1215,7 +1215,7 @@ window.renderAdminBanners = function(data) {
                 </div>
                 <div style="width:100%;aspect-ratio:16/5;border-radius:8px;border:1px solid #D4D4D4;background:#D4D4D4;box-sizing:border-box;${style}"></div>
                 <div class="adm-rowlst">
-                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${banner.user_id}" hx-get="/user/${banner.user_id}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
+                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${banner.user_id}" hx-get="/user/${banner.user_id}" hx-target="body" hx-push-url="true" class="adm-owner-link" data-username-id="${Number(banner.user_id)}">@${safeOwner}</a></span></div>
                     <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">${dateStr}</span></div>
                 </div>
                 <div class="adm-modbtns">
@@ -1372,7 +1372,7 @@ window.renderAdminClanMedia = function(data) {
                 </div>
                 ${previews}
                 <div class="adm-rowlst">
-                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${clan.owner_id}" hx-get="/user/${clan.owner_id}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
+                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${clan.owner_id}" hx-get="/user/${clan.owner_id}" hx-target="body" hx-push-url="true" class="adm-owner-link" data-username-id="${Number(clan.owner_id)}">@${safeOwner}</a></span></div>
                 </div>
                 <div class="adm-modbtns">${actions}
                 </div>

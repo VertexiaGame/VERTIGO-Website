@@ -55,7 +55,7 @@
                                         <div class="setinbox">
                                             <input type="number" class="setin" id="creationEditOwnerID" name="owner_id" value="{{.OwnerID}}" min="0" step="1" inputmode="numeric" aria-describedby="creationEditOwnerNote" required>
                                         </div>
-                                        <small class="shpitm-price-note" id="creationEditOwnerNote">Current owner {{if .OwnerPath}}<a href="{{.OwnerPath}}">{{.OwnerName}}</a>{{else}}{{.OwnerName}}{{end}}</small>
+                                        <small class="shpitm-price-note" id="creationEditOwnerNote">Current owner {{if .OwnerPath}}<a href="{{.OwnerPath}}"{{if eq .OwnerType "user"}} data-username-id="{{.OwnerID}}"{{end}}>{{.OwnerName}}</a>{{else}}{{.OwnerName}}{{end}}</small>
                                     </div>
                                     {{end}}
                                     {{if .FileAccept}}
