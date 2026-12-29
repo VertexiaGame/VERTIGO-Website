@@ -111,7 +111,6 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	app.Get("/studio/auth", handlers.StudioAuthGet)
 	app.Post("/studio/auth/allow", handlers.AuthAttemptLimiter(), handlers.StudioAuthAllow)
 	app.Post("/studio/auth/deny", handlers.StudioAuthDeny)
-	app.Get("/studio/auth/poll", handlers.StudioPollLimiter(), handlers.StudioAuthPoll)
 
 	app.Get("/search", handlers.SearchRedirect)
 	app.Get("/api/v1/search", handlers.SearchAPI)
@@ -318,9 +317,8 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 
 	api.Get("/altcha", handlers.AltchaLimiter(), handlers.AltchaGet)
 	api.Get("/auth/validate", handlers.ValidateUkey)
+	api.Post("/studio/start", handlers.AuthAttemptLimiter(), handlers.StudioAuthStart)
 	api.Post("/studio/exchange", handlers.AuthAttemptLimiter(), handlers.StudioAuthExchange)
-	api.Get("/studio/exchange", handlers.AuthAttemptLimiter(), handlers.StudioAuthExchange)
-	api.Get("/studio/poll", handlers.StudioPollLimiter(), handlers.StudioAuthPoll)
 	api.Post("/studio/games", handlers.GameCreateLimiter(), handlers.StudioGameCreatePost)
 	api.Get("/studio/games", handlers.StudioGamesListGet)
 	api.Post("/studio/games/:id/vrtx", handlers.GameUpdateLimiter(), handlers.StudioGameVrtxUploadPost)

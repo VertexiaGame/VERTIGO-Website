@@ -26,14 +26,14 @@
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <form method="POST" action="/studio/auth/allow" hx-boost="false">
                             <input type="hidden" name="state" value="{{.State}}">
-                            <input type="hidden" name="redirect_uri" value="{{.RedirectURI}}">
+                            <input type="hidden" name="csrf" value="{{.CSRFToken}}">
                             <button type="submit" class="primary hpysuc hpyinl hpysm">
                                 <span>Authorize</span>
                             </button>
                         </form>
                         <form method="POST" action="/studio/auth/deny" hx-boost="false">
                             <input type="hidden" name="state" value="{{.State}}">
-                            <input type="hidden" name="redirect_uri" value="{{.RedirectURI}}">
+                            <input type="hidden" name="csrf" value="{{.CSRFToken}}">
                             <button type="submit" class="primary hpydng hpyinl hpysm">
                                 <span>Deny</span>
                             </button>
@@ -42,7 +42,6 @@
                     <p style="font-family: 'Ubuntu', sans-serif; font-size: 13px; color: #444444; line-height: 1.4; margin: 20px 0 0; word-break: break-all;">
                         Redirecting back to {{.RedirectURI}}
                     </p>
-                    {{if .State}}<p style="font-family: 'Ubuntu', sans-serif; font-size: 11px; color: #888888; line-height: 1.4; margin: 8px 0 0;">State: {{.State}}</p>{{end}}
                 </div>
                 <div class="frmsbar">
                     <div class="frmsbarsec">
@@ -55,13 +54,13 @@
                     <div class="frmsbarsec">
                         <h3 class="frmsbarttl">Not you?</h3>
                         <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #444444; line-height: 1.4; margin: 0;">
-                            <a href="/logout?next={{.RedirectURI}}" class="frmsbarlnk">Switch account</a>
+                            <a href="/logout" class="frmsbarlnk">Switch account</a>
                         </p>
                     </div>
                     <div class="frmsbarsec">
                         <h3 class="frmsbarttl">Before you continue</h3>
                         <ul class="frmsbarlst">
-                            <li>This page expires in 10 minutes.</li>
+                            <li>This sign-in request expires after 5 minutes.</li>
                             <li>Only authorize Studio on devices you trust.</li>
                         </ul>
                         <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #444444; line-height: 1.4; margin: 12px 0 0;">
@@ -73,16 +72,3 @@
         </div>
     </div>
 </div>
-<script>
-(function(){
-    var state = "{{.State}}";
-    if(!state) return;
-    var interval = setInterval(function(){
-        fetch('/api/v1/studio/poll?state=' + encodeURIComponent(state), {credentials:'same-origin'})
-            .then(function(r){ return r.json(); })
-            .then(function(j){ if(j.code){ clearInterval(interval); } })
-            .catch(function(){});
-    }, 2000);
-})();
-</script>
-

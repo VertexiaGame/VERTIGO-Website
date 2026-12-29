@@ -1,202 +1,154 @@
 package handlers
 
 import (
+	"errors"
+	"net"
 	"net/url"
-	"strings"
+	"strconv"
 
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/service"
 )
 
 func isValidStudioRedirectURI(uri string) bool {
-	if uri == "" {
+	parsed, err := url.Parse(uri)
+	if err != nil || parsed.Hostname() != "127.0.0.1" {
 		return false
 	}
-	if strings.HasPrefix(uri, "http://localhost:") || strings.HasPrefix(uri, "http://127.0.0.1:") || strings.HasPrefix(uri, "http://[::1]:") {
-		return true
+	port, err := strconv.ParseUint(parsed.Port(), 10, 16)
+	if err != nil || port == 0 {
+		return false
 	}
-	if strings.HasPrefix(uri, "https://localhost:") || strings.HasPrefix(uri, "https://127.0.0.1:") {
-		return true
-	}
-	if strings.HasPrefix(uri, "vertexia-studio://") || strings.HasPrefix(uri, "vertexia://") {
-		return true
-	}
-	return false
+	return uri == "http://"+net.JoinHostPort("127.0.0.1", strconv.FormatUint(port, 10))+"/studio/callback"
 }
 
-func buildStudioRedirectURL(base, code, state string) string {
-	sep := "?"
-	if strings.Contains(base, "?") {
-		sep = "&"
+func studioAuthHeaders(c fiber.Ctx) {
+	c.Set("Cache-Control", "no-store")
+	c.Set("Referrer-Policy", "no-referrer")
+}
+
+func studioAuthPageURL(state string) string {
+	return "/studio/auth?state=" + url.QueryEscape(state)
+}
+
+func StudioAuthStart(c fiber.Ctx) error {
+	studioAuthHeaders(c)
+	var body struct {
+		RedirectURI string `json:"redirect_uri"`
+		Challenge   string `json:"code_challenge"`
 	}
-	u := base + sep + "code=" + url.QueryEscape(code)
-	if state != "" {
-		u += "&state=" + url.QueryEscape(state)
+	if err := c.Bind().JSON(&body); err != nil || !isValidStudioRedirectURI(body.RedirectURI) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid Studio authorization request"})
 	}
-	return u
+	if service.StudioAuth == nil {
+		return c.SendStatus(fiber.StatusServiceUnavailable)
+	}
+	state, err := service.StudioAuth.StartAuthorization(body.RedirectURI, body.Challenge)
+	if errors.Is(err, service.ErrInvalidStudioChallenge) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+	}
+	if err != nil {
+		recordInternalError(c, err)
+		return c.SendStatus(fiber.StatusServiceUnavailable)
+	}
+	return c.JSON(fiber.Map{"state": state})
 }
 
 func StudioAuthGet(c fiber.Ctx) error {
+	studioAuthHeaders(c)
 	state := c.Query("state")
-	redirectURI := c.Query("redirect_uri")
-
-	if state != "" && !service.ValidStudioState(state) {
-		return c.Status(fiber.StatusBadRequest).SendString("Invalid state")
+	if service.User == nil || service.StudioAuth == nil {
+		return c.SendStatus(fiber.StatusServiceUnavailable)
 	}
-	if redirectURI != "" && !isValidStudioRedirectURI(redirectURI) {
-		return c.Status(fiber.StatusBadRequest).SendString("Invalid redirect_uri")
-	}
-	if redirectURI == "" {
-		redirectURI = "vertexia-studio://auth"
+	redirectURI, ok := service.StudioAuth.PendingRedirect(state)
+	if !ok {
+		return c.Status(fiber.StatusBadRequest).SendString("Start a new sign-in from Studio.")
 	}
 
 	username := GetActiveUser(c)
-
 	if username == "" {
-		next := "/studio/auth"
-		q := url.Values{}
-		if state != "" {
-			q.Set("state", state)
-		}
-		if redirectURI != "" {
-			q.Set("redirect_uri", redirectURI)
-		}
-		if len(q) > 0 {
-			next += "?" + q.Encode()
-		}
-		return c.Redirect().To("/login?next=" + url.QueryEscape(next))
+		return c.Redirect().To("/login?next=" + url.QueryEscape(studioAuthPageURL(state)))
 	}
-
-	if service.StudioAuth != nil && state != "" {
-		service.StudioAuth.RegisterPendingState(state, redirectURI)
+	user, err := service.User.GetUserByUsername(username)
+	if err != nil || user == nil {
+		return c.SendStatus(fiber.StatusUnauthorized)
 	}
-
-	var displayName string
-	var userID int
-	if service.User != nil {
-		u, _ := service.User.GetUserByUsername(username)
-		if u != nil {
-			displayName = u.DisplayName
-			if displayName == "" {
-				displayName = u.Username
-			}
-			userID = u.ID
-		}
+	displayName := user.DisplayName
+	if displayName == "" {
+		displayName = user.Username
 	}
-
 	return Render(c, "pages/studio_auth", fiber.Map{
 		"Title":       "Authorize VERTEXIA Studio - VERTEXIA",
 		"State":       state,
 		"RedirectURI": redirectURI,
 		"Username":    username,
 		"DisplayName": displayName,
-		"UserID":      userID,
+		"UserID":      user.ID,
+		"CSRFToken":   getCSRFToken(c),
 	}, "layouts/main")
 }
 
 func StudioAuthAllow(c fiber.Ctx) error {
-	state := c.FormValue("state")
-	redirectURI := c.FormValue("redirect_uri")
+	return finishStudioAuth(c, true)
+}
 
-	if redirectURI == "" {
-		redirectURI = c.Query("redirect_uri")
-	}
-	if state == "" {
-		state = c.Query("state")
-	}
-	if state != "" && !service.ValidStudioState(state) {
-		return c.Status(fiber.StatusBadRequest).SendString("Invalid state")
-	}
-	if redirectURI != "" && !isValidStudioRedirectURI(redirectURI) {
-		return c.Status(fiber.StatusBadRequest).SendString("Invalid redirect_uri")
-	}
-	if redirectURI == "" {
-		redirectURI = "vertexia-studio://auth"
-	}
+func StudioAuthDeny(c fiber.Ctx) error {
+	return finishStudioAuth(c, false)
+}
 
+func finishStudioAuth(c fiber.Ctx, allow bool) error {
+	studioAuthHeaders(c)
 	username := GetActiveUser(c)
 	if username == "" {
 		return c.Redirect().To("/login")
 	}
+	if c.Request().URI().QueryArgs().Has("csrf") || !csrfValid(c) {
+		return c.SendStatus(fiber.StatusForbidden)
+	}
 	if service.User == nil || service.StudioAuth == nil {
-		return c.Status(fiber.StatusInternalServerError).SendString("Service unavailable")
+		return c.SendStatus(fiber.StatusServiceUnavailable)
 	}
 	user, err := service.User.GetUserByUsername(username)
 	if err != nil || user == nil {
-		return c.Status(fiber.StatusUnauthorized).SendString("Unauthorized")
+		return c.SendStatus(fiber.StatusUnauthorized)
 	}
-
-	var code string
-	if state != "" {
-		code, err = service.StudioAuth.GenerateCodeForState(state, user.ID)
-	} else {
-		code, err = service.StudioAuth.GenerateCode(user.ID)
+	state := string(c.Request().PostArgs().Peek("state"))
+	redirectURI, code, err := service.StudioAuth.FinishAuthorization(state, user.ID, allow)
+	if errors.Is(err, service.ErrInvalidStudioAuthorization) {
+		return c.Status(fiber.StatusBadRequest).SendString("Start a new sign-in from Studio.")
 	}
 	if err != nil {
 		recordInternalError(c, err)
-		return c.Status(fiber.StatusInternalServerError).SendString("Failed to generate code")
+		return c.SendStatus(fiber.StatusServiceUnavailable)
 	}
-
-	target := buildStudioRedirectURL(redirectURI, code, state)
-	return c.Redirect().To(target)
-}
-
-func StudioAuthDeny(c fiber.Ctx) error {
-	state := c.FormValue("state")
-	if state == "" {
-		state = c.Query("state")
+	query := url.Values{"state": {state}}
+	if allow {
+		query.Set("code", code)
+	} else {
+		query.Set("error", "access_denied")
 	}
-	redirectURI := c.FormValue("redirect_uri")
-	if redirectURI == "" {
-		redirectURI = c.Query("redirect_uri")
-	}
-	if redirectURI == "" {
-		redirectURI = "vertexia-studio://auth"
-	}
-	if !isValidStudioRedirectURI(redirectURI) {
-		return c.Status(fiber.StatusBadRequest).SendString("Invalid redirect_uri")
-	}
-	sep := "?"
-	if strings.Contains(redirectURI, "?") {
-		sep = "&"
-	}
-	target := redirectURI + sep + "error=access_denied"
-	if state != "" {
-		target += "&state=" + url.QueryEscape(state)
-	}
-	return c.Redirect().To(target)
+	return c.Redirect().Status(fiber.StatusSeeOther).To(redirectURI + "?" + query.Encode())
 }
 
 func StudioAuthExchange(c fiber.Ctx) error {
+	studioAuthHeaders(c)
 	var body struct {
-		Code string `json:"code" form:"code" query:"code"`
+		Code     string `json:"code"`
+		Verifier string `json:"code_verifier"`
 	}
-	_ = c.Bind().JSON(&body)
-	if body.Code == "" {
-		body.Code = c.Query("code")
-	}
-	if body.Code == "" {
-		body.Code = c.FormValue("code")
-	}
-	if body.Code == "" {
-		var raw struct {
-			Code string `json:"code"`
-		}
-		_ = c.Bind().Body(&raw)
-		if raw.Code != "" {
-			body.Code = raw.Code
-		}
-	}
-	code := strings.TrimSpace(body.Code)
-	if code == "" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Missing code"})
+	if err := c.Bind().JSON(&body); err != nil || body.Code == "" || body.Verifier == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Missing or invalid code or verifier"})
 	}
 	if service.StudioAuth == nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Service unavailable"})
+		return c.SendStatus(fiber.StatusServiceUnavailable)
 	}
-	user, err := service.StudioAuth.ConsumeCode(code)
-	if err != nil {
+	user, err := service.StudioAuth.ConsumeCode(body.Code, body.Verifier)
+	if errors.Is(err, service.ErrInvalidStudioCode) {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+	}
+	if err != nil {
+		recordInternalError(c, err)
+		return c.SendStatus(fiber.StatusServiceUnavailable)
 	}
 	return c.JSON(fiber.Map{
 		"uid":         user.ID,
@@ -204,22 +156,4 @@ func StudioAuthExchange(c fiber.Ctx) error {
 		"displayname": user.DisplayName,
 		"ukey":        user.Unikey,
 	})
-}
-
-func StudioAuthPoll(c fiber.Ctx) error {
-	state := c.Query("state")
-	if state == "" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Missing state"})
-	}
-	if !service.ValidStudioState(state) {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid state"})
-	}
-	if service.StudioAuth == nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Service unavailable"})
-	}
-	code, ok := service.StudioAuth.GetPendingCode(state)
-	if !ok {
-		return c.JSON(fiber.Map{"status": "pending"})
-	}
-	return c.JSON(fiber.Map{"status": "authorized", "code": code})
 }

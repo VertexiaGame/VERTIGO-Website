@@ -33,8 +33,6 @@ const (
 	altchaTTL           = time.Minute
 	externalAPIMax      = 20
 	externalAPITTL      = time.Minute
-	studioPollMax       = 120
-	studioPollTTL       = time.Minute
 	usersCardsMax       = 300
 	usersCardsTTL       = time.Minute
 	gameJoinMax         = 20
@@ -124,7 +122,6 @@ var (
 	authAttemptLimiter    = newIPLimiter(authAttemptMax, authAttemptTTL)
 	altchaLimiter         = newIPLimiter(altchaMax, altchaTTL)
 	externalAPILimiter    = newIPLimiter(externalAPIMax, externalAPITTL)
-	studioPollLimiter     = newIPLimiter(studioPollMax, studioPollTTL)
 	usersCardsLimiter     = newIPLimiter(usersCardsMax, usersCardsTTL)
 	gameJoinLimiter       = newUploadLimiter(gameJoinMax, gameJoinTTL)
 	settingsUploadLimiter = newUploadLimiter(settingsUploadMax, settingsUploadTTL)
@@ -199,10 +196,6 @@ func AltchaLimiter() fiber.Handler {
 
 func ExternalAPILimiter() fiber.Handler {
 	return externalAPILimiter
-}
-
-func StudioPollLimiter() fiber.Handler {
-	return studioPollLimiter
 }
 
 func UsersCardsLimiter() fiber.Handler {

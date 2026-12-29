@@ -2,8 +2,12 @@ package service
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 
@@ -12,216 +16,185 @@ import (
 )
 
 type studioCodeEntry struct {
-	UserID    int
-	ExpiresAt time.Time
+	userID    int
+	challenge [sha256.Size]byte
+	expiresAt time.Time
 }
 
-type pendingStateEntry struct {
-	RedirectURI string
-	CreatedAt   time.Time
-	Code        string
-	Authorized  bool
-	UserID      int
+type pendingStudioAuth struct {
+	redirectURI string
+	challenge   [sha256.Size]byte
+	expiresAt   time.Time
 }
 
 type StudioAuthService struct {
-	mu            sync.Mutex
-	codes         map[string]*studioCodeEntry
-	pendingStates map[string]*pendingStateEntry
-	userRepo      *repository.UserRepository
+	mu       sync.Mutex
+	codes    map[string]studioCodeEntry
+	pending  map[string]pendingStudioAuth
+	userRepo *repository.UserRepository
 }
 
 const (
+	studioAuthTTL          = 5 * time.Minute
 	studioMaxPendingStates = 10000
 	studioMaxCodes         = 10000
-	studioMinStateLen      = 16
-	studioMaxStateLen      = 256
 )
 
-func ValidStudioState(state string) bool {
-	return len(state) >= studioMinStateLen && len(state) <= studioMaxStateLen
-}
+var (
+	ErrInvalidStudioAuthorization = errors.New("invalid or expired Studio authorization")
+	ErrInvalidStudioChallenge     = errors.New("invalid Studio code challenge")
+	ErrInvalidStudioCode          = errors.New("invalid or expired Studio code")
+)
 
 func NewStudioAuthService(userRepo *repository.UserRepository) *StudioAuthService {
 	s := &StudioAuthService{
-		codes:         make(map[string]*studioCodeEntry),
-		pendingStates: make(map[string]*pendingStateEntry),
-		userRepo:      userRepo,
+		codes:    make(map[string]studioCodeEntry),
+		pending:  make(map[string]pendingStudioAuth),
+		userRepo: userRepo,
 	}
 	go s.cleanupLoop()
 	return s
 }
 
 func (s *StudioAuthService) cleanupLoop() {
-	ticker := time.NewTicker(1 * time.Minute)
-	for range ticker.C {
+	ticker := time.NewTicker(time.Minute)
+	defer ticker.Stop()
+	for now := range ticker.C {
 		s.mu.Lock()
-		now := time.Now()
-		for k, v := range s.codes {
-			if now.After(v.ExpiresAt) {
-				delete(s.codes, k)
-			}
-		}
-		for k, v := range s.pendingStates {
-			if now.Sub(v.CreatedAt) > 10*time.Minute {
-				delete(s.pendingStates, k)
-			}
-		}
+		s.prunePendingLocked(now)
+		s.pruneCodesLocked(now)
 		s.mu.Unlock()
 	}
 }
 
-func generateRandomHex(nBytes int) (string, error) {
-	b := make([]byte, nBytes)
-	if _, err := rand.Read(b); err != nil {
+func studioRandomToken() (string, error) {
+	var token [32]byte
+	if _, err := rand.Read(token[:]); err != nil {
 		return "", err
 	}
-	return hex.EncodeToString(b), nil
+	return hex.EncodeToString(token[:]), nil
 }
 
-func (s *StudioAuthService) RegisterPendingState(state, redirectURI string) {
-	if !ValidStudioState(state) {
-		return
+func (s *StudioAuthService) StartAuthorization(redirectURI, challenge string) (string, error) {
+	if len(challenge) != base64.RawURLEncoding.EncodedLen(sha256.Size) {
+		return "", ErrInvalidStudioChallenge
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, exists := s.pendingStates[state]; exists {
-		return
+	digest, err := base64.RawURLEncoding.Strict().DecodeString(challenge)
+	if err != nil || len(digest) != sha256.Size {
+		return "", ErrInvalidStudioChallenge
 	}
-	if len(s.pendingStates) >= studioMaxPendingStates {
-		s.prunePendingLocked()
-		if len(s.pendingStates) >= studioMaxPendingStates {
-			return
-		}
-	}
-	s.pendingStates[state] = &pendingStateEntry{
-		RedirectURI: redirectURI,
-		CreatedAt:   time.Now(),
-	}
-}
-
-func (s *StudioAuthService) prunePendingLocked() {
-	now := time.Now()
-	for k, v := range s.pendingStates {
-		if now.Sub(v.CreatedAt) > 5*time.Minute {
-			delete(s.pendingStates, k)
-		}
-	}
-}
-
-func (s *StudioAuthService) pruneCodesLocked() {
-	now := time.Now()
-	for k, v := range s.codes {
-		if now.After(v.ExpiresAt) {
-			delete(s.codes, k)
-		}
-	}
-}
-
-func (s *StudioAuthService) GenerateCode(userID int) (string, error) {
-	code, err := generateRandomHex(32)
+	state, err := studioRandomToken()
 	if err != nil {
 		return "", err
 	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := time.Now()
+	if len(s.pending) >= studioMaxPendingStates {
+		s.prunePendingLocked(now)
+		if len(s.pending) >= studioMaxPendingStates {
+			return "", errors.New("too many pending Studio authorizations")
+		}
+	}
+	s.pending[state] = pendingStudioAuth{
+		redirectURI: redirectURI,
+		challenge:   [sha256.Size]byte(digest),
+		expiresAt:   now.Add(studioAuthTTL),
+	}
+	return state, nil
+}
+
+func (s *StudioAuthService) PendingRedirect(state string) (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	entry, ok := s.pending[state]
+	if !ok || !time.Now().Before(entry.expiresAt) {
+		return "", false
+	}
+	return entry.redirectURI, true
+}
+
+func (s *StudioAuthService) FinishAuthorization(state string, userID int, allow bool) (string, string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now()
+	entry, ok := s.pending[state]
+	if !ok || !now.Before(entry.expiresAt) {
+		return "", "", ErrInvalidStudioAuthorization
+	}
+	if !allow {
+		delete(s.pending, state)
+		return entry.redirectURI, "", nil
+	}
 	if len(s.codes) >= studioMaxCodes {
-		s.pruneCodesLocked()
+		s.pruneCodesLocked(now)
 		if len(s.codes) >= studioMaxCodes {
-			return "", errors.New("too many pending authorizations")
+			return "", "", errors.New("too many pending Studio codes")
 		}
 	}
-	s.codes[code] = &studioCodeEntry{
-		UserID:    userID,
-		ExpiresAt: time.Now().Add(5 * time.Minute),
-	}
-	return code, nil
-}
-
-func (s *StudioAuthService) GenerateCodeForState(state string, userID int) (string, error) {
-	if !ValidStudioState(state) {
-		return "", errors.New("invalid state")
-	}
-	s.mu.Lock()
-	if entry, ok := s.pendingStates[state]; ok && entry.Authorized && entry.UserID != userID {
-		s.mu.Unlock()
-		return "", errors.New("state already authorized")
-	}
-	if _, ok := s.pendingStates[state]; !ok && len(s.pendingStates) >= studioMaxPendingStates {
-		s.prunePendingLocked()
-		if len(s.pendingStates) >= studioMaxPendingStates {
-			s.mu.Unlock()
-			return "", errors.New("too many pending authorizations")
-		}
-	}
-	s.mu.Unlock()
-	code, err := s.GenerateCode(userID)
+	code, err := studioRandomToken()
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if entry, ok := s.pendingStates[state]; ok {
-		entry.Code = code
-		entry.Authorized = true
-		entry.UserID = userID
-	} else {
-		s.pendingStates[state] = &pendingStateEntry{
-			RedirectURI: "",
-			CreatedAt:   time.Now(),
-			Code:        code,
-			Authorized:  true,
-			UserID:      userID,
+	s.codes[code] = studioCodeEntry{
+		userID:    userID,
+		challenge: entry.challenge,
+		expiresAt: now.Add(studioAuthTTL),
+	}
+	delete(s.pending, state)
+	return entry.redirectURI, code, nil
+}
+
+func (s *StudioAuthService) prunePendingLocked(now time.Time) {
+	for state, entry := range s.pending {
+		if !now.Before(entry.expiresAt) {
+			delete(s.pending, state)
 		}
 	}
-	return code, nil
 }
 
-func (s *StudioAuthService) GetPendingCode(state string) (string, bool) {
+func (s *StudioAuthService) pruneCodesLocked(now time.Time) {
+	for code, entry := range s.codes {
+		if !now.Before(entry.expiresAt) {
+			delete(s.codes, code)
+		}
+	}
+}
+
+func (s *StudioAuthService) takeCode(code, verifier string) (int, error) {
+	if len(verifier) < 43 || len(verifier) > 128 ||
+		strings.IndexFunc(verifier, func(c rune) bool {
+			return !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' ||
+				c >= '0' && c <= '9' || strings.ContainsRune("-._~", c))
+		}) >= 0 {
+		return 0, ErrInvalidStudioCode
+	}
+	digest := sha256.Sum256([]byte(verifier))
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	entry, ok := s.pendingStates[state]
-	if !ok || !entry.Authorized || entry.Code == "" {
-		return "", false
-	}
-	if time.Since(entry.CreatedAt) > 10*time.Minute {
-		return "", false
-	}
-	code := entry.Code
-	delete(s.pendingStates, state)
-	return code, true
-}
-
-func (s *StudioAuthService) ConsumeCode(code string) (*models.User, error) {
-	s.mu.Lock()
 	entry, ok := s.codes[code]
-	if !ok {
-		s.mu.Unlock()
-		return nil, errors.New("invalid or expired code")
-	}
-	if time.Now().After(entry.ExpiresAt) {
-		delete(s.codes, code)
-		s.mu.Unlock()
-		return nil, errors.New("code expired")
+	if !ok || !time.Now().Before(entry.expiresAt) || subtle.ConstantTimeCompare(digest[:], entry.challenge[:]) != 1 {
+		return 0, ErrInvalidStudioCode
 	}
 	delete(s.codes, code)
-	for _, pending := range s.pendingStates {
-		if pending.Code == code {
-			pending.Code = ""
-			pending.Authorized = false
-		}
-	}
-	s.mu.Unlock()
+	return entry.userID, nil
+}
 
+func (s *StudioAuthService) ConsumeCode(code, verifier string) (*models.User, error) {
+	userID, err := s.takeCode(code, verifier)
+	if err != nil {
+		return nil, err
+	}
 	if s.userRepo == nil {
 		return nil, errors.New("user repository not initialized")
 	}
-	user, err := s.userRepo.GetByID(entry.UserID)
+	user, err := s.userRepo.GetByID(userID)
 	if err != nil {
 		return nil, err
 	}
 	if user == nil || !AccountAccessAllowed(user.ID) {
-		return nil, errors.New("user not found")
+		return nil, ErrInvalidStudioCode
 	}
 	return user, nil
 }

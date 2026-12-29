@@ -71,6 +71,7 @@ func SettingsGet(c fiber.Ctx) error {
 	if err != nil {
 		return c.Redirect().To("/login")
 	}
+	c.Set(fiber.HeaderCacheControl, "private, no-store")
 
 	changesLeft := 2
 	if left, err := service.User.GetUsernameChangesLeft(user.ID); err == nil {
@@ -164,15 +165,19 @@ func SettingsDisplayNamePost(c fiber.Ctx) error {
 }
 
 func SettingsUsernamePost(c fiber.Ctx) error {
+	if c.Request().URI().QueryArgs().Has("csrf") || !csrfValid(c) {
+		if isAJAXRequest(c) {
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": "Invalid CSRF token"})
+		}
+		return fiber.ErrForbidden
+	}
+
 	user, err := getSettingsUser(c)
 	if err != nil {
 		return handleSettingsResponse(c, err, "", nil)
 	}
 
 	sess := session.FromContext(c)
-	if sess == nil {
-		return handleSettingsResponse(c, fiber.ErrUnauthorized, "", nil)
-	}
 
 	newUsername := c.FormValue("username")
 	if err := service.User.ChangeUsername(user.ID, user.Username, newUsername); err != nil {
