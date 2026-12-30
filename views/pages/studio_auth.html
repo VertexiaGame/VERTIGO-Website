@@ -1,74 +1,38 @@
 <link rel="stylesheet" href="/static/css/forms.css?v={{.AssetV}}">
-<div class="wrap">
+<main class="wrap studio-auth" aria-labelledby="studioAuthTitle" hx-history="false">
     <div class="cont">
-        <div class="studs"></div>
-        <div class="bar">
+        <div class="studs" aria-hidden="true"></div>
+        <header class="bar">
             <span class="title">Studio</span>
             <div class="pill">
-                <img src="/static/useful/icons/search.png" class="icon" alt="Search">
-                <input type="text" class="input" placeholder="search">
+                <img src="/static/useful/icons/search.png" class="icon" alt="">
+                <input type="text" class="input" placeholder="search" aria-label="Search users">
             </div>
             <div class="barbtns">
-                <button hx-get="/" hx-target="body" hx-push-url="true" class="button barbtn">Go back</button>
+                <button type="button" class="button barbtn" hx-get="/" hx-target="body" hx-push-url="true">Go back</button>
             </div>
-        </div>
+        </header>
         <div class="pane">
             <div class="frmlay">
                 <div class="frmmain">
-                    <h2 class="frmttl">Authorize Studio</h2>
-                    <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #444444; line-height: 1.4; margin: 0 0 16px;">
-                        VERTEXIA Studio is requesting access to your account. If you authorize, Studio will log you in as <span data-username-id="{{.UserID}}">{{.DisplayName}}</span> (<span data-username-id="{{.UserID}}">@{{.Username}}</span>).
-                    </p>
-                    <ul class="frmsbarlst" style="margin-bottom: 20px;">
-                        <li>Verify your identity for publishing and playtesting</li>
-                        <li>Stay signed in on this device until you sign out from Studio</li>
-                    </ul>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <form method="POST" action="/studio/auth/allow" hx-boost="false">
-                            <input type="hidden" name="state" value="{{.State}}">
-                            <input type="hidden" name="csrf" value="{{.CSRFToken}}">
-                            <button type="submit" class="primary hpysuc hpyinl hpysm">
-                                <span>Authorize</span>
-                            </button>
-                        </form>
-                        <form method="POST" action="/studio/auth/deny" hx-boost="false">
-                            <input type="hidden" name="state" value="{{.State}}">
-                            <input type="hidden" name="csrf" value="{{.CSRFToken}}">
-                            <button type="submit" class="primary hpydng hpyinl hpysm">
-                                <span>Deny</span>
-                            </button>
-                        </form>
-                    </div>
-                    <p style="font-family: 'Ubuntu', sans-serif; font-size: 13px; color: #444444; line-height: 1.4; margin: 20px 0 0; word-break: break-all;">
-                        Redirecting back to {{.RedirectURI}}
-                    </p>
-                </div>
-                <div class="frmsbar">
-                    <div class="frmsbarsec">
-                        <h3 class="frmsbarttl">Logged in as</h3>
-                        <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #444444; line-height: 1.4; margin: 0;">
-                            <span data-username-id="{{.UserID}}">{{.DisplayName}}</span> (<span data-username-id="{{.UserID}}">@{{.Username}}</span>)
+                    <h1 class="frmttl" id="studioAuthTitle">Authorize Studio</h1>
+                    <div class="studio-auth-copy">
+                        <p>
+                            Signed in as <strong data-username-id="{{.UserID}}">{{.DisplayName}}</strong>
+                            (<span data-username-id="{{.UserID}}">@{{.Username}}</span>).
+                            <a href="/logout" class="frmsbarlnk" hx-boost="false">Log out</a>
                         </p>
-                        <p style="font-family: 'Ubuntu', sans-serif; font-size: 11px; color: #888888; line-height: 1.4; margin: 4px 0 0;">ID: {{.UserID}}</p>
+                        <p>Allow VERTEXIA Studio to use this account to publish and playtest games. Studio will stay signed in on this device until you log out of Studio.</p>
                     </div>
-                    <div class="frmsbarsec">
-                        <h3 class="frmsbarttl">Not you?</h3>
-                        <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #444444; line-height: 1.4; margin: 0;">
-                            <a href="/logout" class="frmsbarlnk">Switch account</a>
-                        </p>
-                    </div>
-                    <div class="frmsbarsec">
-                        <h3 class="frmsbarttl">Before you continue</h3>
-                        <ul class="frmsbarlst">
-                            <li>This sign-in request expires after 5 minutes.</li>
-                            <li>Only authorize Studio on devices you trust.</li>
-                        </ul>
-                        <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #444444; line-height: 1.4; margin: 12px 0 0;">
-                            <a href="/" hx-get="/" hx-target="body" hx-push-url="true" class="frmsbarlnk">Cancel and go home</a>
-                        </p>
-                    </div>
+                    <form method="post" action="/studio/auth/allow" hx-boost="false" class="studio-auth-actions">
+                        <input type="hidden" name="state" value="{{.State}}">
+                        <input type="hidden" name="csrf" value="{{.CSRFToken}}">
+                        <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Authorize</span></button>
+                        <button type="submit" formaction="/studio/auth/deny" class="primary hpydng hpyinl hpysm"><span>Deny</span></button>
+                    </form>
+                    <p class="studio-auth-note">This request expires after 5 minutes.</p>
                 </div>
             </div>
         </div>
     </div>
-</div>
+</main>
